@@ -99,6 +99,7 @@ Une ligne par décision, numérotation d'origine conservée (1 à 36 : ancien `b
 | 56 | 2026-11-01 | **US-007 :** flèches et stepper appliquent directement ; saisie appliquée à Entrée ou à la sortie du champ ; Échap restaure la dernière valeur valide ; « Custom size » désactivée avec la raison « Rectangular desks only » pour le bureau d'angle ; focus forcé sur le champ en erreur seulement à Entrée ; équivalent mm sur la ligne du libellé ; légende des bornes `desk.custom.range` ; tiret demi-cadratin dans les plages. | [UX US-007](design/ux/stories/US-007.md), US-007 |
 | 57 | 2026-11-01 | **« cm » insécable** (espace insécable avant l'unité) : vignettes réduites de 14 % (échelle 0,2275 px/cm) et métriques de ligne resserrées ; **impact US-006 accepté**. | US-006, [design-system](design/ui/design-system.md) §16 |
 | 58 | 2026-11-01 | **Texte du `LICENSE`** : « Copyright © 2026 Carol MBONZIMA. All rights reserved. » suivi d'une mention interdisant toute réutilisation sans autorisation écrite. Précise 48. | SEC-07 |
+| 59 | 2026-12-31 | Le PO demande d’inscrire la modélisation des assets 3D au backlog. | [Backlog, Epic D](backlog.md#notes-par-epic) |
 
 ## Questions ouvertes (long terme, non bloquantes)
 Voir [backlog.md](backlog.md).

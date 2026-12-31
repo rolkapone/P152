@@ -24,7 +24,7 @@ Architecture : slots matière par pièce de modèle, presets de style en donnée
 - US-114 — Déco murale (posters, cadres, étagères murales) [UI][3D] ~5
 Architecture : pipeline de rendu extensible (post-traitements, budgets qualité par appareil). Spike WebGPU en début de R3.
 
-## R4 — Déco et bibliothèque de modèles libres
+## R4 — Déco, modèles originaux et bibliothèque de modèles libres
 - US-120 — Étagères, figurines, plantes, posters [UI][3D] ~8
 - US-121 — Bibliothèque de modèles 3D libres (curation, licences, optimisation, Git LFS) [3D] ~8 — **dépend de SEC-11**
 - US-122 — Recherche et filtres de la bibliothèque [UI] ~5
@@ -38,6 +38,19 @@ Architecture : pipeline de rendu extensible (post-traitements, budgets qualité 
   Critères d'acceptation :
   - [ ] Manifeste versionné avec SHA-256 par fichier, vérifié avant usage ; servi depuis l'origine ; validation par schéma ; CSP inchangée ou ADR.
 - Revue du threat model au début de R4.
+
+### US-124
+
+**Modéliser des assets 3D originaux détaillés** [3D] · À estimer au planning, hors MVP.
+
+En tant qu’utilisateur, je veux reconnaître les formes et les détails de mon équipement lorsque j’observe mon bureau de près. Cette story couvre les créations de l’équipe. La sélection de modèles tiers relève d’US-121.
+
+- [ ] Définir les objets à produire et leurs dimensions de référence au planning. Prévenir le PO avant toute utilisation de Blender.
+- [ ] Conserver le fichier source éditable de chaque modèle et documenter sa provenance, son auteur, ses matériaux et ses droits dans le [registre des assets](design/3d/licences-assets.md).
+- [ ] Vérifier dans la scène que les dimensions du catalogue en mm correspondent aux dimensions en mètres du modèle, que son pivot permet la pose et que son empreinte reste cohérente.
+- [ ] Valider chaque export GLB optimisé sans erreur et mesurer le poids avant et après optimisation. Respecter les [budgets 3D](design/3d/direction-artistique.md#7-budgets-rappelés-adr-3d-08) de moins de 300 Ko compressés par objet, avec textures de 1 024 px maximum (2 048 px pour les pièces maîtresses).
+- [ ] Vérifier à partir de vues rapprochées et d’ensemble la silhouette, les proportions, les matériaux et les contacts avant et après optimisation. Consigner les écarts et les captures.
+- [ ] Mesurer sur la [scène de référence](architecture/ADR-3D-08.md) les FPS et les appels de rendu. Atteindre au moins 60 FPS et au plus 150 appels sur ordinateur, 30 FPS et 80 appels sur mobile.
 
 ## R5 — Courses et catalogue produits
 - US-130 — Catalogue de vrais produits neutre vis-à-vis des marques (dimensions réelles) [UI] ~8
