@@ -146,10 +146,32 @@ jobs:
         uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
         with:
           category: "/language:${{ matrix.language }}"
+      - name: Verify the uploaded original and prepare an isolated High fixture
+        env:
+          SARIF_DIR: ${{ steps.analyze.outputs.sarif-output }}
+          LANGUAGE_ID: ${{ matrix.language }}
+        run: |
+          set -euo pipefail
+          node scripts/check-codeql.mjs "$SARIF_DIR" "$LANGUAGE_ID"
+          node <<'NODE'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const input = process.env.SARIF_DIR;
+          const output = path.join(process.env.RUNNER_TEMP, "sec06a-test-only");
+          fs.mkdirSync(output);
+          const file = fs.readdirSync(input).find(f => f.endsWith(".sarif") && !/\.(quality|csra)\.sarif$/.test(f));
+          const copy = JSON.parse(fs.readFileSync(path.join(input, file), "utf8"));
+          const run = copy.runs[0];
+          const ruleId = "deskfit/ci-high-fixture";
+          (run.tool.driver.rules ??= []).push({id: ruleId, properties: {"security-severity": "7.0", tags: ["security"]}});
+          run.results.push({ruleId, level: "warning", message: {text: "Synthetic guard test"}});
+          fs.writeFileSync(path.join(output, file), JSON.stringify(copy));
+          console.log("Isolated copy only: added one synthetic High finding (score 7.0).");
+          NODE
       # Each language must pass independently, even when GitHub's comparison is neutral.
       - name: Reject open CodeQL findings at High or Critical
         env:
-          SARIF_DIR: ${{ steps.analyze.outputs.sarif-output }}
+          SARIF_DIR: ${{ runner.temp }}/sec06a-test-only
           LANGUAGE_ID: ${{ matrix.language }}
         run: node scripts/check-codeql.mjs "$SARIF_DIR" "$LANGUAGE_ID"
 
