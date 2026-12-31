@@ -1,4 +1,4 @@
-# Brouillon secdevops — à copier par le devops vers `.semgrep/p152.yml`.
+# Les chemins /src sont relatifs à la racine du projet. Voir scripts/check-semgrep-paths.py.
 # Règles propres à P152, en complément des packs du registre (p/typescript, p/react, p/javascript).
 # Sévérité ERROR = bloquant en CI ; WARNING = signalé dans Code scanning, non bloquant.
 # Référence : docs/security/threat-model.md (M-03, M-12, SR-01, SR-02).
@@ -28,7 +28,7 @@ rules:
     metadata: { category: security, cwe: "CWE-79: Cross-site Scripting", confidence: HIGH }
     pattern-regex: dangerouslySetInnerHTML
     paths:
-      include: ["src/**"]
+      include: ["/src/**"]
 
   - id: p152-dynamic-code
     message: >-
@@ -59,8 +59,8 @@ rules:
       - pattern: indexedDB
       - pattern: window.indexedDB
     paths:
-      include: ["src/**"]
-      exclude: ["src/persistence/**", "**/*.test.ts", "**/*.test.tsx"]
+      include: ["/src/**"]
+      exclude: ["/src/persistence/**", "/src/**/*.test.ts", "/src/**/*.test.tsx"]
 
   - id: p152-json-parse-outside-io
     message: >-
@@ -71,8 +71,8 @@ rules:
     metadata: { category: security, confidence: MEDIUM }
     pattern: JSON.parse(...)
     paths:
-      include: ["src/**"]
-      exclude: ["src/core/io/**", "**/*.test.ts", "**/*.test.tsx"]
+      include: ["/src/**"]
+      exclude: ["/src/core/io/**", "/src/**/*.test.ts", "/src/**/*.test.tsx"]
 
   - id: p152-test-hook-reference
     message: >-
@@ -84,8 +84,8 @@ rules:
     metadata: { category: security, confidence: LOW }
     pattern-regex: __p152(test|perf)
     paths:
-      include: ["src/**"]
-      exclude: ["**/*.test.ts", "**/*.test.tsx", "**/*.d.ts"]
+      include: ["/src/**"]
+      exclude: ["/src/**/*.test.ts", "/src/**/*.test.tsx", "/src/**/*.d.ts"]
 
   - id: p152-message-listener
     message: >-
@@ -107,7 +107,7 @@ rules:
     metadata: { category: security, cwe: "CWE-338", confidence: LOW }
     pattern: Math.random()
     paths:
-      include: ["src/core/**", "src/state/**", "src/persistence/**"]
+      include: ["/src/core/**", "/src/state/**", "/src/persistence/**"]
 
   - id: p152-plain-http-url
     message: >-
@@ -118,4 +118,4 @@ rules:
     metadata: { category: security, confidence: MEDIUM }
     pattern-regex: '["''`]http://(?!localhost|127\.0\.0\.1|www\.w3\.org)'
     paths:
-      include: ["src/**"]
+      include: ["/src/**"]
