@@ -4,7 +4,7 @@
 
 **Contexte.** L'avis GHSA-g3hv-75wg-m249 (minimatch `>=7.0.0 <11.0.1`, déni de service par motif de glob) touchait minimatch 10.2.6, tiré par `typescript-eslint`. Le correctif n'existe qu'en minimatch 11, que seules les versions récentes d'ESLint 10 et de `typescript-eslint` acceptent. Une exception de sécurité courait jusqu'au 2026-11-30 ([exceptions](../security/exceptions.md), décision 46). `minimumReleaseAge` refuse toute version publiée depuis moins de 3 jours (ADR-OPS-01).
 
-**Décision.**
+**Décision initiale du 24 novembre 2026.**
 
 | Paquet | Avant | Après | Remarque |
 |---|---|---|---|
@@ -34,3 +34,18 @@
 2. **Remplacer `eslint-plugin-jsx-a11y` dès maintenant** : une dépendance nouvelle et des règles à re-régler, alors que le plugin fonctionne et que des tests le prouvent.
 3. **Faire taire l'avertissement de pair** (`peerDependencyRules`) : masquerait le signal qui rappelle la condition de sortie.
 4. **Prolonger l'exception** (plan B de la story) : inutile, la montée passe sans désactiver de règle.
+
+## Mise à jour du 31 décembre 2026 avant livraison
+
+De nouveaux avis ont été signalés après la revue de novembre. Pour corriger les versions touchées, seule la dépendance directe de développement `vite` passe de 7.3.7 à 7.3.8. Les autres corrections restent dans les plages permises par les paquets parents.
+
+| Chaîne concernée | Versions retenues dans le verrou |
+|---|---|
+| ESLint et cross-env | `cross-spawn` 7.1.1 |
+| jsdom | `ws` 8.23.4 et `parse5` 8.1.1, qui requiert désormais `entities` 9.0.0 ou compatible |
+| ESLint et TypeScript | `minimatch` 11.0.25, qui requiert au minimum `@isaacs/nonrecursive-glob-match` 1.1.13 et `brace-expansion` 5.1.6 |
+| Babel, TypeScript et make-dir | `semver` 6.3.2 et 7.8.6 selon la majeure attendue |
+
+Les dix versions ont plus de 72 h selon les dates de publication du registre npm. La plus récente, `minimatch` 11.0.25, date du 25 décembre à 21 h 29 UTC. Aucun de ces paquets ne déclare de script `preinstall`, `install` ou `postinstall`. Les dérogations, les réglages pnpm et les seuils restent inchangés.
+
+Avec Node 24.24.0 et pnpm 10.34.7, `pnpm install --frozen-lockfile` et `pnpm check` réussissent. Les 746 tests passent et les deux bundles compressés pèsent 184,7 et 269,1 kB. `pnpm audit` ne signale aucune vulnérabilité connue. La validation OSV relève de la revue de sécurité.

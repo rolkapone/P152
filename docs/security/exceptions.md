@@ -1,6 +1,6 @@
 # Exceptions de sécurité
 
-Aucune exception en cours au 2026-11-24.
+Aucune exception en cours au 2026-12-31. Les correctifs de décembre sont consignés dans [ADR-OPS-08](../architecture/ADR-OPS-08.md#mise-à-jour-du-31-décembre-2026-avant-livraison).
 
 | Id | Cible | Justification | Approbateur | Expire | Statut |
 |---|---|---|---|---|---|
