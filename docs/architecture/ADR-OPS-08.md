@@ -1,6 +1,6 @@
 # ADR-OPS-08 — Passage à ESLint 10 : `defineConfig`, aucun plugin remplacé, pair de `jsx-a11y` non déclaré
 
-> Index des ADR : [index.md](index.md). Statut : **Proposé** (SEC-09, 2026-11-24 ; à accepter à la revue). Précise [ADR-OPS-02](ADR-OPS-02.md), dont le reste est inchangé (flat config, Prettier, hooks, `--max-warnings 0`).
+> Index des ADR : [index.md](index.md). Statut : **Accepté** le 2026-12-31 après la [revue de sécurité SEC-09](../security/scans/SEC-09.md). Précise [ADR-OPS-02](ADR-OPS-02.md), dont le reste est inchangé (flat config, Prettier, hooks, `--max-warnings 0`).
 
 **Contexte.** L'avis GHSA-g3hv-75wg-m249 (minimatch `>=7.0.0 <11.0.1`, déni de service par motif de glob) touchait minimatch 10.2.6, tiré par `typescript-eslint`. Le correctif n'existe qu'en minimatch 11, que seules les versions récentes d'ESLint 10 et de `typescript-eslint` acceptent. Une exception de sécurité courait jusqu'au 2026-11-30 ([exceptions](../security/exceptions.md), décision 46). `minimumReleaseAge` refuse toute version publiée depuis moins de 3 jours (ADR-OPS-01).
 
@@ -48,4 +48,4 @@ De nouveaux avis ont été signalés après la revue de novembre. Pour corriger 
 
 Les dix versions ont plus de 72 h selon les dates de publication du registre npm. La plus récente, `minimatch` 11.0.25, date du 25 décembre à 21 h 29 UTC. Aucun de ces paquets ne déclare de script `preinstall`, `install` ou `postinstall`. Les dérogations, les réglages pnpm et les seuils restent inchangés.
 
-Avec Node 24.24.0 et pnpm 10.34.7, `pnpm install --frozen-lockfile` et `pnpm check` réussissent. Les 746 tests passent et les deux bundles compressés pèsent 184,7 et 269,1 kB. `pnpm audit` ne signale aucune vulnérabilité connue. La validation OSV relève de la revue de sécurité.
+Avec Node 24.24.0 et pnpm 10.34.7, `pnpm install --frozen-lockfile` et `pnpm check` réussissent. Les 746 tests passent et les deux bundles compressés pèsent 184,7 et 269,1 kB. Sur le verrou corrigé, `pnpm audit` et OSV ne signalent aucune vulnérabilité connue.

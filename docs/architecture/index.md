@@ -56,7 +56,7 @@
 | [ADR-OPS-05](ADR-OPS-05.md) | Conteneurs : pas d'image applicative au MVP ; image Playwright épinglée pour les E2E reproductibles | Accepté |
 | [ADR-OPS-06](ADR-OPS-06.md) | Hébergement : Cloudflare Pages (statique), en-têtes de sécurité versionnés | Accepté |
 | [ADR-OPS-07](ADR-OPS-07.md) | Environnements, branches et release : trunk-based court, `--no-ff`, semver, CHANGELOG | Accepté |
-| [ADR-OPS-08](ADR-OPS-08.md) | Passage à ESLint 10 (SEC-09) : `defineConfig`, aucun plugin remplacé, pair de `jsx-a11y` non déclaré ; précise ADR-OPS-02 | Proposé (SEC-09, à accepter à la revue) |
+| [ADR-OPS-08](ADR-OPS-08.md) | Passage à ESLint 10 (SEC-09) : `defineConfig`, aucun plugin remplacé, pair de `jsx-a11y` non déclaré ; précise ADR-OPS-02 | Accepté (2026-12-31) |
 
 ---
 
