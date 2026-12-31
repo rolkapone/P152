@@ -78,6 +78,8 @@ export const SMOOTH_TIME_S = 0.08;
 const DRAG_SMOOTH_TIME_S = 0.035;
 /** Longest frame step given to the damping after an idle period (frameloop "demand"). */
 const MAX_DELTA_S = 1 / 30;
+/** Same quiet period as the desk announcement (US-007 UX-9). */
+const CUSTOM_SETTLE_MS = 400;
 
 /** Keyboard step in scene units (docs/design/ux/stories/US-004.md §5). */
 export function stepFor(
@@ -169,6 +171,7 @@ export class ViewRig implements ViewController {
   private deskWidth: number;
   private reducedMotion = false;
   private tween: Tween | null = null;
+  private reframeTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly target = new Vector3();
   private readonly spherical = new Spherical();
   /** Work objects of `frame()` and `applyPose()`: nothing is allocated per frame. */
@@ -247,6 +250,12 @@ export class ViewRig implements ViewController {
     this.reducedMotion = reduced;
     this.controls.smoothTime = reduced ? 0 : SMOOTH_TIME_S;
     this.controls.draggingSmoothTime = reduced ? 0 : DRAG_SMOOTH_TIME_S;
+    if (reduced && this.reframeTimer !== null) {
+      this.cancelReframe();
+      this.reframeDesk();
+    } else if (reduced && this.tween !== null) {
+      this.glideTo(this.tween.from, this.tween.to);
+    }
   }
 
   get transitioning(): boolean {
@@ -321,12 +330,36 @@ export class ViewRig implements ViewController {
    * view keeps its orientation and frames the whole desk in the free zone (UX-10), with the
    * view transition (UX-11). The same desk again changes nothing.
    */
-  setDesk(desk: DeskSpec): void {
+  setDesk(desk: DeskSpec, groupReframes = false): void {
     if (sameDesk(desk, this.deskSpec)) return;
+    this.cancelReframe();
     this.deskSpec = desk;
     this.deskWidth = mmToM(desk.widthMm);
     this.desk = deskVolumeOf(desk);
     this.deskLimits = cameraLimits(this.config, this.desk);
+    if (groupReframes && !this.reducedMotion && this.config.camera.transitionMs > 0) {
+      // Geometry and limits change immediately. Only the glide waits for the last step.
+      this.tween = null;
+      this.currentLimits = this.deskLimits;
+      this.applyControlLimits();
+      this.applyPose(this.endPose(), false);
+      this.invalidate();
+      this.reframeTimer = setTimeout(() => {
+        this.reframeTimer = null;
+        this.reframeDesk();
+      }, CUSTOM_SETTLE_MS);
+      return;
+    }
+    this.reframeDesk();
+  }
+
+  private cancelReframe(): void {
+    if (this.reframeTimer === null) return;
+    clearTimeout(this.reframeTimer);
+    this.reframeTimer = null;
+  }
+
+  private reframeDesk(): void {
     const from = this.endPose();
     copyLensInto(this.lensFrom, this.lens);
     const view = this.baseView;
@@ -351,6 +384,7 @@ export class ViewRig implements ViewController {
 
   /** ViewController: view bar and keyboard. */
   run(command: ViewCommand): ViewCommandResult {
+    this.cancelReframe();
     this.touched = true;
     const from = this.endPose();
     if (command.type === "view") {
@@ -404,6 +438,7 @@ export class ViewRig implements ViewController {
   }
 
   dispose(): void {
+    this.cancelReframe();
     for (const [type, listener] of this.listeners) {
       this.controls.removeEventListener(type as "update", listener);
     }
@@ -448,6 +483,7 @@ export class ViewRig implements ViewController {
   }
 
   private readonly onControlStart = () => {
+    this.cancelReframe();
     this.touched = true;
     this.baseView = "reset";
     this.tween = null;
@@ -460,6 +496,7 @@ export class ViewRig implements ViewController {
 
   /** Also fired by the wheel, which has no "controlstart". */
   private readonly onControl = () => {
+    this.cancelReframe();
     this.touched = true;
     this.baseView = "reset";
     this.tween = null;

@@ -26,10 +26,16 @@ describe("sceneDeskStore (desk shown by the 3D view)", () => {
     expect(store.getState()).toMatchObject({ desk: large, revision: 2 });
   });
 
-  it("counts every change of a burst (one reframing each)", () => {
+  it("groups custom reframings even on preset dimensions and resets on a regular selection", () => {
     const store = createSceneDeskStore();
     const sizes = [1000, 1200, 1400, 1600, 1800];
-    for (const width of sizes) store.getState().setDesk(deskSpec(rect, { width })!);
+    for (const width of sizes) {
+      store.getState().setDesk(deskSpec(rect, { width })!, true);
+      expect(store.getState().groupReframes).toBe(true);
+      expect(store.getState().desk?.widthMm).toBe(width);
+    }
     expect(store.getState().revision).toBe(sizes.length);
+    store.getState().setDesk(deskSpec(rect)!);
+    expect(store.getState().groupReframes).toBe(false);
   });
 });

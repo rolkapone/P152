@@ -4,7 +4,7 @@
  * between the panels (Studio shell) is read when a view is framed (UX-8).
  */
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { PerspectiveCamera } from "three";
 import type { DeskSpec, StudioConfig } from "../../core";
 import { useSceneView, useShellLayout } from "../../state";
@@ -14,10 +14,11 @@ interface ViewControlsProps {
   readonly config: StudioConfig;
   /** Desk shown now: a change reframes the view, keeping its orientation (US-006). */
   readonly desk: DeskSpec;
+  readonly groupReframes: boolean;
   readonly reducedMotion: boolean;
 }
 
-export function ViewControls({ config, desk, reducedMotion }: ViewControlsProps) {
+export function ViewControls({ config, desk, groupReframes, reducedMotion }: ViewControlsProps) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const element = useThree((state) => state.gl.domElement);
   const invalidate = useThree((state) => state.invalidate);
@@ -25,7 +26,7 @@ export function ViewControls({ config, desk, reducedMotion }: ViewControlsProps)
   const reduced = useRef(reducedMotion);
   const deskRef = useRef(desk);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     reduced.current = reducedMotion;
     rig.current?.setReducedMotion(reducedMotion);
   }, [reducedMotion]);
@@ -55,11 +56,12 @@ export function ViewControls({ config, desk, reducedMotion }: ViewControlsProps)
     };
   }, [camera, element, config, invalidate]);
 
-  // After the rig is created (same render), so the first desk is not a change.
-  useEffect(() => {
+  // The initial desk is read by the constructor. Later, install the new camera limits
+  // before the next frame can render a taller desk.
+  useLayoutEffect(() => {
     deskRef.current = desk;
-    rig.current?.setDesk(desk);
-  }, [desk]);
+    rig.current?.setDesk(desk, groupReframes);
+  }, [desk, groupReframes]);
 
   useFrame((_, delta) => rig.current?.frame(delta), -1);
 

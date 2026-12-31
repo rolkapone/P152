@@ -5,30 +5,34 @@
  *
  * - `desk`: null until the application sets one; the view then draws the studio desk
  *   (140 x 70, studio.json).
- * - `setDesk(desk)`: applies a desk (`DeskSpec` from `deskChoices(catalog)` or
+ * - `setDesk(desk, groupReframes)`: applies a desk (`DeskSpec` from `deskChoices(catalog)` or
  *   `deskSpec(type, setup.desk.params, setup.desk.materials)`). Returns false and changes
  *   nothing when it is the same desk (UX-4: clicking the active line does nothing). On a
  *   change the view regenerates the desk, its contact shadow and camera limits, and reframes
  *   it in the free zone, keeping the orientation of the view (UX-10, UX-11).
- * - `revision`: incremented by each change (one reframing per change, even in a burst).
+ * - `groupReframes`: for custom dimensions, group the camera movements of a burst. This
+ *   is explicit because a custom edit can land on the exact dimensions of a preset.
+ * - `revision`: incremented by every geometry change, even in a burst.
  */
 import { create } from "zustand";
 import { sameDesk, type DeskSpec } from "../../core";
 
 export interface SceneDeskState {
   readonly desk: DeskSpec | null;
+  readonly groupReframes: boolean;
   readonly revision: number;
-  setDesk(desk: DeskSpec): boolean;
+  setDesk(desk: DeskSpec, groupReframes?: boolean): boolean;
 }
 
 export function createSceneDeskStore() {
   return create<SceneDeskState>()((set, get) => ({
     desk: null,
+    groupReframes: false,
     revision: 0,
-    setDesk(desk) {
+    setDesk(desk, groupReframes = false) {
       const current = get().desk;
       if (current !== null && sameDesk(current, desk)) return false;
-      set((state) => ({ desk, revision: state.revision + 1 }));
+      set((state) => ({ desk, groupReframes, revision: state.revision + 1 }));
       return true;
     },
   }));
