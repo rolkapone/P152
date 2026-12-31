@@ -4,12 +4,12 @@
  * hairlines, a line = thumbnail + "W × D cm" + name + check), then the "Selected" summary in
  * cm and mm. Choosing is applying: a click, an arrow, Home / End or Space calls `onChange` at
  * once (no button, no confirmation); the active line again does nothing (UX-4, UX-5). One Tab
- * stop; arrows loop (React Aria), Home / End are added here. No "Custom size" (US-007).
+ * stop; arrows loop (React Aria), Home / End are added here. Fields sit outside that group.
  *
  * `choices` null = the catalog could not load: an alert banner takes the place of the list
  * and the summary, the scene keeps its default desk. No choice yet (empty list): title only.
  */
-import { useEffect, useId, useMemo, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { Radio, RadioGroup } from "react-aria-components";
 import { useTranslation } from "react-i18next";
 import type { DeskChoice, DeskSpec } from "../../../core";
@@ -19,6 +19,7 @@ import { Icon } from "../../components/Icon";
 import { formatCentimetres, formatMillimetres } from "../../i18n/format";
 import styles from "./DeskPanel.module.css";
 import { DeskThumb, thumbScale } from "./DeskThumb";
+import { CustomSizeFields, CustomSizeRange, type CustomSizeOptions } from "./CustomSize";
 
 export interface DeskPanelProps {
   /** Desk models of the catalog in catalog order; null when the catalog could not load. */
@@ -27,6 +28,7 @@ export interface DeskPanelProps {
   readonly value: string | null;
   /** Applies a line; never called for the active one. */
   readonly onChange: (choiceId: string) => void;
+  readonly custom?: CustomSizeOptions | null;
   /** "Reload page" of the error banner (default: reloads the page). */
   readonly onReload?: () => void;
 }
@@ -40,38 +42,60 @@ const reloadPage = () => window.location.reload();
 function moveToEnd(
   event: globalThis.KeyboardEvent,
   group: HTMLElement,
-  choices: readonly DeskChoice[],
   value: string | null,
   onChange: (choiceId: string) => void,
 ) {
   if (event.key !== "Home" && event.key !== "End") return;
-  const index = event.key === "Home" ? 0 : choices.length - 1;
-  const target = group.querySelectorAll<HTMLInputElement>('input[type="radio"]')[index];
-  const choice = choices[index];
-  if (target === undefined || choice === undefined) return;
+  const enabled = group.querySelectorAll<HTMLInputElement>('input[type="radio"]:enabled');
+  const target = enabled[event.key === "Home" ? 0 : enabled.length - 1];
+  if (!target) return;
   event.preventDefault();
   target.focus();
-  if (choice.id !== value) onChange(choice.id);
+  if (target.value !== value) onChange(target.value);
 }
 
-export function DeskPanel({ choices, value, onChange, onReload = reloadPage }: DeskPanelProps) {
+export function DeskPanel({
+  choices,
+  value,
+  onChange,
+  custom,
+  onReload = reloadPage,
+}: DeskPanelProps) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? i18n.language;
   const ids = useId();
-  const scale = useMemo(() => thumbScale((choices ?? []).map(({ spec }) => spec)), [choices]);
+  const specs = (choices ?? []).map(({ spec }) => spec);
+  const standard =
+    specs.find((spec) => spec.shape === "rect" && spec.presetId === "standard") ??
+    specs.find((spec) => spec.shape === "rect");
+  if (custom && standard) {
+    specs.push({ ...standard, widthMm: custom.bounds.width.max, depthMm: custom.bounds.depth.max });
+  }
+  const scale = thumbScale(specs);
   const cm = (mm: number) => formatCentimetres(mm, language);
   const mm = (value: number) => formatMillimetres(value, language);
   const size = (spec: DeskSpec) =>
     t("desk.size", { width: cm(spec.widthMm), depth: cm(spec.depthMm) });
-  const active = choices?.find((choice) => choice.id === value) ?? null;
+  const open = value === "custom" && !!custom?.saved;
+  const active = open
+    ? { name: t("desk.custom.name"), spec: custom.saved }
+    : (choices?.find((choice) => choice.id === value) ?? null);
+  const corner = active?.spec.shape === "corner";
+  const fractional =
+    custom?.saved &&
+    !corner &&
+    (custom.saved.widthMm % 10 !== 0 || custom.saved.depthMm % 10 !== 0);
   const group = useRef<HTMLDivElement>(null);
+  const fields = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (open) fields.current?.scrollIntoView?.({ block: "nearest" });
+  }, [open]);
 
   // React Aria's RadioGroup does not forward keyboard handlers: a native listener instead.
   useEffect(() => {
     const node = group.current;
     if (node === null || choices === null) return;
-    const onKeyDown = (event: globalThis.KeyboardEvent) =>
-      moveToEnd(event, node, choices, value, onChange);
+    const onKeyDown = (event: globalThis.KeyboardEvent) => moveToEnd(event, node, value, onChange);
     node.addEventListener("keydown", onKeyDown);
     return () => node.removeEventListener("keydown", onKeyDown);
   }, [choices, value, onChange]);
@@ -97,29 +121,75 @@ export function DeskPanel({ choices, value, onChange, onReload = reloadPage }: D
         </div>
       ) : choices.length === 0 ? null : (
         <>
-          <RadioGroup
-            className={cx(styles.list)}
-            aria-label={t("desk.group")}
-            value={value}
-            onChange={onChange}
-            ref={group}
-          >
-            {choices.map((choice, index) => (
-              <Radio
-                key={choice.id}
-                value={choice.id}
-                className={cx(styles.row)}
-                aria-describedby={`${ids}-h${String(index)}`}
+          <div className={cx(styles.group)}>
+            <RadioGroup
+              className={cx(styles.list)}
+              aria-label={t("desk.group")}
+              value={value}
+              onChange={onChange}
+              ref={group}
+            >
+              {choices.map((choice, index) => (
+                <Radio
+                  key={choice.id}
+                  value={choice.id}
+                  className={cx(styles.row)}
+                  aria-describedby={`${ids}-h${String(index)}`}
+                >
+                  <DeskThumb desk={choice.spec} scale={scale} />
+                  <span className={cx(styles.text)}>
+                    <span className={cx(styles.size)}>{size(choice.spec)}</span>
+                    <span className={cx(styles.name)}>{choice.name}</span>
+                  </span>
+                  <Icon name="check" size="sm" className={cx(styles.check)} />
+                </Radio>
+              ))}
+              {custom && standard && (
+                <Radio
+                  value="custom"
+                  className={cx(styles.row, styles.custom, !custom.saved && styles.unused)}
+                  isDisabled={corner}
+                >
+                  <DeskThumb desk={custom.saved ?? standard} scale={scale} />
+                  <span className={cx(styles.text)}>
+                    <span className={cx(styles.size, fractional && styles.fractional)}>
+                      {custom.saved && !corner ? size(custom.saved) : t("desk.custom.title")}
+                    </span>
+                    <span className={cx(styles.name)}>
+                      {corner
+                        ? t("desk.custom.cornerDisabled")
+                        : custom.saved
+                          ? t("desk.custom.title")
+                          : t("desk.custom.hint")}
+                    </span>
+                  </span>
+                  <Icon name="check" size="sm" className={cx(styles.check)} />
+                </Radio>
+              )}
+            </RadioGroup>
+            {custom && (
+              <div
+                className={cx(styles.reveal)}
+                ref={fields}
+                data-open={open}
+                onTransitionEnd={(event) => {
+                  if (
+                    open &&
+                    event.target === event.currentTarget &&
+                    event.propertyName === "grid-template-rows"
+                  )
+                    event.currentTarget.scrollIntoView({ block: "nearest" });
+                }}
               >
-                <DeskThumb desk={choice.spec} scale={scale} />
-                <span className={cx(styles.text)}>
-                  <span className={cx(styles.size)}>{size(choice.spec)}</span>
-                  <span className={cx(styles.name)}>{choice.name}</span>
-                </span>
-                <Icon name="check" className={cx(styles.check)} />
-              </Radio>
-            ))}
-          </RadioGroup>
+                <div>{open && <CustomSizeFields {...custom} />}</div>
+              </div>
+            )}
+          </div>
+          {open && (
+            <p className={cx(styles.caption, styles.range)}>
+              <CustomSizeRange bounds={custom.bounds} />
+            </p>
+          )}
           {/* Descriptions of the lines (UX-14): read with the line, not shown. */}
           <div hidden>
             {choices.map((choice, index) => (

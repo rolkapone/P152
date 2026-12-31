@@ -61,10 +61,10 @@ describe("Desk tab wired to the setup (US-006)", () => {
   it("starts on the default desk of the catalog, in the panel and the 3D view (UX-3)", () => {
     openDocument();
     renderTab();
-    expect((radio(/140 × 70 cm/) as HTMLInputElement).checked).toBe(true);
+    expect((radio(/140 ×\s70\scm/) as HTMLInputElement).checked).toBe(true);
     expect(useSceneDesk.getState().desk).toMatchObject({ widthMm: 1400, depthMm: 700 });
     expect(screen.getByRole("region", { name: "Selected" }).textContent).toContain(
-      "1400 × 700 × 740 mm",
+      "1400 ×\u00a0700 ×\u00a0740\u00a0mm",
     );
   });
 
@@ -85,7 +85,7 @@ describe("Desk tab wired to the setup (US-006)", () => {
   it("announces a burst of 5 arrows once, with the last desk (UX-7)", () => {
     openDocument();
     renderTab();
-    act(() => radio(/140 × 70 cm/).focus());
+    act(() => radio(/140 ×\s70\scm/).focus());
     for (let i = 0; i < 5; i++) {
       press("ArrowDown");
       wait(DESK_ANNOUNCE_DELAY_MS - 100);
@@ -95,7 +95,7 @@ describe("Desk tab wired to the setup (US-006)", () => {
     expect(useSceneDesk.getState().revision).toBe(6);
     wait(100);
     expect(announced()).toBe("Compact desk selected. 100 by 60 cm.");
-    expect(document.activeElement).toBe(radio(/100 × 60 cm/));
+    expect(document.activeElement).toBe(radio(/100 ×\s60\scm/));
   });
 
   it("clicking the active desk changes and announces nothing (UX-4)", () => {
@@ -136,6 +136,144 @@ describe("Desk tab wired to the setup (US-006)", () => {
   });
 });
 
+describe("Custom size (US-007)", () => {
+  const field = (name: string) => screen.getByRole<HTMLInputElement>("spinbutton", { name });
+  const summary = () => screen.getByRole("region", { name: "Selected" }).textContent;
+  const edit = (node: HTMLInputElement, value: string) =>
+    fireEvent.change(node, { target: { value } });
+  const setup = () => useSetupDocument.getState().setup;
+
+  it("opens from End with the radio focused, keeps the fields outside the group, and skips them on corners", () => {
+    openDocument();
+    renderTab();
+    expect(screen.getAllByRole("radio")).toHaveLength(8);
+    expect(screen.queryByRole("spinbutton")).toBeNull();
+    act(() => radio(/Standard desk/).focus());
+    const before = setup();
+    press("End");
+    expect(document.activeElement).toBe(radio(/Custom size/));
+    expect(setup()).toBe(before);
+    expect(
+      screen.getAllByRole("spinbutton").map((node) => (node as HTMLInputElement).value),
+    ).toEqual(["140", "70", "74"]);
+    expect(field("Width cm").closest('[role="radiogroup"]')).toBeNull();
+    expect(screen.getByText("Width 80–240 cm, depth 50–100 cm, height 60–130 cm.")).toBeTruthy();
+    press("ArrowUp");
+    expect(screen.queryByRole("spinbutton")).toBeNull();
+    expect((radio(/Rectangular desks only/) as HTMLInputElement).disabled).toBe(true);
+    press("End");
+    expect(document.activeElement).toBe(radio(/Corner desk large/));
+  });
+
+  it("updates the equivalent as a draft, applies on Enter or blur, and remembers exact sizes across presets", () => {
+    openDocument();
+    renderTab();
+    click("Custom size");
+    const height = field("Height cm");
+    act(() => height.focus());
+    edit(height, "74.1");
+    expect(screen.getByText("741 mm")).toBeTruthy();
+    expect(useSceneDesk.getState().desk?.heightMm).toBe(740);
+    press("Enter");
+    expect(useSceneDesk.getState().desk).toMatchObject({ heightMm: 741, presetId: null });
+    expect(summary()).toContain("Custom, 140 ×\u00a070\u00a0cm");
+    expect(summary()).toContain("741\u00a0mm");
+    edit(height, "74");
+    act(() => height.blur());
+    expect(useSceneDesk.getState().desk?.presetId).toBe("standard");
+    expect((radio(/Custom size/) as HTMLInputElement).checked).toBe(true);
+    const width = field("Width cm");
+    edit(width, "239.9");
+    fireEvent.blur(width);
+    click("Gaming desk");
+    expect(screen.queryByRole("spinbutton")).toBeNull();
+    click("Custom size");
+    expect(field("Width cm").value).toBe("239.9");
+    expect(summary()).toContain("239.9 ×\u00a070\u00a0cm");
+  });
+
+  it("preserves invalid drafts, associates a single error and leaves Tab untrapped", () => {
+    openDocument();
+    renderTab();
+    click("Custom size");
+    const width = field("Width cm");
+    const before = setup();
+    act(() => width.focus());
+    edit(width, "241");
+    press("Enter");
+    const error = screen.getByRole("alert");
+    expect(error.textContent).toBe("Enter a width between 80 and 240\u00a0cm (800–2400\u00a0mm).");
+    expect(width.getAttribute("aria-invalid")).toBe("true");
+    expect(width.getAttribute("aria-describedby")?.split(" ")).toContain(error.id);
+    expect(document.activeElement).toBe(width);
+    act(() => field("Depth cm").focus());
+    expect(document.activeElement).toBe(field("Depth cm"));
+    expect(screen.getByRole("alert")).toBe(error);
+    expect(width.value).toBe("241");
+    act(() => width.focus());
+    press("Escape");
+    expect(width.value).toBe("140");
+    expect(screen.queryByRole("alert")).toBeNull();
+    for (const bad of ["140.02", "1e2", "", "NaN"]) {
+      edit(width, bad);
+      press("Enter");
+      if (!bad) expect(screen.getByRole("alert").textContent).toBe("Enter a width in\u00a0cm.");
+      expect(setup()).toBe(before);
+      expect(width.value).toBe(bad);
+      press("Escape");
+    }
+  });
+
+  it("steps in integer millimetres, handles the wheel only with focus and respects both ends", () => {
+    openDocument();
+    renderTab();
+    click("Custom size");
+    const width = field("Width cm");
+    const increase = screen.getByRole<HTMLButtonElement>("button", { name: "Increase width" });
+    const decrease = screen.getByRole<HTMLButtonElement>("button", { name: "Decrease width" });
+    expect(increase.tabIndex).toBe(-1);
+    fireEvent.wheel(width, { deltaY: -1 });
+    expect(width.value).toBe("140");
+    fireEvent.click(increase, { shiftKey: true });
+    expect(width.value).toBe("140.1");
+    fireEvent.keyDown(width, { key: "ArrowDown", ctrlKey: true });
+    expect(width.value).toBe("130.1");
+    fireEvent.wheel(width, { deltaY: -1 });
+    expect(width.value).toBe("131.1");
+    press("Home");
+    expect(width.value).toBe("80");
+    expect(decrease.disabled).toBe(true);
+    press("End");
+    expect(width.value).toBe("240");
+    expect(increase.disabled).toBe(true);
+  });
+
+  it("groups a burst of custom steps into a single announcement including height", () => {
+    openDocument();
+    renderTab();
+    click("Custom size");
+    const height = field("Height cm");
+    for (let i = 0; i < 5; i++) {
+      fireEvent.keyDown(height, { key: "ArrowUp", shiftKey: true });
+      wait(399);
+      expect(announced()).toBe("Loading 3D scene…");
+    }
+    wait(1);
+    expect(announced()).toBe("Custom desk. 140 by 70 cm, height 74.5 cm.");
+  });
+
+  it("has no automated accessibility violations with all controls and an error visible", async () => {
+    openDocument();
+    const { container } = renderTab();
+    click("Custom size");
+    const depth = field("Depth cm");
+    edit(depth, "40");
+    fireEvent.blur(depth);
+    vi.useRealTimers();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
 describe("describeDesk", () => {
   it("names a desk off the list after its catalog entry, and skips unknown desks", () => {
     const desk = defaultDesk(catalog)!;
@@ -143,9 +281,15 @@ describe("describeDesk", () => {
       name: "Standard desk",
       widthMm: 1400,
       depthMm: 700,
+      heightMm: 740,
     });
     const custom = { ...desk, params: { ...desk.params, width: 1450 } };
-    expect(describeDesk(catalog, custom)).toEqual({ name: "Desk", widthMm: 1450, depthMm: 700 });
+    expect(describeDesk(catalog, custom)).toEqual({
+      name: "Desk",
+      widthMm: 1450,
+      depthMm: 700,
+      heightMm: 740,
+    });
     expect(describeDesk(catalog, { ...desk, catalogId: "desk.none" })).toBeNull();
   });
 });

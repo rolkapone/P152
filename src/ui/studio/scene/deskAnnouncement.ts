@@ -11,6 +11,7 @@ export interface DeskAnnouncement {
   readonly name: string;
   readonly widthMm: number;
   readonly depthMm: number;
+  readonly heightMm: number;
 }
 
 /** Name and size of a setup desk; the entry name for a desk off the list (US-007). */
@@ -20,5 +21,5 @@ export function describeDesk(catalog: Catalog, desk: Desk): DeskAnnouncement | n
   const id = deskChoiceIdOf(catalog, desk);
   const choice = deskChoices(catalog).find((candidate) => candidate.id === id);
   const name = choice?.name ?? catalog.objectTypes.get(desk.catalogId)?.name.en ?? "";
-  return { name, widthMm: spec.widthMm, depthMm: spec.depthMm };
+  return { name, widthMm: spec.widthMm, depthMm: spec.depthMm, heightMm: spec.heightMm };
 }
