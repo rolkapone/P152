@@ -142,9 +142,16 @@ jobs:
             paths-ignore:
               - tests/fixtures/**
               - dist/**
-      - uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
+      - id: analyze
+        uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
         with:
           category: "/language:${{ matrix.language }}"
+      # Each language must pass independently, even when GitHub's comparison is neutral.
+      - name: Reject open CodeQL findings at High or Critical
+        env:
+          SARIF_DIR: ${{ steps.analyze.outputs.sarif-output }}
+          LANGUAGE_ID: ${{ matrix.language }}
+        run: node scripts/check-codeql.mjs "$SARIF_DIR" "$LANGUAGE_ID"
 
   sec-semgrep:
     name: security / semgrep
@@ -408,7 +415,7 @@ jobs:
 
   ci-ok:
     if: always()
-    needs: [quality, unit, build, assets, security, e2e]
+    needs: [quality, unit, build, assets, security, sec-codeql, e2e]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
