@@ -10,11 +10,11 @@
 | Maintenance et licence hors total MVP (ajoutées le 2026-11-01) | SEC-07 1, SEC-08 2, SEC-09 3, SEC-13 5, SEC-06a 3 (extrait de SEC-06 : SEC-06 passe à 2) = 14 pts, comptés dans la vitesse mais pas dans les 99 |
 | Points livrés | **32 / 99 = 32,3 %** (Sprint 1 : US-001 3, US-002 2, US-003 3, SEC-01 3, US-004 5, toutes DONE = 16 ; Sprint 2 : SEC-03a 2, US-005 8, US-006 5, SEC-02 1, DONE) |
 | Vitesse moyenne | **16 pts/sprint** (Sprint 1 : 16, Sprint 2 : 16 ; prévision prudente de 15 pts conservée pour le planning) |
-| Sprint en cours | **Sprint 2** (ouvert le 2026-10-20) : SEC-03a 2 (DONE) + US-005 **8** (DONE, PR #14) + US-006 **5** (DONE, PR #16) + SEC-02 1 (DONE, PR #17 et #20) = **16 pts livrés** sur 16 engagés (capacité prudente 15 : dépassement de 1 pt, accepté) ; livrés 32 / 99 (32,3 %), restants 67 |
-| Sprints restants estimés avant MVP | **5** après le Sprint 2 (67 pts restants / 16 = 4,2, arrondi à 5 ; 5 aussi à 15 pts/sprint), soit les Sprints 3 à 7 |
-| Dernière mise à jour | 2026-10-31 (SEC-02 DONE, PR #17 et #20, comptée dans les 32 pts ; US-006 DONE, PR #16, comptée dans les 31 pts ; US-005 DONE, PR #14 ; SEC-03a DONE, comptée dans les 18 précédents ; voies attribuées au Sprint 2 dans `docs/sprints/sprint-2.md`). Aucun SHA de commit dans les docs : les numéros de PR font foi |
+| Sprint en cours | [Sprint 3](sprints/sprint-3.md) · **6 / 12 pts livrés** avec SEC-07 (#24), SEC-08 (#26) et SEC-09 (#43). Prochaine story SEC-06a (3 pts), puis US-007 (3 pts, design validé). |
+| Projection MVP | 67 pts restants. Après US-007, il en resterait 64, soit 4 sprints à 16 pts consacrés au MVP par sprint, hors maintenance. |
+| Dernière mise à jour | 2026-12-31 après la fusion de la [PR #43](https://github.com/rolkapone/P152/pull/43). |
 
-Détail du recalcul : 83 pts (kickoff) + SEC-01 (3) + SEC-02 (1) + SEC-03a (2 depuis la fin du Sprint 1) + SEC-03b (1) + SEC-04 (1) + SEC-05 (1) + US-024 (2, réglages d'alertes) + US-025 (2, Help et préférences d'affichage) = 96, puis +3 (US-005 5 → 8, restylage natif v0.4) = **99**. Les autres éléments issus de US-004 (dette, mineurs QA) sont des critères ajoutés à des stories existantes ou à SEC-06 (Could), sans point supplémentaire ; à réestimer au planning du Sprint 2 s'ils pèsent.
+Détail du recalcul : 83 pts (kickoff) + SEC-01 (3) + SEC-02 (1) + SEC-03a (2 depuis la fin du Sprint 1) + SEC-03b (1) + SEC-04 (1) + SEC-05 (1) + US-024 (2, réglages d'alertes) + US-025 (2, Help et préférences d'affichage) = 96, puis +3 (US-005 5 → 8, restylage natif v0.4) = **99**. Les autres éléments issus de US-004 (dette, mineurs QA) sont des critères ajoutés à des stories existantes ou à SEC-06 (Could), sans point supplémentaire.
 Hypothèse : le premier déploiement public n'a lieu qu'à la fin du MVP (SEC-03a avant le premier push, SEC-03b avant ce déploiement, SEC-05 juste avant la release).
 
 Légende : priorité MoSCoW, estimation en points (1, 2, 3, 5, 8). Tags `[UI]` = écran, `[3D]` = scène/rendu/assets.
@@ -37,7 +37,7 @@ Aucune question ouverte pour le Sprint 2 : la question 1 (bornes du bureau) est 
 
 ## Stories
 
-Statuts au 2026-10-31 (fin du Sprint 2). Les stories DONE sont archivées dans `docs/archive/stories/` ; les stories ouvertes ont une fiche dans `docs/stories/`. Voie « — » = à attribuer au planning (voies : CLAUDE.md). Dette et suivi : [dette.md](dette.md). Décisions du PO : [decisions.md](decisions.md). Vision long terme (R2 à R8, option i18n) : [backlog-plus-tard.md](backlog-plus-tard.md).
+Statuts au 31 décembre 2026. Les fiches du sprint en cours restent dans [stories/](stories/) jusqu’à l’archivage. La voie « — » reste à attribuer au planning pour les stories ouvertes. Voir la [dette](dette.md), les [décisions du PO](decisions.md) et les [versions suivantes](backlog-plus-tard.md).
 
 | Id | Titre | Tags | Voie | Pts | Statut | Sprint | Fiche |
 |---|---|---|---|---|---|---|---|
@@ -50,10 +50,10 @@ Statuts au 2026-10-31 (fin du Sprint 2). Les stories DONE sont archivées dans `
 | SEC-03b | Déploiement sécurisé sur Cloudflare Pages | — | — | 1 | TODO | — | [fiche](stories/SEC-03b.md) |
 | SEC-06 | Durcissement CI (reste, après extraction de SEC-06a) | — | — | 2 | TODO | — | [fiche](stories/SEC-06.md) |
 | SEC-06a | Garde CodeQL, fuzz hebdomadaire, ancrage Semgrep | — | RENFORCÉE | 3 | TODO | S3 | [fiche](stories/SEC-06a.md) |
-| SEC-07 | Licence propriétaire du dépôt | — | EXPRESS | 1 | TODO | S3 | [fiche](stories/SEC-07.md) |
-| SEC-08 | Maintenance des dépendances, lot 1 | — | STANDARD | 2 | TODO | S3 | [fiche](stories/SEC-08.md) |
-| SEC-09 | Maintenance, lot 2a : ESLint 10 (avant le 30/11) | — | RENFORCÉE | 3 | TODO | S3 | [fiche](stories/SEC-09.md) |
-| SEC-13 | Maintenance, lot 2b : autres majeures | — | RENFORCÉE | 5 | TODO | S3 (marge) ou S4 | [fiche](stories/SEC-13.md) |
+| SEC-07 | Licence propriétaire du dépôt | — | EXPRESS | 1 | DONE | S3 | [fiche](stories/SEC-07.md) |
+| SEC-08 | Maintenance des dépendances, lot 1 | — | STANDARD | 2 | DONE | S3 | [fiche](stories/SEC-08.md) |
+| SEC-09 | Maintenance, lot 2a : ESLint 10 | — | RENFORCÉE | 3 | DONE | S3 | [fiche](stories/SEC-09.md) |
+| SEC-13 | Maintenance, lot 2b : autres majeures | — | RENFORCÉE | 5 | TODO | S4 | [fiche](stories/SEC-13.md) |
 | SEC-04 | Mention « vos données restent dans ce navigateur » | [UI] | — | 1 | TODO | — | [fiche](stories/SEC-04.md) |
 | SEC-05 | Revue de sécurité avant la release MVP | — | — | 1 | TODO | — | [fiche](stories/SEC-05.md) |
 | US-004 | Scène 3D de base et caméra orbitale | [UI][3D] | — | 5 | DONE | S1 | [fiche](archive/stories/US-004.md) |
