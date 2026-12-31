@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { deskChoices } from "../../src/core";
 import { testCatalog } from "../unit/helpers/fixtures";
 import { expect, test, type Page } from "./fixtures";
-import { chooseDesk, deskGroup, deskRadio, expectDeskDrawn } from "./helpers/desk";
+import { chooseDesk, customRadio, deskGroup, deskRadio, expectDeskDrawn } from "./helpers/desk";
 import { expectDeskInFreeZone } from "./helpers/framing";
 import { waitForScene } from "./helpers/perf";
 
@@ -26,12 +26,15 @@ async function pauseClock(page: Page) {
   await page.clock.pauseAt(now + 60_000);
 }
 
-test("lists the 7 desks, 140 × 70 checked, summary in cm and mm (UX-1, UX-2, UX-3, UX-8)", async ({
+test("lists the 7 desks and Custom size, 140 × 70 checked, summary in cm and mm (UX-1, UX-2, UX-3, UX-8)", async ({
   page,
 }) => {
   await open(page);
   await expect(page.getByRole("heading", { name: "Choose your desk" })).toBeVisible();
-  await expect(deskGroup(page).getByRole("radio")).toHaveCount(7);
+  const radios = deskGroup(page).getByRole("radio");
+  await expect(radios).toHaveCount(8);
+  await expect(radios.last()).toHaveAccessibleName(/Custom size\s*Set your own size/);
+  await expect(customRadio(page)).toBeEnabled();
   for (const choice of DESKS) await expect(deskRadio(page, choice)).toBeVisible();
   await expect(deskGroup(page).getByRole("radio", { checked: true })).toHaveCount(1);
   await expect(deskRadio(page, STANDARD)).toBeChecked();
@@ -43,7 +46,8 @@ test("lists the 7 desks, 140 × 70 checked, summary in cm and mm (UX-1, UX-2, UX
     expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(56);
   }
   await expect(sidebar(page).getByRole("textbox")).toHaveCount(0);
-  await expect(sidebar(page)).not.toContainText(/custom size|use this desk/i);
+  await expect(sidebar(page).getByRole("spinbutton")).toHaveCount(0);
+  await expect(sidebar(page)).not.toContainText(/use this desk/i);
 });
 
 test("keyboard: one Tab stop, arrows / Home / End apply and reframe, focus stays (UX-2, UX-5, UX-10)", async ({
@@ -59,7 +63,18 @@ test("keyboard: one Tab stop, arrows / Home / End apply and reframe, focus stays
   await expectDeskDrawn(page, desk("desk.rect/large"));
   await expectDeskInFreeZone(page);
   await page.keyboard.press("End");
+  await expect(customRadio(page)).toBeFocused();
+  await expect(customRadio(page)).toBeChecked();
+  await expectDeskDrawn(page, desk("desk.rect/large"));
+  await page.keyboard.press("ArrowUp");
   await expect(deskRadio(page, desk("desk.corner/large"))).toBeFocused();
+  await expect(customRadio(page)).toBeDisabled();
+  await expect(customRadio(page)).toHaveAccessibleName(/Custom size\s*Rectangular desks only/);
+  await expect(sidebar(page).getByRole("spinbutton")).toHaveCount(0);
+  await page.keyboard.press("ArrowUp");
+  await expect(deskRadio(page, desk("desk.corner/standard"))).toBeChecked();
+  await page.keyboard.press("End"); // Custom size disabled: last enabled option is the corner
+  await expect(deskRadio(page, desk("desk.corner/large"))).toBeChecked();
   await expectDeskDrawn(page, desk("desk.corner/large"));
   await expectDeskInFreeZone(page);
   await page.keyboard.press("Home");
@@ -67,7 +82,7 @@ test("keyboard: one Tab stop, arrows / Home / End apply and reframe, focus stays
   await expectDeskDrawn(page, desk("desk.rect/compact"));
   await expectDeskInFreeZone(page);
   await page.keyboard.press("ArrowUp"); // loops to the last line
-  await expect(deskRadio(page, desk("desk.corner/large"))).toBeChecked();
+  await expect(customRadio(page)).toBeChecked();
   await page.keyboard.press("Tab"); // one Tab stop: out of the group
   await expect(deskGroup(page).getByRole("radio").and(page.locator(":focus"))).toHaveCount(0);
 });
