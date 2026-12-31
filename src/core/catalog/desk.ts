@@ -108,7 +108,9 @@ export function deskSpec(
     slots[slot.id] = override ?? slot.default;
   }
   const preset = (type.presets ?? []).find((candidate) =>
-    Object.entries(candidate.params).every(([key, value]) => values[key] === value),
+    Object.entries(type.params).every(
+      ([key, def]) => values[key] === (candidate.params[key] ?? def.default),
+    ),
   );
   const base = {
     catalogId: type.id,

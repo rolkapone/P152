@@ -14,10 +14,10 @@ export function connectSceneDesk(
   document: StoreApi<SetupDocumentState> = useSetupDocument,
   scene: StoreApi<SceneDeskState> = useSceneDesk,
 ): () => void {
-  const apply = ({ catalog, setup }: SetupDocumentState) => {
+  const apply = ({ catalog, setup, customActive }: SetupDocumentState) => {
     if (catalog === null || setup === null) return;
     const desk = deskSpecOf(catalog, setup.desk);
-    if (desk !== null) scene.getState().setDesk(desk);
+    if (desk !== null) scene.getState().setDesk(desk, customActive);
   };
   apply(document.getState());
   return document.subscribe((state, previous) => {

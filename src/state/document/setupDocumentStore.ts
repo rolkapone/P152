@@ -13,16 +13,27 @@
  *   its reference, so exactly once per change.
  */
 import { create } from "zustand";
-import { deskForChoice, setDesk, type Catalog, type SetupV1 } from "../../core";
+import {
+  deskForChoice,
+  deskSpecOf,
+  setDesk,
+  type Catalog,
+  type Desk,
+  type SetupV1,
+} from "../../core";
 
 export interface SetupDocumentState {
   readonly catalog: Catalog | null;
   readonly setup: SetupV1 | null;
+  /** Session-only: a custom desk may have exactly the dimensions of a preset. */
+  readonly customActive: boolean;
+  readonly customDesk: Desk | null;
   /** The catalog could not load (no desk can be chosen). */
   readonly failed: boolean;
   open(catalog: Catalog, setup: SetupV1): void;
   fail(): void;
   chooseDesk(choiceId: string): boolean;
+  resizeDesk(axis: "width" | "depth" | "height", mm: number): boolean;
 }
 
 export interface SetupDocumentOptions {
@@ -36,22 +47,47 @@ export function createSetupDocumentStore({
   return create<SetupDocumentState>()((set, get) => ({
     catalog: null,
     setup: null,
+    customActive: false,
+    customDesk: null,
     failed: false,
     open(catalog, setup) {
       if (get().setup !== null) return;
-      set({ catalog, setup, failed: false });
+      const spec = deskSpecOf(catalog, setup.desk);
+      const customActive = spec?.shape === "rect" && spec.presetId === null;
+      set({
+        catalog,
+        setup,
+        failed: false,
+        customActive,
+        customDesk: customActive ? setup.desk : null,
+      });
     },
     fail() {
-      set({ catalog: null, setup: null, failed: true });
+      set({ catalog: null, setup: null, failed: true, customActive: false, customDesk: null });
     },
     chooseDesk(choiceId) {
-      const { catalog, setup } = get();
+      const { catalog, setup, customDesk, customActive } = get();
       if (catalog === null || setup === null) return false;
-      const desk = deskForChoice(catalog, choiceId);
+      const custom = choiceId === "custom";
+      if (custom && deskSpecOf(catalog, setup.desk)?.shape !== "rect") return false;
+      const desk = custom ? (customDesk ?? setup.desk) : deskForChoice(catalog, choiceId);
       if (desk === null) return false;
       const result = setDesk(setup, desk, catalog, now());
+      if (!result.ok || (result.value === setup && custom === customActive)) return false;
+      set({
+        setup: result.value,
+        customActive: custom,
+        customDesk: custom ? result.value.desk : customDesk,
+      });
+      return true;
+    },
+    resizeDesk(axis, mm) {
+      const { catalog, setup, customActive } = get();
+      if (!catalog || !setup || !customActive || !Number.isSafeInteger(mm)) return false;
+      const desk = { ...setup.desk, params: { ...setup.desk.params, [axis]: mm } };
+      const result = setDesk(setup, desk, catalog, now());
       if (!result.ok || result.value === setup) return false;
-      set({ setup: result.value });
+      set({ setup: result.value, customDesk: result.value.desk });
       return true;
     },
   }));
