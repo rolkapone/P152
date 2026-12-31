@@ -60,8 +60,8 @@ Statuts au 31 décembre 2026. Les fiches du sprint en cours restent dans [storie
 | US-005 | Shell de l'application en anglais | [UI] | RENFORCÉE | 8 | DONE | S2 | [fiche](archive/stories/US-005.md) |
 | US-006 | Choisir un bureau dans un catalogue | [UI][3D] | STANDARD | 5 | DONE | S2 | [fiche](archive/stories/US-006.md) |
 | US-007 | Dimensions personnalisées du bureau | [UI] | STANDARD | 3 | TODO | S3 | [fiche](stories/US-007.md) |
-| US-008 | Bibliothèque d'objets paramétrables, lot 1 | [3D] | — | 8 | TODO | — | [fiche](stories/US-008.md) |
-| US-009 | Bibliothèque d'objets paramétrables, lot 2 | [3D] | — | 5 | TODO | — | [fiche](stories/US-009.md) |
+| US-008 | Modéliser 5 objets 3D paramétrables (écran, boîtier PC, clavier, souris, tapis) | [3D] | — | 8 | TODO | — | [fiche](stories/US-008.md) |
+| US-009 | Modéliser 4 objets 3D paramétrables (support manette, bras d’écran, paire d’enceintes, lampe) | [3D] | — | 5 | TODO | — | [fiche](stories/US-009.md) |
 | US-010 | Ajouter un objet à la scène | [UI][3D] | — | 3 | TODO | — | [fiche](stories/US-010.md) |
 | US-011 | Panneau de propriétés de l'objet | [UI] | — | 5 | TODO | — | [fiche](stories/US-011.md) |
 | US-012 | Déplacer un objet à la souris | [3D] | — | 5 | TODO | — | [fiche](stories/US-012.md) |
@@ -80,5 +80,7 @@ Statuts au 31 décembre 2026. Les fiches du sprint en cours restent dans [storie
 | US-023 | Capture d'écran du setup | [UI][3D] | — | 2 | TODO | — | [fiche](stories/US-023.md) |
 
 ## Notes par epic
+
+- **Epic D — Modélisation 3D.** Les 9 modèles procéduraux originaux sont compris dans les 8 et 5 points d’US-008 et US-009. Leurs [budgets par objet](design/3d/assets-mvp.md#synthèse) s’appliquent dès le MVP. [US-124 en R4](backlog-plus-tard.md#us-124) couvre la création de modèles originaux plus détaillés, hors des 99 points du MVP.
 
 - **Epic F — Alertes « ça rentre ? »** (US-014 à US-017, US-024) : seules les alertes de niveau **Error** rendent le verdict « Doesn't fit » ; les **Warning** et **Info** sont des conseils ("tips"). Error = débordement, chevauchement, profondeur de bureau insuffisante ; Warning = encombrement > seuil, zone libre insuffisante ; Info = confort (décision 8, [decisions.md](decisions.md)).
