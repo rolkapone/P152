@@ -30,6 +30,7 @@ const ASPECT = 1366 / 768;
 const rigs: ViewRig[] = [];
 afterEach(() => {
   for (const rig of rigs.splice(0)) rig.dispose();
+  vi.useRealTimers();
 });
 
 function makeRig(reducedMotion = false, freeZone: () => ScreenZone | null = () => null) {
@@ -380,6 +381,56 @@ describe("ViewRig: change of desk (US-006 UX-10, UX-11)", () => {
     return rect;
   }
 
+  const { width, depth, height } = deskRectType.params;
+  const extremes = [width.min, width.max].flatMap((w) =>
+    [depth.min, depth.max].flatMap((d) =>
+      [height.min, height.max].map((h) => ({ width: w, depth: d, height: h })),
+    ),
+  );
+
+  it.each(extremes)(
+    "frames a custom $width × $depth × $height mm desk in every view, even after zoom (US-007)",
+    (params) => {
+      const desk = deskSpec(rect, params)!;
+      const { rig, camera, advance } = makeRig(true, () => STUDIO);
+      const checkFrame = () => {
+        advance(16);
+        const bounds = outlineRect(camera, desk);
+        expect(bounds.left).toBeGreaterThanOrEqual(STUDIO.left + 24);
+        expect(bounds.right).toBeLessThanOrEqual(STUDIO.width - STUDIO.right - 24);
+        expect(bounds.top).toBeGreaterThanOrEqual(STUDIO.top + 24);
+        expect(bounds.bottom).toBeLessThanOrEqual(STUDIO.height * 0.9 - 24);
+        expect(camera.position.y).toBeGreaterThan(params.height / 1000);
+      };
+      for (const view of ["reset", "top", "front"] as const) {
+        rig.setDesk(COMPACT);
+        rig.run({ type: "view", view });
+        const before = rig.endPose();
+        rig.setDesk(desk);
+        checkFrame();
+        expect(rig.endPose().polar).toBeCloseTo(before.polar, 8);
+        expect(rig.endPose().azimuth).toBeCloseTo(before.azimuth, 8);
+        for (const direction of ["in", "out"] as const) {
+          for (let i = 0; i < 32; i++) rig.run({ type: "zoom", direction });
+          advance(16);
+          expect(camera.position.y).toBeGreaterThan(params.height / 1000);
+          expect(isInside(camera.position.toArray(), rig.limits.keepOut)).toBe(false);
+          expect(camera.position.z).toBeLessThan(config.cyclorama.floorEndZ);
+        }
+        rig.run({ type: "view", view });
+        checkFrame();
+      }
+      // Reframe from a hand-turned view at the lowest permitted tilt, near the back wall.
+      rig.setDesk(COMPACT);
+      rig.run({ type: "view", view: "reset" });
+      for (let i = 0; i < 10; i++) rig.run({ type: "turn", direction: "right" });
+      for (let i = 0; i < 4; i++) rig.run({ type: "turn", direction: "down" });
+      advance(16);
+      rig.setDesk(desk);
+      checkFrame();
+    },
+  );
+
   it("keeps the orientation and frames the whole new desk in the free zone", () => {
     const { rig, camera } = makeRig(true, () => STUDIO);
     rig.run({ type: "turn", direction: "left" });
@@ -442,6 +493,92 @@ describe("ViewRig: change of desk (US-006 UX-10, UX-11)", () => {
     rig.controls.dispatchEvent({ type: "controlstart" });
     expect(rig.transitioning).toBe(false);
     expect(rig.endPose().radius).toBeGreaterThan(start);
+  });
+
+  it("updates custom limits at each step but runs just one glide after a burst (US-007)", () => {
+    vi.useFakeTimers();
+    const zone = vi.fn(() => STUDIO);
+    const { rig, advance, camera } = makeRig(false, zone);
+    zone.mockClear();
+    const pose = rig.endPose();
+    for (const width of [2000, 2100, 2200, 2300, 2400]) {
+      vi.advanceTimersByTime(75);
+      rig.setDesk(deskSpec(rect, { width })!, true);
+      advance(75);
+      expect(rig.limits.keepOut.max[0]).toBeCloseTo(width / 2000 + 0.1);
+      expect(rig.transitioning).toBe(false);
+    }
+    vi.advanceTimersByTime(399);
+    expect(zone).not.toHaveBeenCalled();
+    expect(posesEqual(rig.endPose(), pose)).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(zone).toHaveBeenCalledOnce();
+    expect(rig.transitioning).toBe(true);
+    advance(479);
+    expect(rig.transitioning).toBe(true);
+    advance(1);
+    expect(rig.transitioning).toBe(false);
+    expect(rig.endPose().radius).toBeGreaterThan(pose.radius);
+    const bounds = outlineRect(camera, deskSpec(rect, { width: 2400 })!);
+    expect(bounds.left).toBeGreaterThanOrEqual(STUDIO.left + 24);
+    expect(bounds.right).toBeLessThanOrEqual(STUDIO.width - STUDIO.right - 24);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("jumps immediately under reduced motion, including a change during a burst", () => {
+    vi.useFakeTimers();
+    const { rig, camera, advance } = makeRig(false, () => STUDIO);
+    const tall = deskSpec(rect, { height: 1300, width: 2400 })!;
+    rig.setDesk(tall, true);
+    advance(16);
+    expect(camera.position.y).toBeGreaterThan(1.3);
+    rig.setReducedMotion(true);
+    expect(posesEqual(rig.endPose(), rig.viewPose("reset"))).toBe(true);
+    rig.setDesk(COMPACT, true);
+    expect(posesEqual(rig.endPose(), rig.viewPose("reset"))).toBe(true);
+    expect(rig.transitioning).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+    rig.setReducedMotion(false);
+    rig.setDesk(tall, true);
+    vi.advanceTimersByTime(400);
+    advance(120);
+    rig.setReducedMotion(true);
+    expect(rig.transitioning).toBe(false);
+    expect(posesEqual(rig.endPose(), rig.viewPose("reset"))).toBe(true);
+  });
+
+  it.each(["control", "controlstart", "keyboard", "dispose"] as const)(
+    "cancels the pending custom reframe on %s",
+    (action) => {
+      vi.useFakeTimers();
+      const { rig, invalidate } = makeRig();
+      rig.setDesk(COMPACT, true);
+      if (action === "keyboard") rig.run({ type: "zoom", direction: "out" });
+      else if (action === "dispose") {
+        rigs.pop();
+        rig.dispose();
+      } else rig.controls.dispatchEvent({ type: action });
+      invalidate.mockClear();
+      vi.advanceTimersByTime(400);
+      expect(invalidate).not.toHaveBeenCalled();
+      expect(rig.transitioning).toBe(false);
+      expect(vi.getTimerCount()).toBe(0);
+    },
+  );
+
+  it("frames regular presets immediately instead of replaying a pending custom change", () => {
+    vi.useFakeTimers();
+    const zone = vi.fn(() => STUDIO);
+    const { rig, advance } = makeRig(false, zone);
+    zone.mockClear();
+    rig.setDesk(COMPACT, true);
+    rig.setDesk(LARGE_L);
+    expect(rig.transitioning).toBe(true);
+    vi.advanceTimersByTime(400);
+    advance(480);
+    expect(zone).toHaveBeenCalledOnce();
+    expect(rig.transitioning).toBe(false);
+    expect(posesEqual(rig.endPose(), rig.viewPose("reset"))).toBe(true);
   });
 
   it("brings the camera closer when it turns towards the back wall zoomed out (ADR-3D-11)", () => {

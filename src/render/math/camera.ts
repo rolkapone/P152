@@ -164,6 +164,20 @@ export function maxRadiusInStudio(
 }
 
 /**
+ * Keep the catalog orientation and the target's offset below the desk top. A custom desk
+ * can be lower than the default target, or higher than the allowed pan range. Resolve the
+ * actual target before measuring the fit: clamping it afterwards can crop a wide desk.
+ */
+function deskView(config: StudioConfig, desk: DeskVolume, view: ViewName): Pose {
+  const { position, target } = config.camera.views[view];
+  const pose = poseFromLookAt(position, target);
+  const delta = desk.box.max[1] - mmToM(config.desk.heightMm);
+  const [low, high] = config.camera.limits.pan.y;
+  const y = clamp(target[1] + delta, low, Math.min(high, desk.box.max[1]));
+  return { ...pose, target: [target[0], y, target[2]] };
+}
+
+/**
  * Zoom-out limit for a desk (ADR-3D-11): the catalog distance, or more for a large desk, so
  * that every view frames it in the reference windows (1024 px wide, both panels docked) with
  * `FIT_SPARE` to spare. The studio space still bounds the camera (`maxRadiusInStudio`).
@@ -171,8 +185,7 @@ export function maxRadiusInStudio(
 export function deskMaxDistance(config: StudioConfig, desk: DeskVolume): number {
   let needed = 0;
   for (const view of ["reset", "top", "front"] as const) {
-    const { position, target } = config.camera.views[view];
-    const pose = poseFromLookAt(position, target);
+    const pose = deskView(config, desk, view);
     for (const zone of REFERENCE_ZONES) {
       const fit = fitRadius(
         desk.points,
@@ -200,14 +213,16 @@ export function cameraLimits(
   const { limits } = config.camera;
   const margin = mmToM(limits.deskKeepOutMm.margin);
   const content = desk.box;
+  const minCameraY = Math.max(limits.minCameraY, content.max[1] + margin);
   return {
-    minDistance: limits.minDistance,
+    // At full zoom, even the lowest pan target must let the camera rise above a tall desk.
+    minDistance: Math.max(limits.minDistance, minCameraY - limits.pan.y[0]),
     maxDistance: deskMaxDistance(config, desk),
     minPolar: limits.minPolarDeg * DEG2RAD,
     maxPolar: limits.maxPolarDeg * DEG2RAD,
     minAzimuth: limits.minAzimuthDeg * DEG2RAD,
     maxAzimuth: limits.maxAzimuthDeg * DEG2RAD,
-    minCameraY: limits.minCameraY,
+    minCameraY,
     pan: intersectBoxes(
       {
         min: [limits.pan.x[0], limits.pan.y[0], limits.pan.z[0]],
@@ -388,6 +403,32 @@ export function fitRadius(
   return radius;
 }
 
+/** Fit the outline at the requested orientation, respecting the camera's minimum height. */
+function frameDesk(
+  config: StudioConfig,
+  pose: Pose,
+  aspect: number,
+  limits: CameraLimits,
+  zone: ScreenZone | null,
+  desk: DeskVolume,
+): Pose {
+  const fit = (angle: Pose) =>
+    fitRadius(
+      desk.points,
+      angle.target,
+      angle.polar,
+      angle.azimuth,
+      config.camera.fovDeg,
+      aspect,
+      framingFor(angle.polar, zone),
+    );
+  const framed = clampPose({ ...pose, radius: Math.max(pose.radius, fit(pose)) }, limits);
+  // Near horizontal, the height guard may tilt the camera. Fit at the final angle too:
+  // a wide desk seen from the side can now extend below the available screen rectangle.
+  if (framed.polar === pose.polar) return framed;
+  return clampPose({ ...framed, radius: Math.max(framed.radius, fit(framed)) }, limits);
+}
+
 /**
  * Pose of a named view: the catalog pose, moved back if needed so that the whole desk is
  * framed with a margin at this aspect ratio (in the free `zone` between the panels when one
@@ -401,18 +442,7 @@ export function viewPose(
   zone: ScreenZone | null = null,
   desk: DeskVolume = deskVolume(config),
 ): Pose {
-  const { position, target } = config.camera.views[view];
-  const pose = poseFromLookAt(position, target);
-  const fit = fitRadius(
-    desk.points,
-    pose.target,
-    pose.polar,
-    pose.azimuth,
-    config.camera.fovDeg,
-    aspect,
-    framingFor(pose.polar, zone),
-  );
-  return clampPose({ ...pose, radius: Math.max(pose.radius, fit) }, limits);
+  return frameDesk(config, deskView(config, desk, view), aspect, limits, zone, desk);
 }
 
 /**
@@ -430,22 +460,9 @@ export function reframePose(
   zone: ScreenZone | null,
   desk: DeskVolume,
 ): Pose {
-  const { position, target } = config.camera.views[view];
-  const base = poseFromLookAt(position, target);
+  const base = deskView(config, desk, view);
   const { polar, azimuth } = current;
-  const fit = fitRadius(
-    desk.points,
-    base.target,
-    polar,
-    azimuth,
-    config.camera.fovDeg,
-    aspect,
-    framingFor(polar, zone),
-  );
-  return clampPose(
-    { target: base.target, polar, azimuth, radius: Math.max(base.radius, fit) },
-    limits,
-  );
+  return frameDesk(config, { ...base, polar, azimuth }, aspect, limits, zone, desk);
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;

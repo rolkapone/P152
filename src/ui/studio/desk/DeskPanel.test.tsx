@@ -47,20 +47,20 @@ describe("DeskPanel (UX US-006)", () => {
     expect(screen.getByText("Pick the model closest to yours.")).toBeTruthy();
     // Accessible name = visible text (UX-14); the thumbnail is decorative.
     expect(radios().map((radio) => radio.closest("label")?.textContent)).toEqual([
-      "100 × 60 cmCompact desk",
-      "120 × 60 cmBasic desk",
-      "140 × 70 cmStandard desk",
-      "160 × 80 cmLarge desk",
-      "180 × 80 cmGaming desk",
-      "160 × 140 cmCorner desk",
-      "180 × 160 cmCorner desk large",
+      "100 ×\u00a060\u00a0cmCompact desk",
+      "120 ×\u00a060\u00a0cmBasic desk",
+      "140 ×\u00a070\u00a0cmStandard desk",
+      "160 ×\u00a080\u00a0cmLarge desk",
+      "180 ×\u00a080\u00a0cmGaming desk",
+      "160 ×\u00a0140\u00a0cmCorner desk",
+      "180 ×\u00a0160\u00a0cmCorner desk large",
     ]);
   });
 
   it("starts on 140 × 70 with exactly one checked line and one Tab stop (UX-2, UX-3)", () => {
     const { radios } = renderPanel();
     expect(checked(radios()).map((radio) => radio.closest("label")?.textContent)).toEqual([
-      "140 × 70 cmStandard desk",
+      "140 ×\u00a070\u00a0cmStandard desk",
     ]);
     expect(radios().filter((radio) => radio.tabIndex === 0)).toHaveLength(1);
     expect(checked(radios())[0]!.tabIndex).toBe(0);
@@ -117,11 +117,11 @@ describe("DeskPanel (UX US-006)", () => {
     renderPanel();
     const summary = screen.getByRole("region", { name: "Selected" });
     expect(summary.textContent).toBe(
-      "SelectedStandard desk, 140 × 70 cm1400 × 700 × 740 mmWidth × depth × height",
+      "SelectedStandard desk, 140 ×\u00a070\u00a0cm1400 ×\u00a0700 ×\u00a0740\u00a0mmWidth × depth × height",
     );
     await user.click(screen.getByText("Corner desk large"));
-    expect(summary.textContent).toContain("Corner desk large, 180 × 160 cm");
-    expect(summary.textContent).toContain("1800 × 1600 × 740 mm");
+    expect(summary.textContent).toContain("Corner desk large, 180 ×\u00a0160\u00a0cm");
+    expect(summary.textContent).toContain("1800 ×\u00a01600 ×\u00a0740\u00a0mm");
   });
 
   it("marks the active line by a check, not by the colour alone (UX-6)", () => {
@@ -165,7 +165,7 @@ describe("DeskPanel (UX US-006)", () => {
     expect(thumbScale([])).toBe(0);
   });
 
-  it("has no input, no 'Custom size' and no button in the list (UX-15)", () => {
+  it("keeps the preset-only list usable without custom size options", () => {
     const { container } = renderPanel();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("spinbutton")).toBeNull();

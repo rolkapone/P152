@@ -18,6 +18,7 @@ import {
   maxRadiusInStudio,
   poseFromLookAt,
   positionOf,
+  reframePose,
   studioKeepIn,
   viewPose,
   withMaxDistance,
@@ -75,6 +76,45 @@ describe("zoom-out limit of a desk (deskMaxDistance)", () => {
     const largest = deskMaxDistance(config, boxVolume(large));
     expect(largest).toBeGreaterThan(8.2);
     expect(largest).toBeLessThan(9.5);
+  });
+
+  it("fits custom dimensions from an arbitrary orbit in the 1366 × 768 free zone", () => {
+    const zone = { ...REFERENCE_ZONES[1]!, width: 1366 };
+    const aspect = zone.width / zone.height;
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 800, max: 2400 }),
+        fc.integer({ min: 500, max: 1000 }),
+        fc.integer({ min: 600, max: 1300 }),
+        fc.double({ min: 0, max: 89, noNaN: true }),
+        fc.double({ min: -109, max: 109, noNaN: true }),
+        (w, d, h, tilt, turn) => {
+          const x = w / 2000;
+          const z = d / 2000;
+          const desk = boxVolume({ min: [-x, 0, -z], max: [x, h / 1000, z] });
+          const limits = cameraLimits(config, desk);
+          const start = {
+            ...viewPose(config, "reset", aspect),
+            polar: tilt * DEG2RAD,
+            azimuth: turn * DEG2RAD,
+          };
+          const pose = reframePose(config, start, "reset", aspect, limits, zone, desk);
+          const needed = fitRadius(
+            desk.points,
+            pose.target,
+            pose.polar,
+            pose.azimuth,
+            config.camera.fovDeg,
+            aspect,
+            framingFor(pose.polar, zone),
+          );
+          expect(pose.radius).toBeGreaterThanOrEqual(needed - 1e-9);
+          expect(positionOf(pose)[1]).toBeGreaterThan(h / 1000);
+          expectInStudio(positionOf(pose), limits);
+        },
+      ),
+      { seed: 20261231, numRuns: 500 },
+    );
   });
 
   it.each(DESK_BOXES)(

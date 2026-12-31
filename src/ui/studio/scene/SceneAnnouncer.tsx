@@ -92,15 +92,16 @@ export function SceneAnnouncer() {
       if (previous.setup === null || state.setup?.desk === previous.setup.desk) return;
       clearTimeout(deskTimer);
       deskTimer = setTimeout(() => {
-        const { catalog, setup } = useSetupDocument.getState();
+        const { catalog, setup, customActive } = useSetupDocument.getState();
         const desk = catalog === null || setup === null ? null : describeDesk(catalog, setup.desk);
         if (desk === null) return;
         const language = i18n.resolvedLanguage ?? i18n.language;
         say(
-          t("desk.announce", {
+          t(customActive ? "desk.custom.announce" : "desk.announce", {
             name: desk.name,
             width: formatCentimetres(desk.widthMm, language),
             depth: formatCentimetres(desk.depthMm, language),
+            height: formatCentimetres(desk.heightMm, language),
           }),
         );
       }, DESK_ANNOUNCE_DELAY_MS);

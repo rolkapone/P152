@@ -28,7 +28,7 @@ export default function SceneCanvas({ studio, materials }: SceneCanvasProps) {
   const [tierName] = useState(() => initialQualityTier(studio.shadow.defaults));
   const tier = studio.shadow.tiers[tierName];
   // Desk chosen by the application (US-006), the studio desk until then.
-  const chosen = useSceneDesk((state) => state.desk);
+  const { desk: chosen, groupReframes } = useSceneDesk();
   const studioDesk = useMemo(() => studioDeskSpec(studio), [studio]);
   const desk = chosen ?? studioDesk;
   const glOptions = useMemo(
@@ -64,7 +64,12 @@ export default function SceneCanvas({ studio, materials }: SceneCanvasProps) {
       <Lifecycle desk={desk} />
       <Studio config={studio} theme={theme} tier={tier} />
       <Desk config={studio} desk={desk} materials={materials} />
-      <ViewControls config={studio} desk={desk} reducedMotion={reducedMotion} />
+      <ViewControls
+        config={studio}
+        desk={desk}
+        groupReframes={groupReframes}
+        reducedMotion={reducedMotion}
+      />
       {PerfProbe && (
         <Suspense fallback={null}>
           <PerfProbe />

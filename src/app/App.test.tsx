@@ -81,7 +81,7 @@ describe("App", () => {
     expect(setup?.name).toBe("My desk setup");
     expect(useSceneDesk.getState().desk).toMatchObject({ widthMm: 1400, depthMm: 700 });
     const checked = container.querySelector<HTMLInputElement>("input[type=radio]:checked");
-    expect(checked?.closest("label")?.textContent).toBe("140 × 70 cmStandard desk");
+    expect(checked?.closest("label")?.textContent).toBe("140 ×\u00a070\u00a0cmStandard desk");
     act(() => root.unmount());
   });
 });

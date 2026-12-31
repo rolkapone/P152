@@ -74,6 +74,54 @@ describe("setupDocumentStore (US-006)", () => {
 });
 
 describe("connectSceneDesk (the 3D view follows setup.desk)", () => {
+  it("distinguishes editing a custom desk from choosing an identical preset (US-007)", () => {
+    const store = openStore();
+    const scene = createSceneDeskStore();
+    const disconnect = connectSceneDesk(store, scene);
+    const changes = vi.fn();
+    store.subscribe((state, previous) => {
+      if (state.setup !== previous.setup) changes(state.setup);
+    });
+    const { chooseDesk, resizeDesk, setup } = store.getState();
+    expect(resizeDesk("height", 741)).toBe(false);
+    expect(chooseDesk("custom")).toBe(true);
+    expect(store.getState().setup).toBe(setup);
+    for (const width of [1400, 799, 2401, 1400.5, NaN, Infinity]) {
+      expect(resizeDesk("width", width)).toBe(false);
+    }
+    expect(changes).not.toHaveBeenCalled();
+    expect(scene.getState().revision).toBe(1);
+    expect(resizeDesk("height", 741)).toBe(true);
+    expect(scene.getState().desk).toMatchObject({ heightMm: 741, presetId: null });
+    expect(store.getState().setup?.objects).toBe(setup?.objects);
+    expect(resizeDesk("height", 740)).toBe(true);
+    expect(scene.getState()).toMatchObject({ groupReframes: true, desk: { presetId: "standard" } });
+    expect(chooseDesk("desk.rect/standard")).toBe(true);
+    expect(store.getState().customActive).toBe(false);
+    expect(changes).toHaveBeenCalledTimes(2);
+    expect(scene.getState().revision).toBe(3);
+    disconnect();
+  });
+
+  it("remembers custom dimensions across models and refuses custom on a corner desk", () => {
+    const store = openStore();
+    const scene = createSceneDeskStore();
+    const disconnect = connectSceneDesk(store, scene);
+    const { chooseDesk, resizeDesk } = store.getState();
+    chooseDesk("custom");
+    resizeDesk("width", 1512);
+    resizeDesk("depth", 763);
+    chooseDesk("desk.corner/standard");
+    expect(scene.getState().groupReframes).toBe(false);
+    expect(chooseDesk("custom")).toBe(false);
+    expect(resizeDesk("height", 801)).toBe(false);
+    chooseDesk("desk.rect/large");
+    chooseDesk("custom");
+    expect(scene.getState().desk).toMatchObject({ widthMm: 1512, depthMm: 763 });
+    expect(store.getState().setup).not.toHaveProperty("customActive");
+    disconnect();
+  });
+
   it("applies the desk of the setup, then each new desk, until disconnected", () => {
     const document = createSetupDocumentStore({ now: () => LATER });
     const scene = createSceneDeskStore();

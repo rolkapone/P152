@@ -8,7 +8,7 @@ import {
   studioDeskSpec,
   type DeskSpec,
 } from "./desk";
-import type { ObjectType } from "./schema";
+import { ObjectTypeSchema, type ObjectType } from "./schema";
 import { toStudioConfig } from "./studio";
 
 const catalog = testCatalog();
@@ -99,6 +99,26 @@ describe("deskChoices (the desk list of US-006)", () => {
 });
 
 describe("deskSpec", () => {
+  it("compares all parameters, including defaults omitted by the preset", () => {
+    const rect = type("desk.rect");
+    const size = { width: 1400, depth: 700 };
+    expect(deskSpec(rect, { ...size, height: 740 })?.presetId).toBe("standard");
+    expect(deskSpec(rect, { ...size, height: 741 })?.presetId).toBeNull();
+    expect(deskSpec(rect, { ...size, thickness: 30 })?.presetId).toBeNull();
+  });
+
+  it.each([{ en: "" }, { en: "a".repeat(81) }, { en: "Desk", fr: "Bureau" }])(
+    "rejects an invalid preset.name %j",
+    (name) => {
+      const rect = type("desk.rect");
+      const result = ObjectTypeSchema.safeParse({
+        ...rect,
+        presets: [{ ...rect.presets![0], name }],
+      });
+      expect(result.error?.issues[0]?.path.slice(0, 3)).toEqual(["presets", 0, "name"]);
+    },
+  );
+
   it("resolves setup params and material overrides, with the matching preset or none", () => {
     const spec = deskSpec(type("desk.rect"), { width: 1400, depth: 700 }, { top: "mat.oak" });
     expect(spec).toMatchObject({
@@ -110,7 +130,7 @@ describe("deskSpec", () => {
     });
     expect(deskSpec(type("desk.rect"), { width: 1410 })?.presetId).toBeNull();
     expect(deskSpec(type("desk.corner"), { orientation: "left" })).toMatchObject({
-      presetId: "standard",
+      presetId: null,
       orientation: "left",
     });
   });
