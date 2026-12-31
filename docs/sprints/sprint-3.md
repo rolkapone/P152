@@ -1,7 +1,7 @@
 # Sprint 3 — Licence, dépendances à jour, garde CI et bureau sur mesure
 
-Le PO a validé le plan du sprint le 1er novembre 2026 ([décisions 52 à 58](../decisions.md)). **Sprint en cours au 31 décembre, 6 / 12 pts livrés.**
-L’objectif initial était de protéger le dépôt avant le 30 novembre, puis de livrer les dimensions personnalisées du bureau. L’échéance est passée et la garde CodeQL reste à mettre en place.
+Le PO a validé le plan du sprint le 1er novembre 2026 ([décisions 52 à 58](../decisions.md)). **Sprint en cours au 31 décembre, 9 / 12 pts livrés.**
+L’objectif initial était de protéger le dépôt avant le 30 novembre, puis de livrer les dimensions personnalisées du bureau. La garde CodeQL est entrée en service le 31 décembre, après l’échéance prévue.
 
 ## Plan initial du 1er novembre
 
@@ -45,7 +45,7 @@ Voir les [décisions 43 à 50](../decisions.md) pour les budgets des bundles, le
 | SEC-08 | T1 actions #11 ; T2 runtime #15 + mesure bundle ; T3 fermeture des PR | developer, devops |
 | SEC-09 | T1 ESLint 10 et config ; T2 règle de couches (`from ".."`) + tests de lint ; T3 ADR + clôture de l'exception | developer, secdevops |
 | SEC-06a | T1 job garde CodeQL (SARIF) ; T2 fuzz hebdomadaire ; T3 ancrage Semgrep + zizmor ; T4 doc « 10 runs » | devops, secdevops |
-| US-007 | T1 modèle : params complets dans `deskSpec`, test `preset.name` ; T2 UI Custom size ; T3 « cm » sur une ligne, alertes recalculées ; T4 E2E ciblé (qa) | developer, qa-tester |
+| US-007 | T1 paramètres complets de `deskSpec` et test de `preset.name` · T2 interface Custom size · T3 « cm » insécable et notification unique par modification effective · T4 E2E ciblés | developer, qa-tester |
 
 ## Board
 
@@ -56,12 +56,12 @@ Voir les [décisions 43 à 50](../decisions.md) pour les budgets des bundles, le
 | US-007 (design) | — | DONE (validation PO le 01/11) | — | — | — |
 | SEC-08 | STANDARD | DONE (revue APPROVE, secdevops PASS) | n.d. | — | #26 |
 | SEC-09 | RENFORCÉE | DONE (revue APPROVE, sécurité PASS) | 1 / 3 | — | [#43](https://github.com/rolkapone/P152/pull/43) |
-| SEC-06a | RENFORCÉE | TODO | 0 / 3 | devops | — |
-| US-007 | STANDARD | TODO | 0 / 3 | developer | — |
+| SEC-06a | RENFORCÉE | DONE (revue APPROVE, sécurité PASS) | 0 / 3 | — | [#47](https://github.com/rolkapone/P152/pull/47) |
+| US-007 | STANDARD | IN PROGRESS | 0 / 3 | developer | — |
 
 Hors story, la PR #25 (EXPRESS, 1 cycle) a été fusionnée.
 
-**Bilan au 31 décembre.** SEC-07 et SEC-08 totalisaient 3 pts le 1er novembre. La livraison de [SEC-09](../stories/SEC-09.md) en ajoute 3. Restent **6 pts** à livrer, d'abord SEC-06a (3), puis US-007 (3). « n.d. » indique un nombre de cycles non renseigné.
+**Bilan au 31 décembre.** SEC-07 et SEC-08 totalisaient 3 pts le 1er novembre. [SEC-09](../stories/SEC-09.md) et [SEC-06a](../stories/SEC-06a.md) ont ajouté 6 pts. Le MVP reste à **32 / 99 pts**. « n.d. » indique un nombre de cycles non renseigné.
 
 ## Risques
 
@@ -75,4 +75,4 @@ Hors story, la PR #25 (EXPRESS, 1 cycle) a été fusionnée.
 | R19 | Écart de dette : style « fait » dans `dette.md`, absent du code | Moyenne / Faible | Vérifier avant D1 ; corriger `dette.md` | scrum-master (clos : constat confirmé, corrigé en PR #23) |
 
 ## Prochaine étape
-Confier [SEC-06a](../stories/SEC-06a.md) au DevOps. La revue de sprint et sa validation auront lieu après la livraison des stories restantes.
+Terminer [US-007](../stories/US-007.md) (3 pts) sur `feature/US-007-custom-size`, avec les contrôles de la voie STANDARD et les modalités de test mobile de la [décision 60](../decisions.md). La revue et la validation du sprint restent à faire.
