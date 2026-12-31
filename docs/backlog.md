@@ -8,11 +8,11 @@
 | Dont stories sécurité (SEC-01 à SEC-05) | 9 (Must 8, Should 1) |
 | Points « Could » MVP (hors total, bonus) | 9 (US-021, US-023, SEC-06) |
 | Maintenance et licence hors total MVP (ajoutées le 2026-11-01) | SEC-07 1, SEC-08 2, SEC-09 3, SEC-13 5, SEC-06a 3 (extrait de SEC-06 : SEC-06 passe à 2) = 14 pts, comptés dans la vitesse mais pas dans les 99 |
-| Points livrés | **32 / 99 = 32,3 %** (Sprint 1 : US-001 3, US-002 2, US-003 3, SEC-01 3, US-004 5, toutes DONE = 16 ; Sprint 2 : SEC-03a 2, US-005 8, US-006 5, SEC-02 1, DONE) |
-| Vitesse moyenne | **16 pts/sprint** (Sprint 1 : 16, Sprint 2 : 16 ; prévision prudente de 15 pts conservée pour le planning) |
-| Sprint en cours | [Sprint 3](sprints/sprint-3.md) · **9 / 12 pts livrés** avec SEC-07 (#24), SEC-08 (#26), SEC-09 (#43) et SEC-06a (#47). US-007 en cours (3 pts, design validé). |
-| Projection MVP | 67 pts restants. Après US-007, il en resterait 64, soit 4 sprints à 16 pts consacrés au MVP par sprint, hors maintenance. |
-| Dernière mise à jour | 2026-12-31 après la fusion de la [PR #47](https://github.com/rolkapone/P152/pull/47). |
+| Points livrés | **35 / 99 = 35,4 %**. Les deux premiers sprints ont livré 16 pts MVP chacun. Le Sprint 3 en ajoute 3 avec US-007. |
+| Vitesse moyenne | **14,7 pts par sprint**, maintenance incluse (16 + 16 + 12 sur trois sprints). |
+| Dernier sprint | [Sprint 3](sprints/sprint-3.md#revue) · **12 / 12 pts livrés** avec SEC-07 (#24), SEC-08 (#26), SEC-09 (#43), SEC-06a (#47) et US-007 (#49). Validation du PO en attente. Sprint 4 non planifié. |
+| Projection MVP | 64 pts restants. À la vitesse moyenne observée, environ 5 sprints si toute la capacité va au MVP. L’estimation dépendra de la part de maintenance. |
+| Dernière mise à jour | 2027-01-01 après la fusion de la [PR #49](https://github.com/rolkapone/P152/pull/49). |
 
 Détail du recalcul : 83 pts (kickoff) + SEC-01 (3) + SEC-02 (1) + SEC-03a (2 depuis la fin du Sprint 1) + SEC-03b (1) + SEC-04 (1) + SEC-05 (1) + US-024 (2, réglages d'alertes) + US-025 (2, Help et préférences d'affichage) = 96, puis +3 (US-005 5 → 8, restylage natif v0.4) = **99**. Les autres éléments issus de US-004 (dette, mineurs QA) sont des critères ajoutés à des stories existantes ou à SEC-06 (Could), sans point supplémentaire.
 Hypothèse : le premier déploiement public n'a lieu qu'à la fin du MVP (SEC-03a avant le premier push, SEC-03b avant ce déploiement, SEC-05 juste avant la release).
@@ -37,7 +37,7 @@ Aucune question ouverte pour le Sprint 2 : la question 1 (bornes du bureau) est 
 
 ## Stories
 
-Statuts au 31 décembre 2026. Les fiches du sprint en cours restent dans [stories/](stories/) jusqu’à l’archivage. La voie « — » reste à attribuer au planning pour les stories ouvertes. Voir la [dette](dette.md), les [décisions du PO](decisions.md) et les [versions suivantes](backlog-plus-tard.md).
+Statuts au 1er janvier 2027. Chaque ligne renvoie à la fiche de la story. La voie « — » reste à attribuer au planning pour les stories ouvertes. Voir la [dette](dette.md), les [décisions du PO](decisions.md) et les [versions suivantes](backlog-plus-tard.md).
 
 | Id | Titre | Tags | Voie | Pts | Statut | Sprint | Fiche |
 |---|---|---|---|---|---|---|---|
@@ -53,13 +53,13 @@ Statuts au 31 décembre 2026. Les fiches du sprint en cours restent dans [storie
 | SEC-07 | Licence propriétaire du dépôt | — | EXPRESS | 1 | DONE | S3 | [fiche](stories/SEC-07.md) |
 | SEC-08 | Maintenance des dépendances, lot 1 | — | STANDARD | 2 | DONE | S3 | [fiche](stories/SEC-08.md) |
 | SEC-09 | Maintenance, lot 2a : ESLint 10 | — | RENFORCÉE | 3 | DONE | S3 | [fiche](stories/SEC-09.md) |
-| SEC-13 | Maintenance, lot 2b : autres majeures | — | RENFORCÉE | 5 | TODO | S4 | [fiche](stories/SEC-13.md) |
+| SEC-13 | Maintenance, lot 2b : autres majeures | — | RENFORCÉE | 5 | TODO | Report S4 (décision 54) | [fiche](stories/SEC-13.md) |
 | SEC-04 | Mention « vos données restent dans ce navigateur » | [UI] | — | 1 | TODO | — | [fiche](stories/SEC-04.md) |
 | SEC-05 | Revue de sécurité avant la release MVP | — | — | 1 | TODO | — | [fiche](stories/SEC-05.md) |
 | US-004 | Scène 3D de base et caméra orbitale | [UI][3D] | — | 5 | DONE | S1 | [fiche](archive/stories/US-004.md) |
 | US-005 | Shell de l'application en anglais | [UI] | RENFORCÉE | 8 | DONE | S2 | [fiche](archive/stories/US-005.md) |
 | US-006 | Choisir un bureau dans un catalogue | [UI][3D] | STANDARD | 5 | DONE | S2 | [fiche](archive/stories/US-006.md) |
-| US-007 | Dimensions personnalisées du bureau | [UI] | STANDARD | 3 | IN PROGRESS | S3 | [fiche](stories/US-007.md) |
+| US-007 | Dimensions personnalisées du bureau | [UI] | STANDARD | 3 | DONE | S3 | [fiche](stories/US-007.md) |
 | US-008 | Modéliser 5 objets 3D paramétrables (écran, boîtier PC, clavier, souris, tapis) | [3D] | — | 8 | TODO | — | [fiche](stories/US-008.md) |
 | US-009 | Modéliser 4 objets 3D paramétrables (support manette, bras d’écran, paire d’enceintes, lampe) | [3D] | — | 5 | TODO | — | [fiche](stories/US-009.md) |
 | US-010 | Ajouter un objet à la scène | [UI][3D] | — | 3 | TODO | — | [fiche](stories/US-010.md) |

@@ -1,6 +1,6 @@
 # Sprint 3 — Licence, dépendances à jour, garde CI et bureau sur mesure
 
-Le PO a validé le plan du sprint le 1er novembre 2026 ([décisions 52 à 58](../decisions.md)). **Sprint en cours au 31 décembre, 9 / 12 pts livrés.**
+Le PO a validé le plan du sprint le 1er novembre 2026 ([décisions 52 à 58](../decisions.md)). **Au 1er janvier 2027, les 12 points engagés sont livrés. La validation du sprint par le PO reste en attente.**
 L’objectif initial était de protéger le dépôt avant le 30 novembre, puis de livrer les dimensions personnalisées du bureau. La garde CodeQL est entrée en service le 31 décembre, après l’échéance prévue.
 
 ## Plan initial du 1er novembre
@@ -18,19 +18,19 @@ L'équipe a engagé **12 pts** sur une vitesse de référence de 16 pts. Les pha
 | Après le 6/11 | 6 | [US-007](../stories/US-007.md) taille du bureau | STANDARD | 3 | moyen-élevé | seule story MVP du sprint |
 | **Engagé** | | SEC-07 1 + SEC-08 2 + SEC-09 3 + SEC-06a 3 + US-007 3 | | **12** | | MVP : seulement 3 pts sur 12 |
 
-[SEC-13](../stories/SEC-13.md) est reportée au Sprint 4 (décision 54). US-008 et US-010 sont envisagées pour le Sprint 4. Seule US-007 fait avancer le MVP au Sprint 3, avec un objectif de **35 / 99 pts**.
+Le plan réservait 3 pts à US-007 et 9 pts aux travaux hors MVP. [SEC-13](../stories/SEC-13.md) a été reportée (décision 54).
 
 ## Décisions applicables
 Voir les [décisions 43 à 50](../decisions.md) pour les budgets des bundles, les essais de répétabilité, la maintenance et la licence. L’exception minimatch est [clôturée](../security/exceptions.md).
 
-## Actions de la rétro du Sprint 2, appliquées
-1. Découper le travail en tâches courtes, avec un commit par tâche.
-2. **Jamais deux E2E en parallèle** : le reviewer ne lance pas d'E2E (il se fie à `pnpm check`), le qa-tester lance seul les E2E ciblés, la CI lance la suite complète.
-3. Le cache Playwright et les E2E ciblés ont fait l'objet de la PR #25 (décision 55).
-4. Le mandat de fusion précise le numéro de PR. Les PR « DO NOT MERGE » et les PR hors périmètre restent exclues.
+## Suivi des actions du Sprint 2
+
+- Le [découpage des tâches](#stories-et-tâches) sépare les interventions. La [revue](../reviews/US-007.md) et la [QA](../qa/US-007.md) distinguent les contrôles de code et les campagnes E2E. Les rapports ne permettent pas de vérifier les horaires de chaque exécution.
+- La PR #25 a ajouté le cache et le filtrage des E2E. Le [contrôle EXPRESS](../security/scans/sprint-3-express.md) confirme que les PR documentaires #27 et #44 ont évité la suite Playwright, avec les contrôles de sécurité maintenus.
+- La PR de test #46 a été fermée sans fusion après l’échec attendu de la garde CodeQL. La [PR de livraison #47](https://github.com/rolkapone/P152/pull/47) a passé les contrôles.
 
 ## Design requis (montré au PO en une fois, avant le code)
-- Le PO a validé le 1er novembre la [maquette US-007](../design/ui/maquettes/US-007.html) et le comportement de « Custom size » ([critères UX](../design/ux/stories/US-007.md), décisions 56 et 57). Le contrôle de l'interface réalisée reste à faire.
+- Le PO a validé le 1er novembre la [maquette US-007](../design/ui/maquettes/US-007.html) et le comportement de « Custom size » ([critères UX](../design/ux/stories/US-007.md), décisions 56 et 57). Le [contrôle design](../design/ui/controles/US-007.md) conclut à la conformité après un cycle de correction.
 - SEC-07/08/09/06a/13 : aucun design. Aucun asset 3D ce sprint.
 
 ## Stories et tâches
@@ -57,11 +57,9 @@ Voir les [décisions 43 à 50](../decisions.md) pour les budgets des bundles, le
 | SEC-08 | STANDARD | DONE (revue APPROVE, secdevops PASS) | n.d. | — | #26 |
 | SEC-09 | RENFORCÉE | DONE (revue APPROVE, sécurité PASS) | 1 / 3 | — | [#43](https://github.com/rolkapone/P152/pull/43) |
 | SEC-06a | RENFORCÉE | DONE (revue APPROVE, sécurité PASS) | 0 / 3 | — | [#47](https://github.com/rolkapone/P152/pull/47) |
-| US-007 | STANDARD | IN PROGRESS | 0 / 3 | developer | — |
+| US-007 | STANDARD | DONE (revue APPROVE, design CONFORME, QA et sécurité PASS) | 1 / 3 | — | [#49](https://github.com/rolkapone/P152/pull/49) |
 
-Hors story, la PR #25 (EXPRESS, 1 cycle) a été fusionnée.
-
-**Bilan au 31 décembre.** SEC-07 et SEC-08 totalisaient 3 pts le 1er novembre. [SEC-09](../stories/SEC-09.md) et [SEC-06a](../stories/SEC-06a.md) ont ajouté 6 pts. Le MVP reste à **32 / 99 pts**. « n.d. » indique un nombre de cycles non renseigné.
+« n.d. » indique un nombre de cycles non renseigné. La PR #25 (EXPRESS, 1 cycle) a été livrée hors story.
 
 ## Risques
 
@@ -74,5 +72,34 @@ Hors story, la PR #25 (EXPRESS, 1 cycle) a été fusionnée.
 | R18 | Merge d'une mauvaise PR (incident #19) | Faible / Élevé | T0 : n° de PR dans le mandat, jamais « DO NOT MERGE » | orchestrateur |
 | R19 | Écart de dette : style « fait » dans `dette.md`, absent du code | Moyenne / Faible | Vérifier avant D1 ; corriger `dette.md` | scrum-master (clos : constat confirmé, corrigé en PR #23) |
 
-## Prochaine étape
-Terminer [US-007](../stories/US-007.md) (3 pts) sur `feature/US-007-custom-size`, avec les contrôles de la voie STANDARD et les modalités de test mobile de la [décision 60](../decisions.md). La revue et la validation du sprint restent à faire.
+## Revue
+
+**12 / 12 pts livrés, dont 3 pour le MVP.** Les utilisateurs peuvent maintenant régler la largeur, la profondeur et la hauteur d’un bureau rectangulaire. La [PR #49](https://github.com/rolkapone/P152/pull/49) a passé 14 contrôles, dont les 144 tests E2E. Le MVP atteint **35 / 99 pts** et il reste 64 pts.
+
+Les 9 autres points couvrent la licence (1), la maintenance des dépendances (2), ESLint 10 (3) et les contrôles CI (3). Le [lot EXPRESS](../security/scans/sprint-3-express.md) a reçu le verdict PASS. Les correctifs d’interface et le repli UUID (#23) ainsi que le cache CI (#25) sont hors points.
+
+**Limites.** La [QA](../qa/US-007.md) a vérifié 216 cadrages et le tactile en émulation. La mesure des 30 FPS sur smartphone physique est reportée selon la [décision 60](../decisions.md). Les 1 440 essais réussis sous Windows couvrent la répétition locale. La [campagne distincte en conteneur limité](../qa/ci-e2e-runner.md) reste à réaliser. Aucun déploiement.
+
+**Budget.** Les seuls relevés disponibles concernent le compte entier. Ils ne permettent ni de comparer la consommation du sprint aux 28 millions d’unités pondérées de la [décision 53](../decisions.md), ni de calculer le coût par story ou par point.
+
+### Démo sous Windows
+
+1. Dans PowerShell à la racine du projet, lancer `pnpm dev` puis ouvrir l’adresse locale affichée.
+2. Ouvrir le panneau « Desk and objects » si nécessaire. Dans « Desk », choisir un bureau rectangulaire puis « Custom size ».
+3. Saisir 185 cm de largeur, 85 cm de profondeur et 78 cm de hauteur. Valider chaque champ avec Entrée. Le bureau reste entièrement cadré et le [résumé](../qa/US-007/dark-1920.jpg) affiche 1 850 × 850 × 780 mm.
+4. Saisir 140 cm dans « Height » et valider. Le [message d’erreur](../qa/US-007/dark-1366-error.jpg) reste visible et la scène conserve 78 cm. Échap rétablit la valeur valide.
+5. Sélectionner un [bureau d’angle](../qa/US-007/light-1366-corner.jpg). « Custom size » affiche « Rectangular desks only » et les champs disparaissent.
+
+## Rétro
+
+**Ce qui a marché.** La preuve négative de CodeQL a montré que la CI bloque effectivement une alerte High. Les contrôles visuels ont révélé que le panneau masquait 48 px du message d’erreur à 1 366 × 768. Une correction a suffi.
+
+**Difficultés.** Les fusions d’ESLint 10 et de la garde CodeQL ont dépassé l’échéance du 30 novembre. Le relevé global de consommation empêche de mesurer le coût réel de ce sprint.
+
+| Action proposée | Responsable |
+|---|---|
+| Distinguer dans le suivi la date de correction sur branche et celle de livraison sur la branche principale pour chaque échéance de sécurité. | Scrum Master |
+| Vérifier dès la première revue que les erreurs restent visibles aux petites hauteurs d’écran. | QA et design UI |
+| Identifier au planning les mesures de consommation attribuables au projet et signaler celles qui manquent. | Orchestrateur |
+
+**À valider par le PO** — bilan et rétro du Sprint 3. Le Sprint 4 n’est pas planifié. Les modèles procéduraux (US-008 et US-009), l’ajout d’objets à la scène (US-010) et la maintenance reportée (SEC-13) restent des pistes à arbitrer.
