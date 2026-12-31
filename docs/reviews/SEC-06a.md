@@ -15,4 +15,18 @@ Aucun point bloquant sur les quatre tâches. Le reviewer a vérifié les identit
 
 ## Contrôles distincts
 
-La [revue de sécurité](../security/scans/SEC-06a.md) complète ces vérifications. Le test négatif sur une PR isolée, l’envoi SARIF et l’exécution en ligne de zizmor relèvent des contrôles GitHub. La revue locale n’a pas provoqué d’échec hebdomadaire pour envoyer une notification réelle.
+La [revue de sécurité](../security/scans/SEC-06a.md) complète ces vérifications. La revue locale n’a pas provoqué d’échec hebdomadaire pour envoyer une notification réelle.
+
+## Preuve du blocage sur GitHub
+
+L’équipe a fermé la [PR de test #46 « DO NOT MERGE »](https://github.com/rolkapone/P152/pull/46) sans la fusionner. Dans les deux jobs, la garde a accepté le rapport original déjà transmis à GitHub. Elle a ensuite détecté une unique alerte synthétique de score 7,0 sur une copie temporaire et renvoyé le code 1. Code Scanning a reçu zéro résultat pour chacun des deux langages.
+
+| Contrôle | Verdict observé |
+|---|---|
+| [JavaScript et TypeScript](https://github.com/rolkapone/P152/actions/runs/53037304800/job/164228019596) et [Actions](https://github.com/rolkapone/P152/actions/runs/53037304800/job/164228019694) | Échec attendu de la garde dans les deux cellules |
+| [security](https://github.com/rolkapone/P152/actions/runs/53037304800/job/164228480718) et [ci-ok](https://github.com/rolkapone/P152/actions/runs/53037304800/job/164236787347) | Échec attendu des deux contrôles agrégés |
+| [Semgrep](https://github.com/rolkapone/P152/actions/runs/53037304800/job/164228019634) | Neuf cas validés, 36 détections attendues et envoi SARIF réussi depuis le conteneur |
+| [zizmor](https://github.com/rolkapone/P152/actions/runs/53037304800/job/164228019650) | Empreinte vérifiée et contrôle en ligne réussi |
+| [Playwright](https://github.com/rolkapone/P152/actions/runs/53037304800/job/164228297767) | 122 tests réussis |
+
+Les dix autres jobs du [workflow de test](https://github.com/rolkapone/P152/actions/runs/53037304800) ont réussi, y compris Semgrep, zizmor et Playwright. La simulation reste limitée à la branche de test.
