@@ -4,7 +4,7 @@ Mis à jour le 2027-01-01 après la fusion de la PR #49. Lire ce fichier en prem
 
 ## Sprint 3 en attente de validation
 
-**12 / 12 pts livrés.** [US-007](stories/US-007.md) ajoute les dimensions personnalisées des bureaux rectangulaires et porte le MVP à **35 / 99 pts**. Il reste 64 pts. Les 9 pts de licence, maintenance et sécurité du sprint sont hors total MVP.
+**12 / 12 pts livrés.** [US-007](archive/stories/US-007.md) ajoute les dimensions personnalisées des bureaux rectangulaires et porte le MVP à **35 / 99 pts**. Il reste 64 pts. Les 9 pts de licence, maintenance et sécurité du sprint sont hors total MVP.
 
 **Prochaine étape pour le PO** — examiner la [revue et la démo du Sprint 3](sprints/sprint-3.md#revue) avant de valider le sprint. Le Sprint 4 n’est pas planifié.
 
@@ -42,7 +42,7 @@ Le [backlog](backlog.md) recense aussi les 16 points du Sprint 1 (US-001 à US-0
 
 ## Points de vigilance
 - [US-007](qa/US-007.md) a passé les contrôles mobiles en émulation. La mesure sur smartphone physique reste ouverte selon la [décision 60](decisions.md).
-- [Aucune exception de sécurité active](security/exceptions.md) au 31 décembre 2026. La garde CodeQL ≥ High est active. Voir les [preuves de SEC-06a](stories/SEC-06a.md) et le [suivi des campagnes de test](dette.md).
+- [Aucune exception de sécurité active](security/exceptions.md) au 31 décembre 2026. La garde CodeQL ≥ High est active. Voir les [preuves de SEC-06a](archive/stories/SEC-06a.md) et le [suivi des campagnes de test](dette.md).
 - Le relevé Scorecard et Dependabot du 23 novembre dans la [dette](dette.md) est historique. Vérifier les alertes et PR en cours sur GitHub avant de les traiter.
 - Les [questions à long terme](backlog.md#questions-pour-le-po) sur l'affiliation, l'âge minimum et l'hébergement ne bloquent pas le MVP.
 

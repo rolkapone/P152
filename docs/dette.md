@@ -9,7 +9,7 @@ Regroupe les anciennes sections « Dette et suivi » du backlog (issues de US-00
 - `animation-duration: 0.01ms` sous mouvement réduit (`tokens.css`) : à aligner sur `0s`, comme D1 (PR #23). Rattachement à décider au planning du Sprint 4 (`socle:scrum-master`).
 - Hook `commit-msg` en panne dans un worktree git. Le secdevops a dû le contourner avec `SKIP_SIMPLE_GIT_HOOKS` après avoir lancé les vérifications à la main (SEC-08). Rattachement proposé : devops (outillage).
 - `shell.spec.ts:76` « follows the system theme » a échoué une fois. À surveiller ; si récidive, ouvrir une story de correction (SEC-06 : tests dépendants de l'état, pas du temps réel).
-- Alerte Scorecard #7 (License) : acceptée comme choix du PO, dépôt public avec `LICENSE` propriétaire (décisions 47 et 48, [SEC-07](stories/SEC-07.md)). Aucun paiement. Scorecard #6 (SecurityPolicy) corrigée le 2026-11-02 ; d’après l’audit du 23 novembre, #5 (BranchProtection) et #9 (Maintained) restaient ouvertes. Vérifier leur état actuel avant intervention.
+- Alerte Scorecard #7 (License) : acceptée comme choix du PO, dépôt public avec `LICENSE` propriétaire (décisions 47 et 48, [SEC-07](archive/stories/SEC-07.md)). Aucun paiement. Scorecard #6 (SecurityPolicy) corrigée le 2026-11-02 ; d’après l’audit du 23 novembre, #5 (BranchProtection) et #9 (Maintained) restaient ouvertes. Vérifier leur état actuel avant intervention.
 - L’audit du 23 novembre a relevé des échecs de Dependabot pour `docker-compose`. Le suivi des images Playwright et Semgrep reste dans [SEC-06](stories/SEC-06.md).
 - (audit du 2026-11-23) `pnpm check` était rouge en local depuis le 2026-11-10 : Prettier lisait les sauvegardes de `equipe/` (non versionné). Corrigé par `.prettierignore`.
 
@@ -48,16 +48,16 @@ Fiche : [stories/SEC-06.md](stories/SEC-06.md).
 - `THREE.Clock` deprecated : créé par `@react-three/fiber` 9.8.2 ; non corrigeable sans R3F plus récent. Suivi à chaque mise à jour de R3F, rattaché à US-022.
 
 ## En attente du PO
-- Dépendance `dependency-review-action` en v5 (majeure) acceptée par secdevops, hors critère de [SEC-08](stories/SEC-08.md) : à confirmer, puis décision.
+- Dépendance `dependency-review-action` en v5 (majeure) acceptée par secdevops, hors critère de [SEC-08](archive/stories/SEC-08.md) : à confirmer, puis décision.
 
 ## R4 et option i18n
 - Nom de catalogue lu en `name.en` seulement (`src/core/catalog/desk.ts`, `deskChoices`) : exception à i18n (texte de catalogue, sans clé), à consigner par ADR ou décision ; reprise avec une 2e langue ([plus tard](backlog-plus-tard.md)).
 - INFO (R4) : le `Text` du catalogue accepte les caractères de contrôle ; à durcir avant tout catalogue ouvert.
 
 ## Traité (pour mémoire)
-- [US-007](stories/US-007.md), PR #49. `deskSpec` tient compte de la hauteur. Les [tests du catalogue](../src/core/catalog/desk.test.ts) rejettent les noms de modèles vides, trop longs ou comportant une langue supplémentaire. Les [captures QA](qa/US-007.md) confirment que « cm » reste sur sa ligne à 1 024 et 1 366 px.
+- [US-007](archive/stories/US-007.md), PR #49. `deskSpec` tient compte de la hauteur. Les [tests du catalogue](../src/core/catalog/desk.test.ts) rejettent les noms de modèles vides, trop longs ou comportant une langue supplémentaire. Les [captures QA](qa/US-007.md) confirment que « cm » reste sur sa ligne à 1 024 et 1 366 px.
 - La règle de position du dock est précisée dans [US-005, UX-7](archive/stories/US-005.md). Les [seuils de couverture](../vite.config.ts) de `src/state` sont fixés à 90 %. Le budget des bundles est acté dans la [décision 43](decisions.md).
-- [SEC-06a](stories/SEC-06a.md), PR #47. La garde CodeQL bloque la CI au seuil High. La [preuve négative](reviews/SEC-06a.md) a été obtenue sur la PR #46, fermée sans fusion. L’exécution planifiée du fuzz et sa notification d’échec réelle restent à observer.
+- [SEC-06a](archive/stories/SEC-06a.md), PR #47. La garde CodeQL bloque la CI au seuil High. La [preuve négative](reviews/SEC-06a.md) a été obtenue sur la PR #46, fermée sans fusion. L’exécution planifiée du fuzz et sa notification d’échec réelle restent à observer.
 - (SEC-09, 2026-11-24) ESLint 10 : minimatch vulnérable sorti de l'arbre, exception clôturée ([exceptions](security/exceptions.md), [ADR-OPS-08](architecture/ADR-OPS-08.md)). Dette de US-003 soldée : `from ".."` accepté dans `core` et test TS7026 par compilation réelle (déjà en place depuis US-005 T0, tests de lint complétés), branche inatteignable de `withDefaults` supprimée.
 - SEC-03a : correctif MEDIUM CSP React Aria. US-005 : texte neutre de l'état `failed`, mise à jour maquette / design-system §9 et §14 (info-bulle immédiate au focus clavier), budget de taille du shell : voir [archive/stories/SEC-03a.md](archive/stories/SEC-03a.md) et [archive/stories/US-005.md](archive/stories/US-005.md).
 - (US-005) Mode direct du Sprint 3, PR #23 (2026-11-01) : `tokens.css` en mouvement réduit `0s !important`, retrait de `:where(.pane *)`, `fonts.css` en `url()` seul, boutons de la carte d'erreur en pleine largeur. Constat du 2026-11-01 : ces points étaient marqués « faits » mais absents du code ; corrigés en PR #23.

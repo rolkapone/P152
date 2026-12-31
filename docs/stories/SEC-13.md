@@ -1,6 +1,6 @@
 # SEC-13 — Maintenance des dépendances, lot 2b : autres majeures  [Must | 5 pts | voie RENFORCÉE]
 
-> Statut : **TODO** (marge du Sprint 3, sinon Sprint 4) · RENFORCÉE · 5 pts (à redécouper en 2 PR au besoin) · Décision 45. Après [SEC-09](SEC-09.md).
+> Statut : **TODO** (marge du Sprint 3, sinon Sprint 4) · RENFORCÉE · 5 pts (à redécouper en 2 PR au besoin) · Décision 45. Après [SEC-09](../archive/stories/SEC-09.md).
 
 En tant qu'équipe, je veux appliquer les majeures restantes, une famille par PR, afin de ne pas cumuler la dette.
 Critères d'acceptation (une PR et un `pnpm check` vert par famille, dans cet ordre) :

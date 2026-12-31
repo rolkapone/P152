@@ -10,12 +10,12 @@ L'équipe a engagé **12 pts** sur une vitesse de référence de 16 pts. Les pha
 | Phase | Ordre | Story | Voie | Pts | Coût | Pourquoi là |
 |---|---|---|---|---|---|---|
 | Avant le 6/11 | 0 | Mode direct : style (tokens, `:where(.pane *)`, fonts.css, boutons carte d'erreur) + repli `crypto.randomUUID` | direct | 0 | très faible | correctifs ciblés |
-| Avant le 6/11 | 1 | [SEC-07](../stories/SEC-07.md) LICENSE | EXPRESS | 1 | très faible | doc seule, décision 48 |
+| Avant le 6/11 | 1 | [SEC-07](../archive/stories/SEC-07.md) LICENSE | EXPRESS | 1 | très faible | doc seule, décision 48 |
 | Avant le 6/11 | 2 | Design de US-007 : ux-designer (UX-7, UX-n) puis ui-designer | — | 0 | faible | prépare l'après-6/11 |
-| Avant le 6/11 | 3 | [SEC-08](../stories/SEC-08.md) maintenance lot 1 | STANDARD | 2 | moyen | débloque le bruit Dependabot ; CI à ne lancer qu'une fois |
-| Après le 6/11 | 4 | [SEC-09](../stories/SEC-09.md) ESLint 10 | RENFORCÉE | 3 | moyen | échéance 30/11 ; marge de 3 semaines |
-| Après le 6/11 | 5 | [SEC-06a](../stories/SEC-06a.md) garde CodeQL, fuzz, Semgrep | RENFORCÉE | 3 | moyen | CI seule, peu de code |
-| Après le 6/11 | 6 | [US-007](../stories/US-007.md) taille du bureau | STANDARD | 3 | moyen-élevé | seule story MVP du sprint |
+| Avant le 6/11 | 3 | [SEC-08](../archive/stories/SEC-08.md) maintenance lot 1 | STANDARD | 2 | moyen | débloque le bruit Dependabot ; CI à ne lancer qu'une fois |
+| Après le 6/11 | 4 | [SEC-09](../archive/stories/SEC-09.md) ESLint 10 | RENFORCÉE | 3 | moyen | échéance 30/11 ; marge de 3 semaines |
+| Après le 6/11 | 5 | [SEC-06a](../archive/stories/SEC-06a.md) garde CodeQL, fuzz, Semgrep | RENFORCÉE | 3 | moyen | CI seule, peu de code |
+| Après le 6/11 | 6 | [US-007](../archive/stories/US-007.md) taille du bureau | STANDARD | 3 | moyen-élevé | seule story MVP du sprint |
 | **Engagé** | | SEC-07 1 + SEC-08 2 + SEC-09 3 + SEC-06a 3 + US-007 3 | | **12** | | MVP : seulement 3 pts sur 12 |
 
 Le plan réservait 3 pts à US-007 et 9 pts aux travaux hors MVP. [SEC-13](../stories/SEC-13.md) a été reportée (décision 54).
