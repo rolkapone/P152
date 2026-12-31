@@ -3,7 +3,6 @@
 Regroupe les anciennes sections « Dette et suivi » du backlog (issues de US-003, US-004, US-005, US-006), dédoublonnées et classées par story de rattachement. Les décisions du PO sont dans [decisions.md](decisions.md). Les critères déjà ajoutés aux fiches (par exemple SEC-06) restent dans les fiches : ici, un renvoi.
 
 ## Hors story (à rattacher au sprint en cours ou à SEC-06)
-- (developer / devops, issu de US-003) `from ".."` refusé à tort dans `core` (`eslint.config.js:22`) : corriger la règle de frontières de couches et ajouter un test du lint ; le test TS7026 devient un vrai test de compilation (`tsc` sur fixture, échec attendu vérifié) ; branche inatteignable de `withDefaults` : la supprimer ou la couvrir par un test.
 - (issu de US-003) Première story qui crée un module dans `src/state` : créer en même temps le seuil de couverture de `src/state` dans la config Vitest (critère d'acceptation de cette story).
 - (issu de US-005) Timeouts de 5 s des tests unitaires lourds sous charge (SEC-06, developer).
 - (issu de US-005) UX-7 à reformuler (ux-designer) : le dock suit la zone libre à l'ouverture d'un volet. À arbitrer avec UX-21 (barre décentrée de 124 px quand le volet gauche est replié : accepté par la QA et le contrôle design).
@@ -16,11 +15,15 @@ Regroupe les anciennes sections « Dette et suivi » du backlog (issues de US-00
 - (audit du 2026-11-23, devops avec secdevops, à rattacher à [SEC-06a](stories/SEC-06a.md)) Dependabot : l'écosystème `docker-compose` de `.github/dependabot.yml` échoue chaque semaine depuis le 2026-11-03 (« No Dockerfiles nor Kubernetes YAML found in / ») : le dépôt n'a ni fichier compose ni Dockerfile, les images Playwright et Semgrep sont épinglées dans `ci.yml`. À décider : retirer l'entrée, ou ajouter un fichier que Dependabot sait suivre (ADR-OPS-05).
 - (audit du 2026-11-23) `pnpm check` était rouge en local depuis le 2026-11-10 : Prettier lisait les sauvegardes de `equipe/` (non versionné). Corrigé par `.prettierignore`.
 
+## Suivi ouvert (SEC-09, 2026-11-24)
+- `eslint-plugin-jsx-a11y` 6.10.2 ne déclare pas ESLint 10 dans ses pairs (avertissement « unmet peer » à l'installation). Il fonctionne et des tests de lint le prouvent ([ADR-OPS-08](architecture/ADR-OPS-08.md)). À monter dès qu'une version déclare ESLint 10 ; à remplacer si un test « third-party rules » de `tests/unit/lint-rules.test.ts` échoue (story en voie RENFORCÉE). Il tire aussi minimatch 3.1.5, hors de la plage de l'avis GHSA-g3hv-75wg-m249. Rattachement proposé : prochain lot de maintenance (developer).
+- `typescript-eslint` 8.74.0 (moins de 3 jours le 2026-11-23, refusé par `minimumReleaseAge`) et `globals` 17.14.0 (hors périmètre de SEC-09) non montés : prochain lot de maintenance ou Dependabot.
+- (revue de SEC-09) `pnpm-workspace.yaml` garde l'override `rollup: 4.64.7`, dont le rappel de retrait date du 2026-10-23 : à retirer (`pnpm install`, `pnpm check`) au prochain lot de maintenance (developer).
+
 ## SEC-06
 Fiche : [stories/SEC-06.md](stories/SEC-06.md).
 - drei (LOW) et dette de test (critères ajoutés à SEC-06, issus de US-004).
 - Règle de lint `waitForTimeout` : variantes calculées, alias et déstructuration non couverts (issu de US-005).
-- LOW `minimatch` (outil de dev), secdevops (issu de US-005) ; exception en cours : voir `docs/security/exceptions.md`.
 - Test négatif pour `preset.name` (`src/core/catalog/schema.ts:69`) : vide, 81 caractères, clé de langue en trop ; rattachement proposé : SEC-06.
 - `connectSceneDesk()` (`App.tsx:23`) abonné au niveau du module sans désabonnement (double abonnement HMR, dev seulement) ; SEC-06.
 - Garde CodeQL >= high : [SEC-06a](stories/SEC-06a.md) (Sprint 3).
@@ -60,6 +63,7 @@ Fiche : [stories/SEC-06.md](stories/SEC-06.md).
 - INFO (R4) : le `Text` du catalogue accepte les caractères de contrôle ; à durcir avant tout catalogue ouvert.
 
 ## Traité (pour mémoire)
+- (SEC-09, 2026-11-24) ESLint 10 : minimatch vulnérable sorti de l'arbre, exception clôturée ([exceptions](security/exceptions.md), [ADR-OPS-08](architecture/ADR-OPS-08.md)). Dette de US-003 soldée : `from ".."` accepté dans `core` et test TS7026 par compilation réelle (déjà en place depuis US-005 T0, tests de lint complétés), branche inatteignable de `withDefaults` supprimée.
 - SEC-03a : correctif MEDIUM CSP React Aria. US-005 : texte neutre de l'état `failed`, mise à jour maquette / design-system §9 et §14 (info-bulle immédiate au focus clavier), budget de taille du shell : voir [archive/stories/SEC-03a.md](archive/stories/SEC-03a.md) et [archive/stories/US-005.md](archive/stories/US-005.md).
 - (US-005) Mode direct du Sprint 3, PR #23 (2026-11-01) : `tokens.css` en mouvement réduit `0s !important`, retrait de `:where(.pane *)`, `fonts.css` en `url()` seul, boutons de la carte d'erreur en pleine largeur. Constat du 2026-11-01 : ces points étaient marqués « faits » mais absents du code ; corrigés en PR #23.
 - (SEC-06, LOW #2 secdevops) Repli de `crypto.randomUUID` (`src/app/App.tsx`, secure context uniquement) : TypeError en HTTP sur IP du LAN. Repli `crypto.getRandomValues` et test, PR #23 (D3).

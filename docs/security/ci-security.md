@@ -60,7 +60,7 @@ Source de vérité : les workflows. Toutes les actions sont épinglées par SHA 
 | MEDIUM | Signalé | Backlog sous 30 jours | Item proposé au scrum-master |
 | LOW / info | Signalé | Backlog au mieux | Item proposé au scrum-master (ex. SEC-06) |
 
-**Exceptions** (faux positif vérifié, vulnérabilité non atteignable, ex. CVE d'un serveur de dev Vite jamais exposé) : uniquement avec identifiant (GHSA/CVE/règle), justification, approbateur secdevops et **date d'expiration ≤ 30 jours**, consignées dans `docs/security/exceptions.md` (créé à la première exception ; une exception en cours, voir le fichier) et dans l'outil :
+**Exceptions** (faux positif vérifié, vulnérabilité non atteignable, ex. CVE d'un serveur de dev Vite jamais exposé) : uniquement avec identifiant (GHSA/CVE/règle), justification, approbateur secdevops et **date d'expiration ≤ 30 jours**, consignées dans `docs/security/exceptions.md` (créé à la première exception ; aucune exception en cours depuis le 2026-11-24, voir le fichier) et dans l'outil :
 - `pnpm audit` : `auditConfig.ignoreGhsas` (dans `pnpm-workspace.yaml`) ;
 - OSV-Scanner : `osv-scanner.toml` `[[IgnoredVulns]]` avec `ignoreUntil` et `reason` ;
 - Semgrep : commentaire `// nosemgrep: <id> -- <raison>` ;
@@ -203,7 +203,7 @@ Points restant à confirmer au premier passage sur GitHub (confiance moyenne) : 
 | gitleaks et CodeQL hebdomadaires absents (LOW) | **Corrigé (SEC-01)** |
 | zizmor sans empreinte (LOW) | SEC-06 |
 | Digests d'images non suivis par Dependabot (LOW) | SEC-06 |
-| ESLint 9 déprécié (LOW) | SEC-06 (migration avec ADR) |
+| ESLint 9 déprécié (LOW) | **Corrigé (SEC-09)** : ESLint 10, [ADR-OPS-08](../architecture/ADR-OPS-08.md) |
 | `cooldown` Dependabot 3 jours (INFO) | Accepté (threat model §11) |
 | Agrégateur `security` et `skipped` (INFO) | **Corrigé (SEC-01)** |
 | En-tête « Brouillon » obsolète dans `.gitleaks.toml` et `scripts/check-licenses.mjs` (INFO) | `.gitleaks.toml` corrigé par secdevops (US-002) ; `scripts/check-licenses.mjs` : en-tête déjà à jour, brouillons de `docs/security/ci/` bannérisés (SEC-01) |

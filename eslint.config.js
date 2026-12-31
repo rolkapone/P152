@@ -1,4 +1,5 @@
 import js from "@eslint/js";
+import { defineConfig } from "eslint/config";
 import prettier from "eslint-config-prettier";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 import reactHooks from "eslint-plugin-react-hooks";
@@ -79,7 +80,7 @@ const COMPONENT_TEXT_PROPS = [
   ...["text", "textValue", "title", "tooltip"],
 ];
 
-export default tseslint.config(
+export default defineConfig(
   {
     ignores: [
       "dist",

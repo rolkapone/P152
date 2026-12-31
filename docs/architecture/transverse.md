@@ -92,7 +92,7 @@ Principes : (1) une commande locale `pnpm check` rejoue exactement ce que fait l
 | Sujet | Choix | Écarté |
 |---|---|---|
 | Paquets / runtime | pnpm 10 + Node 24 LTS épinglés, scripts d'install en liste blanche, Dependabot | npm, Yarn, Bun |
-| Qualité | ESLint 9 flat + typescript-eslint + Prettier + `tsc`, hooks légers (simple-git-hooks, lint-staged, commitlint) | Biome, Husky/pas de hooks, dprint/Standard |
+| Qualité | ESLint 10 flat (ADR-OPS-08, SEC-09 ; ESLint 9 à l'origine) + typescript-eslint + Prettier + `tsc`, hooks légers (simple-git-hooks, lint-staged, commitlint) | Biome, Husky/pas de hooks, dprint/Standard |
 | CI | GitHub Actions, jobs parallèles, actions épinglées par SHA, slots `e2e` (qa) et `security` (secdevops), `ci-ok` | job unique, GitLab/CircleCI/Jenkins, tags mobiles, Turborepo/Nx |
 | Assets | Git LFS pour binaires > 1 Mo, `check-assets` sur budgets TA + licences | binaires dans Git, bucket externe, dépôt séparé |
 | Conteneurs | Aucun pour l'app ; image Playwright épinglée pour E2E (compose + CI) ; FPS réels mesurés hors CI | devcontainer complet, nginx dès le MVP, Playwright nu |
