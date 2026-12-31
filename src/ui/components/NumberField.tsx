@@ -1,6 +1,14 @@
 /** A decimal field in cm. Keep the text separate from the applied integer mm:
  * a numeric input that clamps on blur would silently discard invalid drafts. */
-import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import { Input } from "react-aria-components";
 import { useTranslation } from "react-i18next";
 import { formatCentimetres, formatMillimetres } from "../i18n/format";
@@ -40,11 +48,18 @@ export function NumberField({
   const field = label.toLocaleLowerCase(i18n.language);
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
+  const container = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
   const text = draft ?? formatCentimetres(valueMm, i18n.language);
   const mm = readMm(text);
   const base = mm !== null && mm >= min && mm <= max ? mm : valueMm;
+
+  // Reveal this field and its own error after layout, never on a Tab away.
+  useLayoutEffect(() => {
+    if (invalid && document.activeElement === input.current)
+      container.current?.scrollIntoView?.({ block: "nearest" });
+  }, [invalid]);
 
   function reset() {
     setDraft(null);
@@ -71,6 +86,7 @@ export function NumberField({
     if (event.nativeEvent.isComposing) return;
     switch (event.key) {
       case "Enter":
+        if (invalid) container.current?.scrollIntoView?.({ block: "nearest" });
         commit();
         break;
       case "Escape":
@@ -111,7 +127,7 @@ export function NumberField({
   }, []);
 
   return (
-    <div className={cx(styles.field)}>
+    <div ref={container} className={cx(styles.field)}>
       <div className={cx(styles.heading)}>
         <label id={id + "-label"} htmlFor={id}>
           {label}

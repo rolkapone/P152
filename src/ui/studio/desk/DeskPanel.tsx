@@ -87,8 +87,47 @@ export function DeskPanel({
     (custom.saved.widthMm % 10 !== 0 || custom.saved.depthMm % 10 !== 0);
   const group = useRef<HTMLDivElement>(null);
   const fields = useRef<HTMLDivElement>(null);
+  const range = useRef<HTMLParagraphElement>(null);
+  const summary = useRef<HTMLElement>(null);
+
+  // Reveal the largest block that fits, once per opening. The checked row must
+  // stay in view. After that, leave scrolling to the user and keyboard focus.
   useEffect(() => {
-    if (open) fields.current?.scrollIntoView?.({ block: "nearest" });
+    const block = fields.current;
+    const row = group.current?.querySelector<HTMLElement>("label[data-selected]");
+    const pane = block?.closest("aside");
+    if (!open || !block || !row || !pane) return;
+    const reveal = () => {
+      const top = row.getBoundingClientRect().top;
+      for (const end of [summary.current, range.current]) {
+        if (end && end.getBoundingClientRect().bottom - top <= pane.clientHeight) {
+          end.scrollIntoView({ block: "nearest" });
+          return;
+        }
+      }
+      row.scrollIntoView({ block: "start" });
+    };
+    // Reduced motion and initial renders have no transitionend event.
+    if (!block.getAnimations?.().length) {
+      reveal();
+      return;
+    }
+    const finish = (event: TransitionEvent) => {
+      if (event.target !== block || event.propertyName !== "grid-template-rows") return;
+      reveal();
+      cancel();
+    };
+    const cancel = () => {
+      block.removeEventListener("transitionend", finish);
+      block.removeEventListener("transitioncancel", finish);
+      pane.removeEventListener("wheel", cancel);
+      pane.removeEventListener("touchmove", cancel);
+    };
+    block.addEventListener("transitionend", finish);
+    block.addEventListener("transitioncancel", finish);
+    pane.addEventListener("wheel", cancel, { passive: true });
+    pane.addEventListener("touchmove", cancel, { passive: true });
+    return cancel;
   }, [open]);
 
   // React Aria's RadioGroup does not forward keyboard handlers: a native listener instead.
@@ -168,25 +207,13 @@ export function DeskPanel({
               )}
             </RadioGroup>
             {custom && (
-              <div
-                className={cx(styles.reveal)}
-                ref={fields}
-                data-open={open}
-                onTransitionEnd={(event) => {
-                  if (
-                    open &&
-                    event.target === event.currentTarget &&
-                    event.propertyName === "grid-template-rows"
-                  )
-                    event.currentTarget.scrollIntoView({ block: "nearest" });
-                }}
-              >
+              <div className={cx(styles.reveal)} ref={fields} data-open={open}>
                 <div>{open && <CustomSizeFields {...custom} />}</div>
               </div>
             )}
           </div>
           {open && (
-            <p className={cx(styles.caption, styles.range)}>
+            <p ref={range} className={cx(styles.caption, styles.range)}>
               <CustomSizeRange bounds={custom.bounds} />
             </p>
           )}
@@ -199,7 +226,7 @@ export function DeskPanel({
             ))}
           </div>
           {active !== null && (
-            <section className={cx(styles.summary)} aria-labelledby={`${ids}-sum`}>
+            <section ref={summary} className={cx(styles.summary)} aria-labelledby={`${ids}-sum`}>
               <h3 id={`${ids}-sum`} className={cx(styles.groupTitle)}>
                 {t("desk.selected")}
               </h3>

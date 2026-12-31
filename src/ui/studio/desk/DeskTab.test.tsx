@@ -143,6 +143,75 @@ describe("Custom size (US-007)", () => {
     fireEvent.change(node, { target: { value } });
   const setup = () => useSetupDocument.getState().setup;
 
+  it("reveals the summary on opening without motion and leaves manual scroll alone on edits", () => {
+    openDocument();
+    renderWithI18n(
+      <aside>
+        <DeskTab />
+      </aside>,
+    );
+    const region = screen.getByRole("region", { name: "Selected" });
+    const scroll = vi.fn();
+    region.scrollIntoView = scroll;
+    act(() => radio(/Standard desk/).focus());
+    press("End");
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: "nearest" });
+    expect(document.activeElement).toBe(radio(/Custom size/));
+    fireEvent.keyDown(field("Width cm"), { key: "ArrowUp" });
+    expect(scroll).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([true, false])(
+    "prefers the range to a clipped summary after motion, respecting manual scroll (%s)",
+    (manual) => {
+      openDocument();
+      renderWithI18n(
+        <aside>
+          <DeskTab />
+        </aside>,
+      );
+      const pane = screen.getByRole("complementary");
+      Object.defineProperty(pane, "clientHeight", { value: 400 });
+      const block = screen.getByRole("radiogroup").nextElementSibling!;
+      block.getAnimations = () => [{} as Animation];
+      click("Custom size");
+      const region = screen.getByRole("region", { name: "Selected" });
+      region.getBoundingClientRect = () => new DOMRect(0, 350, 200, 150);
+      const help = screen.getByText(/^Width 80/);
+      help.getBoundingClientRect = () => new DOMRect(0, 300, 200, 36);
+      const scroll = vi.fn();
+      help.scrollIntoView = scroll;
+      if (manual) fireEvent.wheel(pane, { deltaY: 10 });
+      const end = new Event("transitionend", { bubbles: true });
+      Object.defineProperty(end, "propertyName", { value: "grid-template-rows" });
+      fireEvent(block, end);
+      expect(scroll).toHaveBeenCalledTimes(manual ? 0 : 1);
+    },
+  );
+
+  it("reveals the focused field's own error on Enter even when another error is present", () => {
+    openDocument();
+    renderTab();
+    click("Custom size");
+    const width = field("Width cm");
+    const height = field("Height cm");
+    const firstScroll = vi.fn();
+    const lastScroll = vi.fn();
+    width.parentElement!.parentElement!.parentElement!.scrollIntoView = firstScroll;
+    height.parentElement!.parentElement!.parentElement!.scrollIntoView = lastScroll;
+    act(() => width.focus());
+    edit(width, "245");
+    act(() => height.focus());
+    expect(firstScroll).not.toHaveBeenCalled();
+    edit(height, "140");
+    press("Enter");
+    expect(screen.getAllByRole("alert")).toHaveLength(2);
+    expect(lastScroll).toHaveBeenCalledExactlyOnceWith({ block: "nearest" });
+    expect(document.activeElement).toBe(height);
+    press("Enter");
+    expect(lastScroll).toHaveBeenCalledTimes(2);
+  });
+
   it("opens from End with the radio focused, keeps the fields outside the group, and skips them on corners", () => {
     openDocument();
     renderTab();
