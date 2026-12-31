@@ -1,34 +1,35 @@
 # Sécurité en CI — P152
 
-> Story : US-002 (définition des scans) ; intégration : SEC-01 (devops + secdevops). Auteur : secdevops. **Version 1.2 du 2026-10-20** (v1.0 au kickoff ; historique en §9).
+> **Version 1.4 du 2026-12-31**. Contrôles de sécurité de Deskfit, historique en §9.
 > Cadre : ADR-OPS-01 (pnpm, `onlyBuiltDependencies`, `minimumReleaseAge`), ADR-OPS-03 (GitHub Actions, slot `# SECDEVOPS-SLOT`, `ci-ok`), ADR-OPS-06 (Cloudflare Pages, CSP stricte, hooks `VITE_E2E`), ADR-APP-03 (import) dans [`architecture/index.md`](../architecture/index.md) ; threat model [`threat-model.md`](threat-model.md) ; scan [`scans/US-001.md`](scans/US-001.md) ; exécution locale [`docs/ci/local-run-US-001.md`](../ci/local-run-US-001.md).
 > **Le devops intègre** : secdevops n'édite pas `.github/`. Depuis US-001, les jobs sont **intégrés** : la source de vérité du YAML est [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) (bloc `SECDEVOPS-SLOT`) et [`.github/workflows/security-scheduled.yml`](../../.github/workflows/security-scheduled.yml). Ce document fixe la **politique** et l'**état** ; il ne duplique plus le YAML.
-> **Contexte Sprint 1 (décision PO)** : pas de dépôt distant ni de push. La CI n'a jamais tourné sur GitHub ; elle est vérifiée **en local** avec les mêmes commandes. Les contrôles propres à GitHub sont inactifs jusqu'au premier push (Sprint 2).
+> Les résultats de chaque branche sont consignés dans [les scans](scans/). Une vérification locale ne prouve pas l’exécution hébergée de la CI.
 
 ## 1. Vue d'ensemble et état réel
 
-Légende de la colonne État : **Vérifié local** = commande exécutée sur le poste au scan US-001, résultat propre ; **Intégré** = présent dans les workflows, non exécutable hors GitHub ; **Inactif** = dépend du dépôt distant ou de réglages GitHub (SEC-02) ; **À faire** = story citée.
+Les mentions historiques « Inactif » et « À faire » décrivent le scan initial. Les workflows et les résultats de la PR concernée font foi pour les vérifications hébergées.
 
 | Contrôle | Outil (version épinglée) | Où | Quand | Bloquant | Menaces | État |
 |---|---|---|---|---|---|---|
 | Secrets (historique complet) | gitleaks 8.30.1 (binaire + SHA-256) | `ci.yml` `sec-secrets` | PR, push `main` | **Toute détection** | M-19 | Vérifié local (aucune fuite, 44 commits, SEC-01) ; hebdo : **Intégré (SEC-01, `security-scheduled.yml` `secrets`)** |
 | Secrets (build) | gitleaks 8.30.1 `dir dist` | `ci.yml` `sec-build-hardening` | PR, push `main` | **Toute détection** | M-19 | Vérifié local |
 | Secrets (plateforme) | GitHub secret scanning + push protection | réglages du dépôt | à chaque push | **Push refusé** | M-19 | Inactif (SEC-02, **à activer avant le premier push**) |
-| SAST code | CodeQL `javascript-typescript`, `security-extended` (`github/codeql-action` v4.39.0) | `ci.yml` `sec-codeql` | PR, push `main` | **≥ High** : ruleset ne bloque plus sur CodeQL (règle retirée sur décision du PO, 2026-10-31) : garde ≥ High à remettre dans la CI (SEC-06) | M-03, SR-02 | Intégré (non exécutable en local) ; hebdo : **Intégré (SEC-01, `security-scheduled.yml` `codeql`)** |
-| SAST workflows | CodeQL `actions` + zizmor 1.31.1 (`uvx`) | `ci.yml` `sec-codeql`, `sec-workflows` | PR, push `main` | zizmor **high** ; CodeQL : ruleset ne bloque plus sur CodeQL (règle retirée sur décision du PO, 2026-10-31) : garde ≥ High à remettre dans la CI (SEC-06) | M-17, M-18 | zizmor vérifié local (0 high) ; installation sans empreinte : **SEC-06** |
-| SAST règles projet | Semgrep CE 1.181.0 (image épinglée par digest) : `p/typescript`, `p/react`, `p/javascript`, [`.semgrep/p152.yml`](../../.semgrep/p152.yml) | `ci.yml` `sec-semgrep` | PR, push `main` | règles **ERROR** | M-03, M-11, M-12, SR-01/02 | Intégré ; **non vérifié** (Docker non démarré, pas d'autre moyen sûr sous Windows) : à exécuter au premier push ou avec Docker Desktop (SEC-01 `local-run-SEC-01.md`) |
-| Vulnérabilités dépendances | `pnpm audit --audit-level high` | `ci.yml` `sec-dependencies` + `security-scheduled.yml` `audit` | PR, push `main`, hebdo | **HIGH/CRITICAL** (prod et dev) | M-16 | Vérifié local (0 vulnérabilité après Vitest 4.1.12) |
+| SAST code | CodeQL `javascript-typescript`, `security-extended` | `ci.yml` `sec-codeql` | PR, push `main` | **High et Critical** via le lecteur SARIF (§3.2) | M-03, SR-02 | Garde testée localement. Analyse hebdomadaire distincte dans `security-scheduled.yml`. |
+| SAST workflows | CodeQL `actions` et zizmor 1.31.1 | `ci.yml` `sec-codeql`, `sec-workflows` | PR, push `main` | **High et Critical** | M-17, M-18 | Archive zizmor contrôlée puis exécutée hors ligne. [Scan SEC-06a](scans/SEC-06a.md) |
+| SAST règles projet | Semgrep CE 1.181.0 (image épinglée par digest) : `p/typescript`, `p/react`, `p/javascript`, [`.semgrep/p152.yml`](../../.semgrep/p152.yml) | `ci.yml` `sec-semgrep` | PR, push `main` | règles **ERROR** | M-03, M-11, M-12, SR-01/02 | Chemins vérifiés dans l’image épinglée, voir [SEC-06a](scans/SEC-06a.md). |
+| Vulnérabilités dépendances | `pnpm audit --audit-level high` | `ci.yml` `sec-dependencies` + `security-scheduled.yml` `audit` | PR, push `main`, hebdo | **HIGH/CRITICAL** (prod et dev) | M-16 | [Scan SEC-09](scans/SEC-09.md) |
 | Vulnérabilités dépendances (2e source) | OSV-Scanner (`google/osv-scanner-action` v2.7.0) | idem | PR, push `main`, hebdo | non (rapport SARIF) | M-16 | Vérifié local (OSV-Scanner 2.7.0) |
-| Diff de dépendances en PR | `actions/dependency-review-action` v4.9.0 | `ci.yml` `sec-dependencies` | PR | **HIGH/CRITICAL** + licence hors liste | M-16, M-20, M-21 | Inactif (PR GitHub uniquement) |
+| Diff de dépendances en PR | `actions/dependency-review-action` v5.0.0 | `ci.yml` `sec-dependencies` | PR | **HIGH/CRITICAL** + licence hors liste | M-16, M-20, M-21 | Contrôle hébergé sur PR |
 | Licences | `pnpm licenses list --prod --json` + [`scripts/check-licenses.mjs`](../../scripts/check-licenses.mjs) | `ci.yml` `sec-dependencies` | PR, push `main` | licence **hors liste blanche** | M-21 | Vérifié local (0 refusée, 0 à revoir) |
-| CSP et en-têtes du build | bash sur `dist/_headers` | `ci.yml` `sec-build-hardening` | PR, push `main` | directive manquante ou interdite, **fichier absent** | M-11, SR-03 | Intégré ; **échoue aujourd'hui** (`dist/_headers` absent) → **SEC-03a avant le premier push** |
+| CSP et en-têtes du build | bash sur `dist/_headers` | `ci.yml` `sec-build-hardening` | PR, push `main` | directive manquante ou interdite, **fichier absent** | M-11, SR-03 | Contrôle intégré depuis SEC-03a |
 | `index.html` sans inline ni tiers | bash sur `dist/index.html` | `ci.yml` `sec-build-hardening` | PR, push `main` | script/style inline, URL externe | M-11, M-14 | Vérifié local |
 | Hooks de test absents | `check:bundle` (job `build`) + grep `__p152test`, `__p152perf`, `VITE_E2E`, `*.map` | `ci.yml` `build` et `sec-build-hardening` | PR, push `main` | **toute occurrence** | M-12, SR-04 | Vérifié local |
 | Mises à jour | Dependabot (npm, github-actions, docker-compose) | [`.github/dependabot.yml`](../../.github/dependabot.yml) | hebdo + alertes | n/a (PR revues) | M-16, M-17 | Inactif ; l'entrée `docker-compose` ne suit rien : **SEC-06** |
-| Hygiène du dépôt | OpenSSF Scorecard (`ossf/scorecard-action` v2.5.0) | `security-scheduled.yml` `scorecard` | hebdo | non | M-17, M-20, M-22 | Inactif ; `id-token: write` retiré (SEC-01) |
+| Hygiène du dépôt | OpenSSF Scorecard (`ossf/scorecard-action` v2.5.0) | `security-scheduled.yml` `scorecard` | hebdo | non | M-17, M-20, M-22 | `id-token: write` retiré (SEC-01) |
+| Fuzz du parseur | fast-check | `security-scheduled.yml` `fuzz` | lundi 04:23 UTC, lancement manuel possible | échec du job et issue sur `main` | M-01 à M-04 | Graine reproductible dans le résumé du job (§3.6). |
 | Conteneurs / IaC | trivy | — | **pas au MVP** (aucune image applicative ni IaC, ADR-OPS-05) ; à activer dès qu'un Dockerfile applicatif ou de l'IaC apparaît (R6) | HIGH/CRITICAL | — | Sans objet |
 
-Agrégation : le job `security` (`permissions: {}`) échoue si un `sec-*` est en `failure`, `cancelled` ou `skipped` (SEC-01) ; `ci-ok` exige `security` en succès. Le job `assets` (budgets, licences des assets, LFS) reste propriété du devops/technical-artist ; secdevops le considère comme un contrôle de conformité (M-28).
+Agrégation : le job `security` (`permissions: {}`) échoue si un `sec-*` est en `failure`, `cancelled` ou `skipped` (SEC-01) ; `ci-ok` exige directement le succès de `security` et de la matrice `sec-codeql`. Le job `assets` (budgets, licences des assets, LFS) reste propriété du devops/technical-artist ; secdevops le considère comme un contrôle de conformité (M-28).
 
 ### 1.1 Versions épinglées (relevé du 2026-10-19, kickoff (voir l'historique))
 
@@ -36,16 +37,15 @@ Source de vérité : les workflows. Toutes les actions sont épinglées par SHA 
 
 | Élément | Version | Utilisé par |
 |---|---|---|
-| `actions/checkout` | v7.0.1 | tous les jobs |
-| `actions/setup-node` / `pnpm/action-setup` | v7.1.0 / v6.1.0 | `quality`, `unit`, `build`, `assets`, `e2e`, `sec-dependencies`, `audit` |
+| `actions/checkout` | v7.0.1 | jobs qui lisent le code du dépôt |
+| `actions/setup-node` / `pnpm/action-setup` | v7.1.0 / v6.1.0 | `quality`, `unit`, `build`, `assets`, `e2e`, `sec-dependencies`, `audit`, `fuzz` |
 | `actions/upload-artifact` / `actions/download-artifact` | v7.0.2 / v8.0.2 | `unit`, `build`, `e2e` / `sec-build-hardening` |
-| `github/codeql-action` (`init`, `analyze`, `upload-sarif`) | v4.39.0 | `sec-codeql`, `sec-semgrep`, `sec-dependencies`, `security-scheduled.yml` |
-| `actions/dependency-review-action` | v4.9.0 | `sec-dependencies` |
+| `github/codeql-action` (`init`, `analyze`, `upload-sarif`) | v4.39.1 | `sec-codeql`, `sec-semgrep`, `sec-dependencies`, `security-scheduled.yml` |
+| `actions/dependency-review-action` | v5.0.0 | `sec-dependencies` |
 | `google/osv-scanner-action` | v2.7.0 | `sec-dependencies`, `audit` |
-| `astral-sh/setup-uv` | v10.3.0 | `sec-workflows` |
 | `ossf/scorecard-action` | v2.5.0 | `scorecard` |
 | gitleaks | 8.30.1, SHA-256 `linux_x64` vérifié contre le fichier de checksums officiel | `sec-secrets`, `sec-build-hardening` |
-| zizmor | 1.31.1 via `uvx` (**sans empreinte**, SEC-06) | `sec-workflows` |
+| zizmor | 1.31.1, SHA-256 de l’archive `x86_64-unknown-linux-gnu` vérifié avant extraction | `sec-workflows` |
 | Image `semgrep/semgrep` | 1.181.0 + digest `sha256` | `sec-semgrep` |
 | Image `mcr.microsoft.com/playwright` | v1.64.1-noble + digest `sha256` | `e2e` |
 | Node / pnpm | 24 (`.nvmrc`) / 10.34.7 (`packageManager`) | tous les jobs Node |
@@ -64,7 +64,7 @@ Source de vérité : les workflows. Toutes les actions sont épinglées par SHA 
 - `pnpm audit` : `auditConfig.ignoreGhsas` (dans `pnpm-workspace.yaml`) ;
 - OSV-Scanner : `osv-scanner.toml` `[[IgnoredVulns]]` avec `ignoreUntil` et `reason` ;
 - Semgrep : commentaire `// nosemgrep: <id> -- <raison>` ;
-- CodeQL : rejet de l'alerte dans l'onglet Code scanning avec motif ;
+- CodeQL permet un rejet motivé dans Code scanning. Cette décision côté GitHub ne change pas les données du SARIF local lu par la garde (§3.2).
 - gitleaks : `[[allowlists]]` de `.gitleaks.toml` (jamais pour un vrai secret).
 
 Une vulnérabilité se corrige de préférence par montée de version, pas par exception : c'est ce qui a été fait en US-001 (avis critiques `tinypool` via Vitest 3.2.7 → **Vitest 4.1.12** et `@vitest/coverage-v8` 4.1.12).
@@ -80,9 +80,9 @@ Une vulnérabilité se corrige de préférence par montée de version, pas par e
 - Local : le hook pre-commit (`simple-git-hooks`) ne lance que `lint-staged` ; gitleaks n'est pas installé sur le poste. Recommandé mais non bloquant : `gitleaks git --pre-commit --staged --redact`. **Obligatoire avant le premier push** : scan de toutes les branches (§6.1).
 
 ### 3.2 SAST — CodeQL + Semgrep + zizmor
-- **CodeQL** (gratuit sur dépôt public) : `javascript-typescript` en `build-mode: none`, suite `security-extended` ; langage `actions` pour les workflows ; `tests/fixtures/**` et `dist/**` exclus. CodeQL ne fait pas échouer le job : le ruleset ne bloque plus sur CodeQL (règle retirée sur décision du PO, 2026-10-31) : garde ≥ High à remettre dans la CI (SEC-06) (SEC-02). Planification hebdomadaire : job `codeql` de `security-scheduled.yml` (SEC-01).
-- **Semgrep CE** (`--metrics=off`) : deux passes, une complète en SARIF (toutes sévérités, Code scanning), une bloquante `--severity ERROR --error`. Règles projet [`.semgrep/p152.yml`](../../.semgrep/p152.yml) : 9 règles, dont 3 ERROR (`p152-dom-html-sink`, `p152-react-dangerously-set-inner-html`, `p152-dynamic-code`) et 6 WARNING (stockage hors `src/persistence/`, `JSON.parse` hors `src/core/io/`, hooks de test, `message` listener, `Math.random` pour des ids, `http://`). Elles doublent volontairement les règles ESLint (`no-eval`, etc.) : ESLint peut être désactivé localement par un commentaire, Semgrep est revu par secdevops. Exécution locale : `docker run` (§7).
-- **zizmor** : `pull_request_target`, injection de contexte dans `run:`, actions non épinglées, `persist-credentials`, permissions excessives, empoisonnement de cache. Bloquant à partir de *high*. Au scan US-001 : 0 high ; 7 medium en persona *regular* (dont `artipacked` sur 4 jobs, reclassé LOW) → SEC-06.
+- **CodeQL** analyse `javascript-typescript` et `actions` avec `security-extended`, en excluant `tests/fixtures/**` et `dist/**`. Dans chaque job de la matrice, [`check-codeql.mjs`](../../scripts/check-codeql.mjs) lit le répertoire produit par `analyze`. Il résout chaque règle dans son composant et bloque tout résultat de score `security-severity` ≥ 7,0, sauf `baselineState: absent` ou suppression `accepted`. Le niveau SARIF seul ne décide pas du verdict. Un rapport absent, illisible ou ambigu échoue. Le job hebdomadaire `codeql` reste distinct.
+- **Semgrep CE** (`--metrics=off`) : deux passes, une complète en SARIF (toutes sévérités, Code scanning), une bloquante `--severity ERROR --error`. Règles projet [`.semgrep/p152.yml`](../../.semgrep/p152.yml) : 9 règles, dont 3 ERROR (`p152-dom-html-sink`, `p152-react-dangerously-set-inner-html`, `p152-dynamic-code`) et 6 WARNING (stockage hors `src/persistence/`, `JSON.parse` hors `src/core/io/`, hooks de test, `message` listener, `Math.random` pour des ids, `http://`). Elles doublent volontairement les règles ESLint (`no-eval`, etc.) : ESLint peut être désactivé localement par un commentaire, Semgrep est revu par secdevops. Les chemins sont ancrés à la racine. Avant le scan, [`check-semgrep-paths.py`](../../scripts/check-semgrep-paths.py) vérifie neuf cas dans l’image de CI. Le rapport SARIF doit être non vide avant envoi.
+- **zizmor** analyse les workflows au seuil *high*. Le job vérifie l’empreinte de l’archive officielle avant extraction dans le répertoire temporaire du runner. Le jeton en lecture seule est limité à l’étape d’audit en ligne.
 
 ### 3.3 Dépendances (SCA) et licences
 - `pnpm audit --audit-level high` (lit le lockfile) : **bloquant**, dépendances de prod **et** de dev (les outils de build et de test s'exécutent en CI et produisent le bundle ; l'incident `tinypool` de US-001 touchait justement une dépendance de dev). En cas d'indisponibilité du service d'audit, le job échoue (pas de faux vert) et est relancé.
@@ -112,11 +112,12 @@ Le test E2E (job `e2e`, QA) complète ce contrôle statique : échec sur tout `s
 ### 3.5 Épinglage et mises à jour
 - **Actions** : épinglées par SHA de commit complet avec la version en commentaire (`uses: actions/checkout@<sha40> # v7.0.1`). Résolution d'un tag : `git ls-remote https://github.com/<owner>/<repo> refs/tags/<tag>` (prendre le SHA du commit ; pour un tag annoté, la ligne `^{}`). Activer l'option de dépôt « Require actions to be pinned to a full-length commit SHA » (SEC-02).
 - **Images** : épinglées par digest (`image:tag@sha256:...`), résolu par `docker buildx imagetools inspect <image:tag>`. Mettre à jour tag et digest ensemble. Les images utilisées en `container:` de workflow ne sont suivies par aucun écosystème Dependabot actif (l'entrée `docker-compose` n'a pas de fichier compose à surveiller) → SEC-06 (script de vérification ou Renovate).
-- **Outils téléchargés** : version exacte et checksum vérifié pour les binaires (gitleaks fait ; zizmor à faire en SEC-06 : archive de la release GitHub avec SHA-256 épinglé, ou `uvx --require-hashes`).
+- **Outils téléchargés**. Les binaires gitleaks et zizmor ont une version exacte et une empreinte SHA-256 vérifiée avant extraction. Lors d’une mise à jour, comparer l’archive avec l’empreinte publiée par le projet.
 - **Dependabot** retenu (natif, gratuit, aligné sur ADR-OPS-01) plutôt que Renovate ; Renovate reste le repli si le support du lockfile pnpm 10 ou des `container:` pose problème. `cooldown` de 3 jours aligné sur `minimumReleaseAge` (zizmor recommande 7 : écart accepté, threat model §11) ; les mises à jour de **sécurité** ne sont pas retardées.
 
 ### 3.6 Permissions et déclencheurs
 - Workflow : `permissions: contents: read` par défaut ; seuls les jobs qui publient du SARIF ont `security-events: write` ; l'agrégateur `security` a `permissions: {}`.
+- `fuzz` ne dispose que de `contents: read`. Le job du lundi enregistre une graine aléatoire sur 32 bits et la commande de reproduction dans le résumé avant d’exécuter `parseSetup.fuzz.test.ts`. Les PR conservent la graine fixe. Seul `notify-fuzz` reçoit `issues: write`, après échec sur `main`, sans checkout, sans artefact de PR et sans recopier la sortie des tests.
 - `checkout` avec `persist-credentials: false` : en place sur les jobs `sec-*` et `e2e`, désormais aussi sur `quality`, `unit`, `build`, `assets` (SEC-01 ; zizmor `artipacked` : 4 → 0).
 - `id-token: write` dans `security-scheduled.yml` (`scorecard`) retiré (SEC-01) : `publish_results: false` ne l'exige pas.
 - **Jamais** de `pull_request_target`, ni de `workflow_run` qui consomme un artefact de PR (sauf ADR + revue secdevops) : aucun dans les workflows actuels.
@@ -130,14 +131,14 @@ Le test E2E (job `e2e`, QA) complète ce contrôle statique : échec sur tout `s
 |---|---|---|
 | §3.1 gitleaks historique | `ci.yml` `sec-secrets` | gitleaks hebdo : `security-scheduled.yml` `secrets` (SEC-01) |
 | §3.1 / §3.4 gitleaks `dist` | `ci.yml` `sec-build-hardening`, dernier step | — |
-| §3.2 CodeQL | `ci.yml` `sec-codeql` (matrice `javascript-typescript`, `actions`) | hebdo : `security-scheduled.yml` `codeql` (SEC-01) |
+| §3.2 CodeQL | `ci.yml` `sec-codeql` (matrice `javascript-typescript`, `actions`) | Garde locale du SARIF dans chaque job de la matrice. Analyse hebdomadaire dans le job `codeql` de `security-scheduled.yml`. |
 | §3.2 Semgrep | `ci.yml` `sec-semgrep` (deux passes) | — |
-| §3.2 zizmor | `ci.yml` `sec-workflows` | installation sans empreinte (SEC-06) |
+| §3.2 zizmor | `ci.yml` `sec-workflows` | version et empreinte fixées (SEC-06a) |
 | §3.3 audit, dependency-review, OSV, licences | `ci.yml` `sec-dependencies` ; `security-scheduled.yml` `audit` | — |
-| §3.4 hooks, `_headers`, `index.html` | `ci.yml` `sec-build-hardening` | `_headers` absent tant que SEC-03a n'est pas livrée ; contrôle HSTS à ajouter avec SEC-03a |
+| §3.4 hooks, `_headers`, `index.html` | `ci.yml` `sec-build-hardening` | contrôles HSTS et CSP actifs |
 | Agrégation | `ci.yml` `security`, puis `ci-ok` | `skipped` traité comme un échec dans `security` ; `ci-ok` exige déjà `success` strict (SEC-01) |
 | §3.5 Dependabot | `.github/dependabot.yml` | entrée `docker-compose` sans effet (SEC-06) |
-| §3.6 permissions | `ci.yml`, `security-scheduled.yml` | — (traités par SEC-01) |
+| §3.6 permissions et fuzz | `ci.yml`, `security-scheduled.yml` | isoler la création d’issue des jobs qui exécutent du code |
 
 Toute modification du bloc `SECDEVOPS-SLOT` passe par une revue secdevops (CODEOWNERS une fois SEC-02 en place).
 
@@ -171,7 +172,7 @@ Le premier push publie d'un coup tout l'historique local. Ordre à respecter (re
 ### 6.2 Réglages
 
 - [ ] MFA sur tous les comptes avec droit d'écriture (passkey ou clé de sécurité de préférence).
-- [ ] Ruleset `main` : PR obligatoire (fusion par « Create a merge commit » = `--no-ff`), check `ci-ok` requis, (règle « code scanning » retirée du ruleset sur décision du PO, 2026-10-31 : garde CodeQL ≥ High à remettre en CI, SEC-06), force-push et suppression interdits. Note : avec PR obligatoire, le merge `--no-ff` du devops se fait via la PR et non par push direct.
+- [ ] Ruleset `main` : PR obligatoire (fusion par « Create a merge commit » = `--no-ff`), check `ci-ok` requis, (règle « code scanning » retirée du ruleset sur décision du PO, 2026-10-31 : garde CodeQL ≥ High dans la CI, SEC-06a), force-push et suppression interdits. Note : avec PR obligatoire, le merge `--no-ff` du devops se fait via la PR et non par push direct.
 - [ ] Secret scanning + **push protection**, Dependabot alerts et security updates, **private vulnerability reporting**, `SECURITY.md` (canal de signalement, délai de réponse, périmètre).
 - [ ] Actions : jeton par défaut en lecture seule, « Require approval for all outside collaborators », création/approbation de PR par Actions désactivée, épinglage SHA obligatoire si l'option est proposée.
 - [ ] `CODEOWNERS` : `.github/`, `.semgrep/`, `.gitleaks.toml`, `config/security-headers.mjs`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.npmrc`, `scripts/check-*.mjs`.
@@ -186,9 +187,9 @@ Prérequis Git Bash pour les hooks et pnpm : `export PATH="/c/Program Files/node
 | pnpm audit / licences | inclus avec pnpm 10.34.7 | `pnpm audit --audit-level high` ; `pnpm licenses list --prod --json > licenses.json && node scripts/check-licenses.mjs licenses.json` | Exécuté (US-001) |
 | gitleaks | `winget install Gitleaks.Gitleaks` (vérifier l'id avec `winget search gitleaks`), `scoop install gitleaks`, ou binaire de la release officielle avec contrôle SHA-256 | `gitleaks git --config .gitleaks.toml --log-opts=--all --redact .` ; `gitleaks dir --redact dist` | Exécuté depuis un binaire vérifié dans le scratchpad (non installé sur le poste) |
 | OSV-Scanner | binaire Windows de la release officielle ou `scoop install osv-scanner` | `osv-scanner scan --lockfile=pnpm-lock.yaml` | Exécuté (idem) |
-| zizmor | binaire de la release `zizmorcore/zizmor`, `pipx install zizmor` ou `uvx zizmor` | `zizmor --offline --min-severity high .github/workflows/` | Exécuté (idem, mode hors ligne : les audits en ligne sont remplacés par la vérification `git ls-remote` des SHA) |
-| Semgrep | démarrer Docker Desktop puis `docker run --rm -v "$PWD:/src:ro" semgrep/semgrep:1.181.0@sha256:<digest de ci.yml> semgrep scan --metrics=off --config p/typescript --config p/react --config p/javascript --config .semgrep/ /src` | idem CI | **Non exécuté** (démon Docker arrêté) : relecture manuelle ; à exécuter dès que `src/` contient du code applicatif (US-003) |
-| CodeQL, dependency-review, Scorecard | services GitHub | — | **Non exécutables** sans dépôt distant |
+| zizmor | archive officielle avec empreinte vérifiée, voir `ci.yml` | `zizmor --offline --min-severity high .github/workflows/` | Contrôle hors ligne réalisé pour SEC-06a |
+| Semgrep | image de `ci.yml` épinglée par digest, dépôt monté en lecture seule dans `/src`, répertoire de travail `/src` | `python3 scripts/check-semgrep-paths.py` puis `semgrep scan --disable-version-check --metrics=off --config .semgrep/ --exclude tests/fixtures --exclude dist .` | Règles locales vérifiées pour SEC-06a. Packs distants et envoi SARIF dans la CI. |
+| CodeQL, dependency-review, Scorecard | services GitHub | tests locaux du lecteur avec `pnpm test tests/unit/check-codeql.test.ts` | Vérification des analyses sur GitHub |
 | trivy | non requis au MVP | — | Sans objet |
 
 Points restant à confirmer au premier passage sur GitHub (confiance moyenne) : support du lockfile pnpm 10 par Dependabot, comportement de `dependency-review-action` sur le graphe pnpm, remontée SARIF des PR de forks.
@@ -201,7 +202,7 @@ Points restant à confirmer au premier passage sur GitHub (confiance moyenne) : 
 | `persist-credentials` manquant sur 4 jobs (LOW) | **Corrigé (SEC-01)** |
 | `id-token: write` superflu (LOW) | **Corrigé (SEC-01)** |
 | gitleaks et CodeQL hebdomadaires absents (LOW) | **Corrigé (SEC-01)** |
-| zizmor sans empreinte (LOW) | SEC-06 |
+| zizmor sans empreinte (LOW) | **Corrigé (SEC-06a)** |
 | Digests d'images non suivis par Dependabot (LOW) | SEC-06 |
 | ESLint 9 déprécié (LOW) | **Corrigé (SEC-09)** : ESLint 10, [ADR-OPS-08](../architecture/ADR-OPS-08.md) |
 | `cooldown` Dependabot 3 jours (INFO) | Accepté (threat model §11) |
@@ -217,3 +218,4 @@ Points restant à confirmer au premier passage sur GitHub (confiance moyenne) : 
 | 1.1 | 2026-10-19 | US-002 : état réel des contrôles et versions épinglées (§1, §1.1) ; YAML retiré au profit des workflows qui font foi (§4) ; décision `_headers` bloquant et SEC-03a ; ajout du contrôle HSTS avec SEC-03a ; findings LOW → SEC-06 (§8) ; Vitest 4.1.12 ; ordre du premier push (§6.1) ; état des vérifications locales (§7) |
 | 1.2 | 2026-10-20 | Revue US-002 cycle 1 : MFA GitHub et Cloudflare du PO avant la création du dépôt (§6.1) |
 | 1.3 | 2026-10-20 | SEC-01 : findings LOW de SEC-06 absorbés (persist-credentials, id-token, `skipped` = échec, gitleaks et CodeQL hebdomadaires) ; exécution locale consignée dans [`docs/ci/local-run-SEC-01.md`](../ci/local-run-SEC-01.md) ; Semgrep et CodeQL non vérifiés ; restent en SEC-06 : zizmor sans empreinte, digests d'images non suivis, migration ESLint |
+| 1.4 | 2026-12-31 | SEC-06a. Garde SARIF CodeQL, fuzz planifié, notification isolée, ancrage Semgrep et empreinte zizmor. |
