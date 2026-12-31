@@ -6,6 +6,44 @@ on:
 permissions:
   contents: read
 jobs:
+  fuzz:
+    name: parseSetup randomized properties
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version-file: .nvmrc }
+      - run: pnpm install --frozen-lockfile
+      - name: Record seed and run parseSetup fuzz tests
+        run: |
+          set -euo pipefail
+          FC_SEED="$(node -p "require('node:crypto').randomBytes(4).readUInt32LE()")"
+          export FC_SEED
+          printf '### Reproduce parseSetup fuzz tests\n\n`FC_SEED=%s pnpm test src/core/io/parseSetup.fuzz.test.ts`\n' "$FC_SEED" >> "$GITHUB_STEP_SUMMARY"
+          pnpm test src/core/io/parseSetup.fuzz.test.ts
+
+  notify-fuzz:
+    needs: fuzz
+    if: failure() && needs.fuzz.result == 'failure' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      issues: write
+    steps:
+      # Never run project code with the issue token.
+      - name: Report fuzz failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "parseSetup fuzz job failed (run $GITHUB_RUN_NUMBER)" \
+            --body "Check the [run summary]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) for the seed and reproduction command, or inspect setup logs if tests did not start."
+
   audit:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

@@ -142,9 +142,16 @@ jobs:
             paths-ignore:
               - tests/fixtures/**
               - dist/**
-      - uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
+      - id: analyze
+        uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
         with:
           category: "/language:${{ matrix.language }}"
+      # Each language must pass independently, even when GitHub's comparison is neutral.
+      - name: Reject open CodeQL findings at High or Critical
+        env:
+          SARIF_DIR: ${{ steps.analyze.outputs.sarif-output }}
+          LANGUAGE_ID: ${{ matrix.language }}
+        run: node scripts/check-codeql.mjs "$SARIF_DIR" "$LANGUAGE_ID"
 
   sec-semgrep:
     name: security / semgrep
@@ -159,6 +166,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Verify Semgrep path boundaries
+        run: python3 scripts/check-semgrep-paths.py
       - name: Semgrep, rapport complet (SARIF, non bloquant)
         run: >
           semgrep scan --metrics=off
@@ -166,6 +175,8 @@ jobs:
           --config .semgrep/
           --exclude tests/fixtures --exclude dist
           --sarif --output semgrep.sarif
+      - name: Require a Semgrep report
+        run: test -s semgrep.sarif
       - name: Envoi SARIF
         if: always() && hashFiles('semgrep.sarif') != ''
         uses: github/codeql-action/upload-sarif@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
@@ -190,11 +201,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
+      - name: Verify and install zizmor
+        env:
+          ZIZMOR_VERSION: "1.31.1"
+          ZIZMOR_SHA256: "d185f726bdaf92df78273217dfdd24ebcd6b0ef48cf3ce776ff5762b6e138c99"
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o zizmor.tar.gz "https://github.com/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/zizmor-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${ZIZMOR_SHA256}  zizmor.tar.gz" | sha256sum -c -
+          tar -xzf zizmor.tar.gz zizmor
       - name: zizmor (bloquant à partir de high)
         env:
           GH_TOKEN: ${{ github.token }} # audits en ligne (actions vulnérables connues), lecture seule
-        run: uvx zizmor@1.31.1 --min-severity high .github/workflows/
+        run: '"$RUNNER_TEMP/zizmor" --min-severity high .github/workflows/'
 
   sec-dependencies:
     name: security / dependencies & licences
@@ -408,7 +428,7 @@ jobs:
 
   ci-ok:
     if: always()
-    needs: [quality, unit, build, assets, security, e2e]
+    needs: [quality, unit, build, assets, security, sec-codeql, e2e]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:

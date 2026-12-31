@@ -1,6 +1,29 @@
-# E2E sur le runner GitHub : timeouts (run 39491128249)
+# E2E sur le runner GitHub
 
-## Diagnostic
+## Protocole de stabilité du Sprint 3
+
+Selon la [décision 44](../decisions.md) et [SEC-06](../stories/SEC-06.md), la référence exige **10 suites complètes consécutives sans échec ni nouvel essai**. Depuis la racine du dépôt sous PowerShell 7.4 ou plus récent, vérifier les ressources disponibles puis exécuter le commit courant dans l’image épinglée de la CI. Le conteneur utilise 4 CPU et 8 Go de mémoire. Le serveur de prévisualisation applique la CSP de production.
+
+```powershell
+$image = (Select-String -Path .github/workflows/ci.yml -Pattern 'image: (mcr\.microsoft\.com/playwright:\S+@sha256:[a-f0-9]{64})').Matches.Groups[1].Value
+if (-not $image) { throw 'Image Playwright introuvable' }
+git archive --format=tar HEAD | docker run --rm -i --cpus=4 --memory=8g --shm-size=1g -e CI=1 -w /project $image bash -ec '
+  tar -xf -
+  corepack enable
+  pnpm install --frozen-lockfile
+  pnpm build:e2e
+  for i in {1..10}; do echo "Suite $i/10"; pnpm test:e2e; done
+'
+if ($LASTEXITCODE) { throw 'Campagne CI interrompue' }
+```
+
+Si le réseau utilise une autorité TLS locale déjà approuvée, monter uniquement son certificat public PEM dans le conteneur. Ajouter `-v "${pem}:/tmp/ca.pem:ro" -e NODE_EXTRA_CA_CERTS=/tmp/ca.pem` avant `-w`, avec le chemin absolu dans `$pem`. Conserver la vérification TLS.
+
+Le **stress local informatif** se fait séparément avec une charge de fond limitée à 50 % des threads logiques et quatre workers Playwright. Après `pnpm build:e2e`, exécuter `1..10 | ForEach-Object { pnpm test:e2e --workers=4; if ($LASTEXITCODE) { throw "Échec de la suite $_" } }`. Relever chaque échec d’assertion ou d’attente et distinguer un manque de ressources.
+
+Après suppression de la charge, contrôler la conception avec `pnpm test:e2e --repeat-each=10` et vérifier que `git grep -n waitForTimeout -- tests/e2e` ne renvoie aucune ligne. Consigner les résultats des trois contrôles séparément. Les observations historiques ci-dessous ne certifient pas ce protocole.
+
+## Diagnostic du run 39491128249
 Premier run CI : 8 échecs sur 44, tous `Test timeout of 30000ms exceeded` (UX-5, UX-11 Got it, UX-12 dans les 2 projets ; UX-8 en 1920), aucune assertion en échec (l'erreur `locator.click: Target ... closed` d'UX-5 est la conséquence du timeout). Sur le runner (2 vCPU, SwiftShader), un chargement de la scène prend environ 15 s (4-5 s en local) : un test qui charge deux fois (UX-11 avec rechargement, UX-12 clair puis sombre, UX-14) ou enchaîne des actions dépasse 30 s. Cause confirmée : budget de temps inadapté, pas un défaut applicatif.
 
 ## Second défaut, trouvé en reproduisant en conteneur limité
