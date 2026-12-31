@@ -29,7 +29,7 @@ import {
   SETUP_FORMAT,
 } from "../schema/limits";
 import { migrate } from "../schema/migrations";
-import { SetupV1Schema, type ParamValue, type SetupV1 } from "../schema/setupV1";
+import { SetupV1Schema, type ParamValue, type SetupObject, type SetupV1 } from "../schema/setupV1";
 import { importError, type ImportError } from "./errors";
 import { utf8ByteLength } from "./utf8";
 
@@ -48,6 +48,15 @@ export function checkDeclaredSize(bytes: number): ImportError | null {
 }
 
 type Path = readonly (string | number)[];
+
+/**
+ * Catalog entries found by the semantic checks, handed to the normalisation: each entry is
+ * looked up once, so the normalisation has no "unknown entry" case to handle.
+ */
+interface CatalogEntries {
+  readonly desk: ObjectType;
+  readonly objects: readonly { readonly object: SetupObject; readonly entry: ObjectType }[];
+}
 
 function checkParams(
   params: Readonly<Record<string, ParamValue>>,
@@ -87,20 +96,20 @@ function checkEntry(
   expectedType: string | null,
   catalog: Catalog,
   base: Path,
-): ImportError | null {
+): Result<ObjectType, ImportError> {
   const entry = catalog.objectTypes.get(item.catalogId);
   if (entry === undefined) {
-    return importError("unknownCatalogItem", formatJsonPath([...base, "catalogId"]));
+    return err(importError("unknownCatalogItem", formatJsonPath([...base, "catalogId"])));
   }
   const isDesk = entry.type === DESK_TYPE;
   const typeOk = expectedType === null ? isDesk : !isDesk && entry.type === expectedType;
-  if (!typeOk) return importError("typeMismatch", formatJsonPath([...base, "catalogId"]));
+  if (!typeOk) return err(importError("typeMismatch", formatJsonPath([...base, "catalogId"])));
   if (entry.version !== item.catalogVersion) {
-    return importError("catalogVersionMismatch", formatJsonPath([...base, "catalogVersion"]));
+    return err(importError("catalogVersionMismatch", formatJsonPath([...base, "catalogVersion"])));
   }
-  return (
-    checkParams(item.params, entry, base) ?? checkMaterials(item.materials, entry, catalog, base)
-  );
+  const error =
+    checkParams(item.params, entry, base) ?? checkMaterials(item.materials, entry, catalog, base);
+  return error === null ? ok(entry) : err(error);
 }
 
 function checkMounts(setup: SetupV1): ImportError | null {
@@ -127,31 +136,31 @@ function checkMounts(setup: SetupV1): ImportError | null {
   return null;
 }
 
-function checkAgainstCatalog(setup: SetupV1, catalog: Catalog): ImportError | null {
-  const deskError = checkEntry(setup.desk, null, catalog, ["desk"]);
-  if (deskError !== null) return deskError;
+function checkAgainstCatalog(
+  setup: SetupV1,
+  catalog: Catalog,
+): Result<CatalogEntries, ImportError> {
+  const desk = checkEntry(setup.desk, null, catalog, ["desk"]);
+  if (!desk.ok) return desk;
+  const objects: { readonly object: SetupObject; readonly entry: ObjectType }[] = [];
   for (const [index, object] of setup.objects.entries()) {
-    const objectError = checkEntry(object, object.type, catalog, ["objects", index]);
-    if (objectError !== null) return objectError;
+    const checked = checkEntry(object, object.type, catalog, ["objects", index]);
+    if (!checked.ok) return checked;
+    objects.push({ object, entry: checked.value });
   }
   const mountError = checkMounts(setup);
-  if (mountError !== null) return mountError;
+  if (mountError !== null) return err(mountError);
   const style = setup.environment.stylePreset;
   if (style !== null && !catalog.styles.has(style)) {
-    return importError("unknownStyle", "environment.stylePreset");
+    return err(importError("unknownStyle", "environment.stylePreset"));
   }
-  return null;
+  return ok({ desk: desk.value, objects });
 }
 
 function withDefaults(
   params: Readonly<Record<string, ParamValue>>,
-  catalogId: string,
-  catalog: Catalog,
+  entry: ObjectType,
 ): Record<string, ParamValue> {
-  const entry = catalog.objectTypes.get(catalogId);
-  // Unreachable after checkAgainstCatalog (unknown entries are rejected before normalize);
-  // kept only to narrow the type without a non-null assertion.
-  if (entry === undefined) return { ...params };
   const out: Record<string, ParamValue> = {};
   for (const [key, def] of Object.entries(entry.params)) {
     const given = Object.hasOwn(params, key) ? params[key] : undefined;
@@ -160,13 +169,13 @@ function withDefaults(
   return out;
 }
 
-function normalize(setup: SetupV1, catalog: Catalog): SetupV1 {
+function normalize(setup: SetupV1, entries: CatalogEntries): SetupV1 {
   return {
     ...setup,
-    desk: { ...setup.desk, params: withDefaults(setup.desk.params, setup.desk.catalogId, catalog) },
-    objects: setup.objects.map((object) => ({
+    desk: { ...setup.desk, params: withDefaults(setup.desk.params, entries.desk) },
+    objects: entries.objects.map(({ object, entry }) => ({
       ...object,
-      params: withDefaults(object.params, object.catalogId, catalog),
+      params: withDefaults(object.params, entry),
     })),
   };
 }
@@ -204,10 +213,10 @@ function parseDocument(raw: unknown, catalog: Catalog): Result<SetupV1, ImportEr
     return err(importError("invalid", issue === undefined ? "" : formatJsonPath(issue.path)));
   }
 
-  const semanticError = checkAgainstCatalog(parsed.data, catalog);
-  if (semanticError !== null) return err(semanticError);
+  const entries = checkAgainstCatalog(parsed.data, catalog);
+  if (!entries.ok) return entries;
 
-  return ok(deepFreeze(normalize(parsed.data, catalog)));
+  return ok(deepFreeze(normalize(parsed.data, entries.value)));
 }
 
 export function parseSetup(

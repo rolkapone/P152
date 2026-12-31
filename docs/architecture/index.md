@@ -8,7 +8,7 @@
 1. Vue d'ensemble et découpage en couches (ci-dessous)
 2. Scène 3D (ADR-3D-01 à ADR-3D-11)
 3. Application (ADR-APP-01 à ADR-APP-11)
-4. Build, CI et hébergement (ADR-OPS-01 à ADR-OPS-07)
+4. Build, CI et hébergement (ADR-OPS-01 à ADR-OPS-08)
 5. Éléments transverses (récapitulatifs, sécurité transverse, dépendances, coût, points à valider) : [transverse.md](transverse.md)
 
 ## Liste des ADR
@@ -56,6 +56,7 @@
 | [ADR-OPS-05](ADR-OPS-05.md) | Conteneurs : pas d'image applicative au MVP ; image Playwright épinglée pour les E2E reproductibles | Accepté |
 | [ADR-OPS-06](ADR-OPS-06.md) | Hébergement : Cloudflare Pages (statique), en-têtes de sécurité versionnés | Accepté |
 | [ADR-OPS-07](ADR-OPS-07.md) | Environnements, branches et release : trunk-based court, `--no-ff`, semver, CHANGELOG | Accepté |
+| [ADR-OPS-08](ADR-OPS-08.md) | Passage à ESLint 10 (SEC-09) : `defineConfig`, aucun plugin remplacé, pair de `jsx-a11y` non déclaré ; précise ADR-OPS-02 | Accepté (2026-12-31) |
 
 ---
 
@@ -113,4 +114,4 @@ Règles de dépendance (à faire respecter par lint, ex. `eslint-plugin-boundari
 - **Hébergement de l'app** : Cloudflare Pages (`*.pages.dev`), **pas de domaine personnalisé** pour l'instant. Aucun déploiement avant ordre du PO (`deploy.yml` absent).
 - **Taille d'écran minimale supportée** : 1366×768 (desktop). Les budgets de perf et la QA se calent dessus.
 - **Dépôt public** : aucun secret ni donnée personnelle dans l'historique ; `.env` ignoré, `.env.example` documenté.
-- **Écart d'implémentation (US-001)** : `eslint-plugin-boundaries`, `eslint-plugin-i18next` et `commitlint` seront ajoutés avec les premières règles réelles (US-005) *(mise à jour US-003 et US-005 : frontières de couches et texte en dur appliqués par des règles ESLint natives et locales, voir ADR-APP-10 ; les deux plugins ont été écartés en US-005 T0, `eslint-plugin-i18next` ne couvrant pas les ternaires en mode `jsx-text-only`)* ; en attendant, ESLint recommended + react-hooks + jsx-a11y + no-eval, et `scripts/commit-msg.mjs` pour Conventional Commits. Versions d'outils choisies : ESLint 9.39, TypeScript 5.9, Vite 7, Vitest 4.1 (4.1.12 depuis la revue US-001 ; dernières majeures compatibles avec les ADR ; ESLint 10 / TS 7 / Vite 8 existent mais ne sont pas retenus).
+- **Écart d'implémentation (US-001)** : `eslint-plugin-boundaries`, `eslint-plugin-i18next` et `commitlint` seront ajoutés avec les premières règles réelles (US-005) *(mise à jour US-003 et US-005 : frontières de couches et texte en dur appliqués par des règles ESLint natives et locales, voir ADR-APP-10 ; les deux plugins ont été écartés en US-005 T0, `eslint-plugin-i18next` ne couvrant pas les ternaires en mode `jsx-text-only`)* ; en attendant, ESLint recommended + react-hooks + jsx-a11y + no-eval, et `scripts/commit-msg.mjs` pour Conventional Commits. Versions d'outils choisies : ESLint 9.39, TypeScript 5.9, Vite 7, Vitest 4.1 (4.1.12 depuis la revue US-001 ; dernières majeures compatibles avec les ADR ; ESLint 10 / TS 7 / Vite 8 existent mais ne sont pas retenus ; *mise à jour SEC-09 : ESLint 10 retenu, voir ADR-OPS-08*).

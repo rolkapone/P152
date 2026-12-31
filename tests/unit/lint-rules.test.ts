@@ -86,6 +86,9 @@ describe("layer boundaries (ADR-APP-07)", () => {
     ['import { a } from "./../io";', "src/core/catalog/x.ts", "non-normalized, stays in core/"],
     ['export { a } from "..";', "src/core/catalog/x.ts", "re-export from the parent"],
     ['export * from "../io";', "src/core/catalog/x.ts", "export * from a sibling"],
+    ['import * as a from "..";', "src/core/io/x.ts", "namespace import of the parent"],
+    ['import { a } from "..";', "src/core/io/x.test.ts", "parent index, from a core/ test"],
+    ['import { a } from "..";', "src/core/schema/zod.ts", "parent index, from the zod entry"],
   ])("core/ accepts the relative path %s in %s (%s)", async (code, filePath) => {
     const source = code.startsWith("export") ? `${code}\n` : `${code}\nexport { a };\n`;
     expect(await ruleIds(source, filePath)).toEqual([]);
@@ -99,6 +102,8 @@ describe("layer boundaries (ADR-APP-07)", () => {
     ['import { a } from "../../config/security-headers.mjs";', "src/core/x.ts", "unlisted dir"],
     ['export { a } from "..";', "src/core/x.ts", "re-export from outside core/"],
     ['export * from "../..";', "src/core/catalog/x.ts", "export * from outside core/"],
+    ['import { a } from "..";', "src/core/x.test.ts", "src/ from a core/ test"],
+    ['import { a } from "../..";', "src/core/io/x.test.ts", "src/ from a nested core/ test"],
   ])("core/ rejects the relative path %s in %s (%s)", async (code, filePath) => {
     const source = code.startsWith("export") ? `${code}\n` : `${code}\nexport { a };\n`;
     expect(await ruleIds(source, filePath)).toContain("p152/core-relative-imports");
@@ -390,6 +395,61 @@ describe("no hard-coded UI text (ADR-APP-05)", () => {
       'declare const n: number;\nexport const A = () => <p className={"foo"} data-id={`row-${n}`}>{`${n}`} {"-"}</p>;\n';
     expect(await ruleIds(code, "src/ui/studio/A.tsx")).toEqual([]);
   });
+});
+
+// eslint-plugin-jsx-a11y 6.10.2 does not list ESLint 10 in its peer range: these samples prove
+// that the third-party rules still report after the upgrade, instead of silently going quiet.
+describe("third-party rules still report under ESLint 10 (SEC-09)", () => {
+  it.each([
+    ['export const A = () => <img src="x.png" />;', "jsx-a11y/alt-text"],
+    ["export const A = () => <div onClick={() => {}} />;", "jsx-a11y/click-events-have-key-events"],
+    ['export const A = () => <div role="nope" />;', "jsx-a11y/aria-role"],
+    [
+      'import { useState } from "react";\nexport function useX(c: boolean) {\n  if (c) useState(0);\n}',
+      "react-hooks/rules-of-hooks",
+    ],
+    [
+      'import { useEffect } from "react";\nexport function useX(a: number) {\n  useEffect(() => void a, []);\n}',
+      "react-hooks/exhaustive-deps",
+    ],
+    ["export const a: any = 1;", "@typescript-eslint/no-explicit-any"],
+    ['export const f = () => eval("1");', "no-eval"],
+  ])("reports %s as %s", async (code, ruleId) => {
+    expect(await ruleIds(`${code}\n`, "src/ui/studio/A.tsx")).toContain(ruleId);
+  });
+
+  // Rules added to eslint:recommended by ESLint 10: each one reports on a sample, and stays
+  // quiet on the corrected code (the report comes from this rule, not from the sample's shape).
+  it.each([
+    [
+      "no-unassigned-vars",
+      "let status: string;\nexport const read = () => status;",
+      'let status = "a";\nexport const read = () => status;\nexport const set = (s: string) => {\n  status = s;\n};',
+    ],
+    [
+      "no-useless-assignment",
+      "export function f(): number {\n  let n = 1;\n  n = 2;\n  return n;\n}",
+      "export function f(): number {\n  const n = 2;\n  return n;\n}",
+    ],
+    [
+      "preserve-caught-error",
+      "export function f(g: () => void) {\n  try {\n    g();\n  } catch (error) {\n    throw new Error(String(error));\n  }\n}",
+      'export function f(g: () => void) {\n  try {\n    g();\n  } catch (error) {\n    throw new Error("x", { cause: error });\n  }\n}',
+    ],
+  ])("reports the ESLint 10 recommended rule %s", async (rule, bad, good) => {
+    expect(await ruleIds(`${bad}\n`, "src/ui/studio/A.tsx")).toEqual([rule]);
+    expect(await ruleIds(`${good}\n`, "src/ui/studio/A.tsx")).toEqual([]);
+  });
+
+  it.each(["no-unassigned-vars", "no-useless-assignment", "preserve-caught-error"])(
+    "keeps the ESLint 10 recommended rule %s as an error",
+    async (rule) => {
+      const config = (await eslint.calculateConfigForFile("src/ui/x.tsx")) as {
+        rules: Record<string, [number, ...unknown[]]>;
+      };
+      expect(config.rules[rule]?.[0]).toBe(2);
+    },
+  );
 });
 
 describe("no real-time wait in the E2E tests (US-005 QA)", () => {
