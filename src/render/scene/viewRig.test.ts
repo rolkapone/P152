@@ -380,6 +380,56 @@ describe("ViewRig: change of desk (US-006 UX-10, UX-11)", () => {
     return rect;
   }
 
+  const { width, depth, height } = deskRectType.params;
+  const extremes = [width.min, width.max].flatMap((w) =>
+    [depth.min, depth.max].flatMap((d) =>
+      [height.min, height.max].map((h) => ({ width: w, depth: d, height: h })),
+    ),
+  );
+
+  it.each(extremes)(
+    "frames a custom $width × $depth × $height mm desk in every view, even after zoom (US-007)",
+    (params) => {
+      const desk = deskSpec(rect, params)!;
+      const { rig, camera, advance } = makeRig(true, () => STUDIO);
+      const checkFrame = () => {
+        advance(16);
+        const bounds = outlineRect(camera, desk);
+        expect(bounds.left).toBeGreaterThanOrEqual(STUDIO.left + 24);
+        expect(bounds.right).toBeLessThanOrEqual(STUDIO.width - STUDIO.right - 24);
+        expect(bounds.top).toBeGreaterThanOrEqual(STUDIO.top + 24);
+        expect(bounds.bottom).toBeLessThanOrEqual(STUDIO.height * 0.9 - 24);
+        expect(camera.position.y).toBeGreaterThan(params.height / 1000);
+      };
+      for (const view of ["reset", "top", "front"] as const) {
+        rig.setDesk(COMPACT);
+        rig.run({ type: "view", view });
+        const before = rig.endPose();
+        rig.setDesk(desk);
+        checkFrame();
+        expect(rig.endPose().polar).toBeCloseTo(before.polar, 8);
+        expect(rig.endPose().azimuth).toBeCloseTo(before.azimuth, 8);
+        for (const direction of ["in", "out"] as const) {
+          for (let i = 0; i < 32; i++) rig.run({ type: "zoom", direction });
+          advance(16);
+          expect(camera.position.y).toBeGreaterThan(params.height / 1000);
+          expect(isInside(camera.position.toArray(), rig.limits.keepOut)).toBe(false);
+          expect(camera.position.z).toBeLessThan(config.cyclorama.floorEndZ);
+        }
+        rig.run({ type: "view", view });
+        checkFrame();
+      }
+      // Reframe from a hand-turned view at the lowest permitted tilt, near the back wall.
+      rig.setDesk(COMPACT);
+      rig.run({ type: "view", view: "reset" });
+      for (let i = 0; i < 10; i++) rig.run({ type: "turn", direction: "right" });
+      for (let i = 0; i < 4; i++) rig.run({ type: "turn", direction: "down" });
+      advance(16);
+      rig.setDesk(desk);
+      checkFrame();
+    },
+  );
+
   it("keeps the orientation and frames the whole new desk in the free zone", () => {
     const { rig, camera } = makeRig(true, () => STUDIO);
     rig.run({ type: "turn", direction: "left" });

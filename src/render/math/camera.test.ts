@@ -53,6 +53,18 @@ describe("cameraLimits (studio.json -> radians, metres)", () => {
     close(limits.keepOut.max, [0.8, 0.84, 0.45]);
     expect(deskBox(config)).toEqual({ min: [-0.7, 0, -0.35], max: [0.7, 0.74, 0.35] });
   });
+
+  it("keeps a fully zoomed camera above a standing desk even at the lowest pan target", () => {
+    const desk = boxVolume({ min: [-1.2, 0, -0.5], max: [1.2, 1.3, 0.5] });
+    const tall = cameraLimits(config, desk);
+    const lowest = clampPose(
+      { target: [0, 0, 0], radius: 0, polar: tall.maxPolar, azimuth: 0 },
+      tall,
+    );
+    expect(lowest.target[1]).toBe(tall.pan.min[1]);
+    expect(lowest.radius).toBeCloseTo(tall.minDistance);
+    expect(positionOf(lowest)[1]).toBeGreaterThanOrEqual(tall.keepOut.max[1]);
+  });
 });
 
 describe("poses", () => {
