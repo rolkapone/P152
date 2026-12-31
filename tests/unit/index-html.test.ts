@@ -6,6 +6,13 @@ import common from "../../src/locales/en/common.json";
 const html = readFileSync("index.html", "utf8");
 
 describe("index.html", () => {
+  it("uses a local SVG icon rather than a browser fallback request", () => {
+    expect(html).toContain('<link rel="icon" type="image/svg+xml" href="/favicon.svg" />');
+    const icon = readFileSync("public/favicon.svg", "utf8");
+    expect(icon).toContain("<circle ");
+    expect(icon).not.toMatch(/<script|<style|href=|\sstyle=/);
+  });
+
   it("declares the English language", () => {
     expect(html).toMatch(/<html lang="en">/);
   });
