@@ -100,7 +100,7 @@ Une ligne par décision, numérotation d'origine conservée (1 à 36 : ancien `b
 | 57 | 2026-11-01 | **« cm » insécable** (espace insécable avant l'unité) : vignettes réduites de 14 % (échelle 0,2275 px/cm) et métriques de ligne resserrées ; **impact US-006 accepté**. | US-006, [design-system](design/ui/design-system.md) §16 |
 | 58 | 2026-11-01 | **Texte du `LICENSE`** : « Copyright © 2026 Carol MBONZIMA. All rights reserved. » suivi d'une mention interdisant toute réutilisation sans autorisation écrite. Précise 48. | SEC-07 |
 | 59 | 2026-12-31 | Le PO demande d’inscrire la modélisation des assets 3D au backlog. | [Backlog, Epic D](backlog.md#notes-par-epic) |
-| 60 | 2026-12-31 | Pour US-007 uniquement, tester le mobile en émulation et reporter la seule mesure des 30 FPS sur smartphone réel si tous les autres contrôles passent. | [US-007](stories/US-007.md) |
+| 60 | 2026-12-31 | Pour US-007 uniquement, tester le mobile en émulation et reporter la seule mesure des 30 FPS sur smartphone réel si tous les autres contrôles passent. | [US-007](archive/stories/US-007.md) |
 
 ## Questions ouvertes (long terme, non bloquantes)
 Voir [backlog.md](backlog.md).

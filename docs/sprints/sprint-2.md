@@ -42,7 +42,7 @@ Design US-005 et US-006 **validé par le PO** : décisions 29 à 31 dans [decisi
 
 Rattachements : les données du catalogue (`desk.json` v2, `desk-corner.json`) sont commitées sur `feature/US-006-choix-bureau` (PR #16) et font échouer le test « a catalog without any desk » de `validate.test.ts` : **le developer le corrige dans US-006**. Le générateur du bureau en L revient au graphics-engineer dans US-006.
 
-Références : UX `docs/design/ux/stories/US-005.md` et `US-006.md` ; maquettes `docs/design/ui/maquettes/US-005.html` et `US-006.html`, `design-system.md` §15 (shell) et §16 (bureaux) ; aperçu 3D `docs/design/3d/apercu-bureaux/` et `docs/design/3d/US-006-bureaux.md`. Les critères UX (US-005 UX-1 à UX-22 ; US-006 UX-1 à UX-17) sont dans les fiches de story (`docs/archive/stories/US-005.md` et `US-006.md`) ; UX-23 de US-005 est rattaché à US-018. Le développement peut commencer.
+Références : UX `docs/design/ux/stories/US-005.md` et `US-006.md` ; maquettes `docs/design/ui/maquettes/US-005.html` et `US-006.html`, `design-system.md` §15 (shell) et §16 (bureaux) ; aperçu 3D `docs/design/3d/apercu-bureaux/` et `docs/design/3d/US-006-bureaux.md`. Les critères UX (US-005 UX-1 à UX-22 ; US-006 UX-1 à UX-17) sont dans l’[annexe US-005](../archive/annexes/US-005-ux-design.md#critères-ux) et la [fiche US-006](../archive/stories/US-006.md) ; UX-23 de US-005 est rattaché à US-018. Le développement peut commencer.
 
 ## Design natif et workflow GitHub (décisions 32 à 36, voir [decisions.md](../decisions.md))
 
