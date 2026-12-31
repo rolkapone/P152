@@ -1,5 +1,17 @@
 SEC-09 — VERDICT: APPROVE
 
+## Revue de livraison du 31 décembre 2026
+
+Le reviewer confirme APPROVE sur `feature/SEC-09-eslint-10-livraison`. Le contenu intégré correspond aux sept commits locaux, avec une identité Git conforme. Les tests de lint couvrent maintenant les trois nouvelles règles sur des exemples invalides puis corrigés. L’ADR et la justification de la clôture de l’exception ont été complétés.
+
+`pnpm check` réussit avec 746 tests dans 50 fichiers. Les bundles compressés pèsent 184,7 et 269,1 kB pour des plafonds de 195 et 295 kB. Les trois essais de compatibilité de `jsx-a11y` réussissent malgré sa plage de versions déclarée. La revue ne relance pas les E2E locaux sur ce diff sans changement d’interface. Voir aussi la [revue de sécurité](../security/scans/SEC-09.md) et les contrôles de la PR.
+
+## Correction 1 du 31 décembre 2026
+
+APPROVE après mise à jour de Vite et des dépendances transitives signalées par les scans. Les dix versions retenues respectent la période de 72 h. Les 17 références transitives examinées respectent leurs plages. Aucun script d’installation ni dérogation supplémentaire. Le développeur a relancé `pnpm check` avec succès et le reviewer a confirmé 207 tests ciblés, les budgets des bundles et `git diff --check`.
+
+## Revue initiale
+
 Cycle 1, voie RENFORCÉE, branche `feature/SEC-09-eslint-10` (4 commits, auteur et committer en noreply). Revue du 2026-11-24, en lecture seule.
 
 ## Bloquant
@@ -32,7 +44,7 @@ Cycle 1, voie RENFORCÉE, branche `feature/SEC-09-eslint-10` (4 commits, auteur 
 ## Critères d'acceptation
 
 - [x] ESLint 10 et plugins, lint vert sans règle désactivée, ADR consigné — comparaison de config résolue, `pnpm lint`, ADR-OPS-08
-- [x] minimatch vulnérable absent, exception clôturée — `pnpm audit`, `pnpm why`, `osv-scanner.toml`, `exceptions.md` (scan OSV-Scanner à confirmer par le secdevops)
+- [x] minimatch vulnérable absent, exception clôturée — `pnpm audit`, `pnpm why`, `osv-scanner.toml`, `exceptions.md` et [scan OSV du verrou final](../security/scans/SEC-09.md)
 - [x] Dette US-003 : `from ".."` dans `core`, TS7026 par compilation réelle, branche de `withDefaults` supprimée — tests unitaires, fuzz, différentiel
 - [x] Règles maison : tests conservés — diff de `lint-rules.test.ts` : 38 ajouts, 0 retrait
-- [ ] `pnpm check` vert (fait) ; revue approfondie du secdevops (à venir)
+- [x] `pnpm check` vert et [revue approfondie PASS](../security/scans/SEC-09.md) après correction 1.
