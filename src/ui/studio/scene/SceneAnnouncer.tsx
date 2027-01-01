@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MAX_OBJECTS, objectSpecOf } from "../../../core";
 import { useSceneView, useSetupDocument, type SceneStatus, type ViewEvent } from "../../../state";
+import { objectNames } from "../shell/objectNames";
 import { formatCentimetres } from "../../i18n/format";
 import { cx } from "../../components/cx";
 import styles from "./SceneOverlay.module.css";
@@ -70,6 +71,27 @@ export function SceneAnnouncer() {
         clearTimeout(timer);
         pending = [];
         announceStatus(state.status);
+      }
+      const move = state.moveEvent;
+      if (move && move !== previous.moveEvent) {
+        const { catalog, setup } = useSetupDocument.getState();
+        const item = setup?.objects.find((o) => o.id === move.id);
+        if (catalog && setup && item) {
+          clearTimeout(timer);
+          clearTimeout(deskTimer);
+          pending = [];
+          const names = objectNames(setup, catalog, t);
+          const name = names.get(item.id);
+          say(
+            move.kind === "placed"
+              ? t("move.placed", { name, x: move.x, y: move.y })
+              : move.kind === "failed"
+                ? t("move.failed", { name })
+                : item.mount
+                  ? t("move.follows", { name: names.get(item.mount.parentId) })
+                  : t("move.selected", { name }),
+          );
+        }
       }
       const event = state.lastEvent;
       if (state.status !== "ready" || event === null || event === previous.lastEvent) return;

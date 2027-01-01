@@ -51,6 +51,9 @@ async function renderReady() {
     useSceneView.getState().setDeskSize({ width: 1400, depth: 700 });
     useSceneView.getState().setStatus("ready");
   });
+  await act(async () => {
+    await import("./SceneDock");
+  });
   await settle();
   return view;
 }
@@ -117,10 +120,10 @@ describe("loading (UX-1)", () => {
 });
 
 describe("view bar (UX-2, UX-4, UX-5)", () => {
-  it("has Reset view, Top and Front with visible labels and icons", async () => {
+  it("has Reset view, Top, Front and Snap with visible labels and icons", async () => {
     const { container } = await renderReady();
     const buttons = within(toolbar()).getAllByRole("button");
-    expect(buttons.map((b) => b.textContent)).toEqual(["Reset view", "Top", "Front"]);
+    expect(buttons.map((b) => b.textContent)).toEqual(["Reset view", "Top", "Front", "Snap"]);
     for (const b of buttons) {
       expect(b.querySelector("svg[aria-hidden='true']")).not.toBeNull();
       expect(b.getAttribute("aria-label")).toBeNull(); // the visible text is the name
@@ -132,7 +135,7 @@ describe("view bar (UX-2, UX-4, UX-5)", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it("Top: runs the view, is the only pressed button, shows a check and announces it", async () => {
+  it("Top: runs the view, is the only pressed view, shows a check and announces it", async () => {
     await renderReady();
     await user().click(button("Top"));
     expect(controller.run).toHaveBeenCalledWith({ type: "view", view: "top" });
@@ -228,22 +231,22 @@ describe("view bar (UX-2, UX-4, UX-5)", () => {
     await user().keyboard("{ArrowRight}");
     expect(document.activeElement).toBe(button("Top"));
     await user().keyboard("{ArrowLeft}{ArrowLeft}");
-    expect(document.activeElement).toBe(button("Front"));
+    expect(document.activeElement).toBe(button("Snap"));
   });
 });
 
 describe("tab order and tip (UX-3, UX-11)", () => {
-  it("Tab goes Reset view, Top, Front, Got it, Hide tip", async () => {
+  it("Tab goes Reset view, Top, Front, Snap, Got it, Hide tip", async () => {
     await renderReady();
     act(() => button("Reset view").focus());
     const order = [document.activeElement];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 5; i++) {
       await user().tab();
       order.push(document.activeElement);
     }
     expect(
       order.map((element) => element?.textContent || element?.getAttribute("aria-label")),
-    ).toEqual(["Reset view", "Top", "Front", "Got it", "Hide tip"]);
+    ).toEqual(["Reset view", "Top", "Front", "Snap", "Got it", "Hide tip"]);
   });
 
   it.each(["Got it", "Hide tip"])(
@@ -441,4 +444,59 @@ describe("wording (UX-15)", () => {
     const texts = JSON.stringify(common.scene);
     expect(texts).not.toMatch(/\b(orbit|orbiting|pan|panning|mesh|meshes|camera)\b/i);
   });
+});
+
+it("UX-4/9 toggles Snap independently by click, Enter and Space with a stable name", async () => {
+  await renderReady();
+  const u = user();
+  const snap = button("Snap");
+  expect(snap.getAttribute("aria-pressed")).toBe("true");
+  expect(snap.querySelector("[data-icon='check']")).toBeTruthy();
+  await u.click(snap);
+  expect(snap.getAttribute("aria-pressed")).toBe("false");
+  await u.keyboard("{Enter}");
+  expect(button("Snap").getAttribute("aria-pressed")).toBe("true");
+  await u.keyboard(" ");
+  expect(button("Snap").getAttribute("aria-pressed")).toBe("false");
+  expect(controller.run).not.toHaveBeenCalled();
+});
+
+it("UX-1/3/7/8 announces numbered instances once and stays silent during preview", async () => {
+  const catalog = bundledCatalog();
+  let n = 0;
+  const uuid = () => "00000000-0000-4000-8000-" + String(n++).padStart(12, "0");
+  initialDocument.open(
+    catalog,
+    createSetup(catalog, { id: uuid(), now: "2027-01-01T10:00:00.000Z", name: "Desk" })!,
+    uuid,
+  );
+  initialDocument.add("keyboard");
+  initialDocument.add("keyboard");
+  const id = useSetupDocument.getState().selectedId!;
+  await renderReady();
+  act(() => {
+    useSceneView.setState({ moveEvent: { kind: "selected", id } });
+  });
+  expect(liveRegion().textContent).toBe("Keyboard 2 selected.");
+  const selected = liveRegion().firstChild;
+  act(() => {
+    useSceneView.setState({ holding: true });
+    initialDocument.previewEdit({ kind: "position", x: 700, y: 180 });
+  });
+  expect(liveRegion().firstChild).toBe(selected);
+  act(() => {
+    useSceneView.setState({ moveEvent: { kind: "placed", id, x: 700, y: 180 } });
+  });
+  expect(liveRegion().textContent).toBe(
+    "Keyboard 2 moved. 700 mm from left edge, 180 mm from front edge.",
+  );
+  act(() => {
+    useSceneView.setState({ moveEvent: { kind: "failed", id } });
+  });
+  const failure = liveRegion().firstChild;
+  expect(liveRegion().textContent).toBe("Couldn’t move Keyboard 2. Try again.");
+  act(() => {
+    useSceneView.setState({ holding: false });
+  });
+  expect(liveRegion().firstChild).toBe(failure);
 });

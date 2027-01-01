@@ -11,6 +11,7 @@ import { unmountMonitor } from "./unmountMonitor";
 export type ObjectEdit =
   | { kind: "param"; key: string; value: ParamValue }
   | { kind: "x" | "y" | "rotation"; value: number }
+  | { kind: "position"; x: number; y: number }
   | { kind: "mount"; value: string | null };
 
 /** Shared by the native list and the command. The diagonal rating is advisory. */
@@ -69,18 +70,29 @@ export function editObject(
     if ((item.params[key] ?? def.default) === value) return ok(setup);
     next = { ...item, params: { ...item.params, [key]: value } };
   } else {
-    const { kind, value } = change;
     const arm = spec.type === "monitor-arm";
-    if (item.mount || (arm && kind !== "x") || !Number.isInteger(value)) return err("invalid");
+    if (item.mount) return err("invalid");
     const transform = { ...item.transform };
-    if (kind === "rotation") {
-      if (value < 0 || value > 359) return err("invalid");
-      transform.rotationY = value;
+    if (change.kind === "rotation") {
+      if (arm || !Number.isInteger(change.value) || change.value < 0 || change.value > 359)
+        return err("invalid");
+      transform.rotationY = change.value;
     } else {
       const desk = deskSpecOf(catalog, setup.desk);
       if (!desk) return err("invalid");
-      if (kind === "x") transform.x = value - desk.widthMm / 2;
-      if (kind === "y") transform.z = desk.depthMm / 2 - value;
+      const x =
+        change.kind === "position" ? change.x : change.kind === "x" ? change.value : undefined;
+      const y =
+        change.kind === "position" ? change.y : change.kind === "y" ? change.value : undefined;
+      if (x !== undefined) {
+        if (!Number.isInteger(x)) return err("invalid");
+        transform.x = x - desk.widthMm / 2;
+      }
+      if (y !== undefined) {
+        if (!Number.isInteger(y) || (arm && (change.kind === "y" || y !== desk.depthMm)))
+          return err("invalid");
+        transform.z = desk.depthMm / 2 - y;
+      }
       if (arm) transform.z = spec.base.depthMm / 2 - desk.depthMm / 2;
       if (!isOnDesk(desk, transform.x, transform.z)) return err("outside");
     }

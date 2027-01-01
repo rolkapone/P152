@@ -1,6 +1,6 @@
 /**
- * View bar of the 3D view (UX US-004 §2.3, UX-2/4/5): Reset view, Top, Front.
- * - Each button is a Tab stop (UX-3: three buttons, Tab is enough); the arrows also move
+ * View bar of the 3D view (UX US-004 §2.3, UX-2/4/5): Reset view, Top, Front and Snap.
+ * - Each button is a Tab stop (UX-3: four buttons, Tab is enough); the arrows also move
  *   between them, as in a toolbar, without trapping the focus.
  * - Top / Front are toggles bound to `activeView` of the store: pressed from the start of
  *   the transition, released by any manual view change and by Reset view.
@@ -26,6 +26,7 @@ function moveFocusWithArrows(event: KeyboardEvent<HTMLDivElement>) {
 
 export function ViewToolbar({ resetRef }: { readonly resetRef?: Ref<HTMLButtonElement> }) {
   const { t } = useTranslation();
+  const snap = useSceneView((state) => state.snap);
   const activeView = useSceneView((state) => state.activeView);
   const showView = useSceneView((state) => state.showView);
   return (
@@ -60,6 +61,12 @@ export function ViewToolbar({ resetRef }: { readonly resetRef?: Ref<HTMLButtonEl
           onChange={() => showView("front")}
         />
       </Tooltip>
+      <ToolbarToggleButton
+        icon="grid"
+        label={t("move.snap")}
+        isSelected={snap}
+        onChange={(snap) => useSceneView.setState({ snap })}
+      />
     </div>
   );
 }

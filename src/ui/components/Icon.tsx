@@ -66,6 +66,7 @@ const LUCIDE = {
 
 /** Glyphs of the design system (no Lucide equivalent), same 24 × 24 grid. */
 const OWN_PATHS = {
+  grid: ["M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"],
   "view-top": [
     "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
     "M3 9h18",
@@ -89,7 +90,7 @@ export function Icon({ name, size = "md", className }: IconProps) {
     focusable: false,
     "data-icon": name,
   } as const;
-  if (name === "view-top" || name === "view-front") {
+  if (name === "grid" || name === "view-top" || name === "view-front") {
     return (
       <svg {...common} viewBox="0 0 24 24">
         {OWN_PATHS[name].map((d) => (

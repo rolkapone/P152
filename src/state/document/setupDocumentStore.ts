@@ -11,6 +11,7 @@
  *   and changes nothing for the active desk or an unknown line (UX-4). The same document
  *   update realigns rear clamps. All other objects keep their positions (UX-16).
  */
+import type { PositionPreview } from "./movePreview";
 import { create } from "zustand";
 import {
   addObject,
@@ -35,6 +36,7 @@ export interface SetupDocumentState {
   /** Only objects added in this session and never positioned by the user may be rearranged. */
   readonly automaticIds: ReadonlySet<string>;
   /** Transient geometry for the inspector and renderer. Never part of the saved setup. */
+  readonly moving: PositionPreview | null;
   readonly preview: SetupV1["objects"] | null;
   select(id: string | null): void;
   previewEdit(change: ObjectEdit | null): void;
@@ -65,6 +67,7 @@ export function createSetupDocumentStore({
     setup: null,
     selectedId: null,
     automaticIds: new Set<string>(),
+    moving: null,
     preview: null,
     nextObjectId: null,
     customActive: false,
@@ -74,25 +77,26 @@ export function createSetupDocumentStore({
       const { setup, selectedId } = get();
       if (id === selectedId || (id !== null && !setup?.objects.some((item) => item.id === id)))
         return;
-      set({ selectedId: id, preview: null });
+      set({ selectedId: id, moving: null, preview: null });
     },
     previewEdit(change) {
       const { setup, catalog, selectedId, preview } = get();
-      if (!setup || !catalog || !selectedId) return;
+      if (!setup || !catalog || !selectedId || get().moving) return;
       const result = change && editObject(setup, catalog, selectedId, change, setup.updatedAt);
       const objects = result?.ok && result.value !== setup ? result.value.objects : null;
       if (preview !== objects) set({ preview: objects });
     },
     edit(change) {
       const { setup, catalog, selectedId, preview, automaticIds } = get();
-      if (!setup || !catalog || !selectedId) return false;
+      if (!setup || !catalog || !selectedId || (get().moving && change.kind !== "position"))
+        return false;
       const result = editObject(setup, catalog, selectedId, change, now());
       if (!result.ok) return false;
       if (result.value === setup && !preview) return true;
       const positioned = result.value !== setup && change.kind !== "param";
       const ids = positioned ? new Set(automaticIds) : null;
       ids?.delete(selectedId);
-      set({ setup: result.value, preview: null, automaticIds: ids ?? automaticIds });
+      set({ setup: result.value, moving: null, preview: null, automaticIds: ids ?? automaticIds });
       return true;
     },
     open(catalog, setup, nextObjectId) {
@@ -115,6 +119,7 @@ export function createSetupDocumentStore({
         setup: null,
         failed: true,
         automaticIds: new Set<string>(),
+        moving: null,
         preview: null,
         customActive: false,
         customDesk: null,
@@ -137,6 +142,7 @@ export function createSetupDocumentStore({
       set({
         setup: result.value,
         selectedId: id,
+        moving: null,
         preview: null,
         automaticIds: new Set(automaticIds).add(id),
       });
@@ -153,6 +159,7 @@ export function createSetupDocumentStore({
       if (!result.ok || (result.value === setup && custom === customActive)) return false;
       set({
         setup: result.value,
+        moving: null,
         preview: null,
         customActive: custom,
         customDesk: custom ? result.value.desk : customDesk,
@@ -165,7 +172,7 @@ export function createSetupDocumentStore({
       const desk = { ...setup.desk, params: { ...setup.desk.params, [axis]: mm } };
       const result = setDesk(setup, desk, catalog, now());
       if (!result.ok || result.value === setup) return false;
-      set({ setup: result.value, customDesk: result.value.desk, preview: null });
+      set({ setup: result.value, customDesk: result.value.desk, moving: null, preview: null });
       return true;
     },
   }));

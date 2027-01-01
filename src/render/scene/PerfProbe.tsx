@@ -47,6 +47,10 @@ export interface P152Perf {
   measure(durationMs?: number): Promise<PerfMeasure>;
   deskRect(includeObjects?: boolean): ScreenRect | null;
   deskSize(): { width: number; depth: number; height: number } | null;
+  recordDrag(): void;
+  finishDrag(): number[];
+  projectMm(x: number, y: number, z: number): [number, number];
+  cameraPose(): number[];
   viewDirection(): [number, number, number];
 }
 
@@ -75,12 +79,14 @@ export default function PerfProbe() {
     // disposed geometries are gone but the new ones are not uploaded yet.
     let geometries = 0;
     let textures = 0;
+    let dragFrames: number[] | null = null;
     let lastFrame = gl.info.render.frame;
     const stop = addAfterEffect(() => {
       // Fiber may end a demand loop with a callback that did not actually draw.
       if (lastFrame === gl.info.render.frame) return;
       lastFrame = gl.info.render.frame;
       frames += 1;
+      dragFrames?.push(performance.now());
       geometries = gl.info.memory.geometries;
       textures = gl.info.memory.textures;
       drawCalls = Math.max(drawCalls, gl.info.render.calls);
@@ -198,6 +204,20 @@ export default function PerfProbe() {
       measure,
       deskRect,
       deskSize,
+      recordDrag() {
+        dragFrames = [];
+      },
+      finishDrag() {
+        const samples = dragFrames ?? [];
+        dragFrames = null;
+        return samples;
+      },
+      projectMm(x, y, z) {
+        const p = new Vector3(x, y, z).multiplyScalar(0.001).project(camera);
+        const box = gl.domElement.getBoundingClientRect();
+        return [box.left + ((1 + p.x) * box.width) / 2, box.top + ((1 - p.y) * box.height) / 2];
+      },
+      cameraPose: () => [...camera.matrixWorld.elements, ...camera.projectionMatrix.elements],
       viewDirection,
     };
     // The probe arrives after the first frames: render one full frame (shadow pass included).

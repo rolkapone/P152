@@ -8,6 +8,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
+import type { PositionPreview } from "../../state";
 import { Input } from "react-aria-components";
 import { useTranslation } from "react-i18next";
 import { formatCentimetres, formatMillimetres } from "../i18n/format";
@@ -32,7 +33,8 @@ interface PropertyField extends Bounds {
   readonly value: number;
   readonly unit: "mm" | "in" | "deg" | "count";
   readonly hint?: string | undefined;
-  readonly axis?: boolean;
+  readonly axis?: "x" | "y";
+  readonly moving?: PositionPreview | null;
   readonly rotation?: boolean;
   readonly onPreview: (value: number | null) => void;
   readonly onApply: (value: number) => boolean;
@@ -62,6 +64,20 @@ export function NumberField(props: DeskField | PropertyField) {
   const [invalid, setInvalid] = useState(false);
   const text = draft ?? (desk ? formatCentimetres(value, i18n.language) : String(value));
 
+  const axis = desk ? undefined : props.axis;
+  const moving = desk ? null : props.moving;
+  useLayoutEffect(() => {
+    const node = input.current;
+    if (!node || !moving || !axis) return;
+    return moving.subscribe((x, y) => {
+      const next = String(axis === "x" ? x : y);
+      if (node.value !== next) {
+        node.value = next;
+        node.setAttribute("aria-valuenow", next);
+      }
+    });
+  }, [moving, axis]);
+
   function read(raw: string) {
     if (desk) return readMm(raw);
     return /^\d+(?:[.,]\d+)?$/.test(raw.trim()) ? Number(raw.replace(",", ".")) : null;
@@ -83,7 +99,7 @@ export function NumberField(props: DeskField | PropertyField) {
     if (!text.trim()) return desk ? t("desk.custom.error.empty", { field }) : t("properties.empty");
     if (desk) return props.rangeError;
     if (inRange(parsed)) {
-      if (valid(parsed)) return t("properties.outside");
+      if (valid(parsed)) return t("move.outside");
       return t(unit ? "properties.step" : "properties.countStep", { step, unit });
     }
     if (props.rotation) return t("properties.rotationError");

@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MAX_OBJECTS, type ObjectSpec } from "../../../core";
 import { useSetupDocument } from "../../../state";
@@ -40,6 +40,10 @@ interface Feedback {
 
 export function ObjectLibrary() {
   const { t } = useTranslation();
+  // Start loading fields on entry to Objects, before the first selection.
+  useEffect(() => {
+    void import("./PropertyFields");
+  }, []);
   const limitId = useId();
   const count = useSetupDocument((state) => state.setup?.objects.length ?? 0);
   const add = useSetupDocument((state) => state.add);

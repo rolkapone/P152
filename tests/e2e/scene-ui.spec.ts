@@ -36,7 +36,7 @@ test("announces the ready view and shows the bar and the tip (UX-1, UX-2)", asyn
   await expect(page.getByText(TIP)).toBeVisible();
 
   const buttons = toolbar(page).getByRole("button");
-  await expect(buttons).toHaveText(["Reset view", "Top", "Front"]);
+  await expect(buttons).toHaveText(["Reset view", "Top", "Front", "Snap"]);
   const boxes = await Promise.all((await buttons.all()).map((b) => b.boundingBox()));
   for (const box of boxes) expect(box?.height).toBeGreaterThanOrEqual(32);
   for (let i = 1; i < boxes.length; i++) {
@@ -52,11 +52,13 @@ test("announces the ready view and shows the bar and the tip (UX-1, UX-2)", asyn
   }
 });
 
-test("Tab order: scene, Reset view, Top, Front, Got it, Hide tip (UX-3)", async ({ page }) => {
+test("Tab order: scene, Reset view, Top, Front, Snap, Got it, Hide tip (UX-3)", async ({
+  page,
+}) => {
   await open(page);
   await region(page).focus();
   const names: string[] = [];
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     await page.keyboard.press("Tab");
     names.push(
       await page.evaluate(
@@ -67,7 +69,7 @@ test("Tab order: scene, Reset view, Top, Front, Got it, Hide tip (UX-3)", async 
       ),
     );
   }
-  expect(names).toEqual(["Reset view", "Top", "Front", "Got it", "Hide tip"]);
+  expect(names).toEqual(["Reset view", "Top", "Front", "Snap", "Got it", "Hide tip"]);
 });
 
 test("tooltips after 400 ms, Escape closes them and keeps the focus (UX-4)", async ({ page }) => {

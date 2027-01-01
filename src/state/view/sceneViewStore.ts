@@ -42,6 +42,12 @@ export interface ViewController {
 }
 
 export interface SceneViewState {
+  readonly snap: boolean;
+  readonly moveEvent:
+    | { kind: "selected" | "failed"; id: string }
+    | { kind: "placed"; id: string; x: number; y: number }
+    | null;
+  readonly holding: boolean;
   readonly status: SceneStatus;
   readonly activeView: ActiveView;
   readonly lastEvent: ViewEvent | null;
@@ -75,6 +81,9 @@ export function createSceneViewStore() {
   let controller: ViewController | null = null;
   let seq = 0;
   return create<SceneViewState>()((set, get) => ({
+    snap: true,
+    moveEvent: null,
+    holding: false,
     status: "loading",
     activeView: null,
     lastEvent: null,
@@ -83,7 +92,7 @@ export function createSceneViewStore() {
     deskSizeMm: null,
 
     runViewCommand(command, source) {
-      if (controller === null || get().status !== "ready") return false;
+      if (get().holding || controller === null || get().status !== "ready") return false;
       const { limitReached } = controller.run(command);
       seq += 1;
       set({
