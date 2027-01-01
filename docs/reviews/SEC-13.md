@@ -9,3 +9,11 @@ Le 1er janvier 2027, le reviewer confirme la compatibilité de Vite 8.4.6 et du 
 - Rolldown 1.6.0 remplace Rollup, conformément au [guide de migration de Vite](https://vite.dev/guide/migration). Rollup est absent du verrou et du graphe installé après le retrait de la version imposée. Les 37 nouvelles empreintes concordent avec le registre npm. Les versions ont plus de huit jours et aucun nouveau script d’installation n’est déclaré.
 - Le reviewer a vérifié `pnpm check` avec 884 tests, le build E2E et 15 parcours ciblés dont le mobile émulé. Les cinq ajouts fonctionnent en production sous la même CSP, sans erreur console ni sonde de test. La feuille de style React Aria est inchangée.
 - Les deux scripts passent de 192 443 et 275 179 octets compressés à 183 615 et 263 154 selon le [calcul du projet](../../config/bundle-budget.mjs). Le rapport de Vite affiche 185,40 et 265,21 kB. Les deux méthodes confirment les plafonds de 195 et 295 kB.
+
+## Vitest 5 et couverture V8 — APPROVE
+
+Le 1er janvier 2027, le reviewer confirme la compatibilité des deux paquets en version 5.1.2 avec Node 24, Vite 8 et jsdom 27. Le manifeste et le verrou sont les seuls fichiers modifiés. Les douze empreintes ajoutées concordent avec le registre, les versions dépassent les 72 heures et aucune ne déclare de nouveau script d’installation.
+
+- `pnpm check` réussit avec les 884 tests des 59 fichiers. Les seuils restent identiques. Les 129 fichiers couverts gardent 2 372 lignes sur 2 864 et 1 507 branches sur 1 671.
+- Les fonctions couvertes passent de 542 à 541 sur 668. Vitest 4 attribuait deux appels à [getDerivedStateFromError](../../src/render/Viewport.tsx#L34) bien que le corps de la méthode n’ait jamais été exécuté dans ces tests. Vitest 5 en compte zéro. Le [scénario d’échec](../../tests/e2e/scene-states.spec.ts) est vérifié dans le navigateur.
+- Les [29 erreurs de couverture de la PR #12](https://github.com/rolkapone/P152/actions/runs/40268957025/job/121397403804) ne se reproduisent plus. Les neuf tests génératifs réussissent avec la graine historique `-2135101290`. La revue laisse la suite E2E à la CI de la PR.
