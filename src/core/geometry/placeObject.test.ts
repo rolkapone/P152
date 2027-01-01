@@ -5,7 +5,7 @@ import { objectSpec, type ObjectSpec } from "../catalog/object";
 import type { ParamValue } from "../schema/setupV1";
 import { isOnDesk } from "./deskFootprint";
 import { objectFootprint, objectSupportHeightMm, type PlacedObject } from "./objectFootprint";
-import { placeObject } from "./placeObject";
+import { placeObject, planAddition } from "./placeObject";
 
 const catalog = testCatalog();
 const rect = (width = 1400, depth = 700) =>
@@ -26,6 +26,106 @@ function expectOnSurface(desk: DeskSpec, item: PlacedObject) {
     for (const [x, z] of part.corners)
       expect(isOnDesk(desk, Math.round(x * 1e6) / 1e6, Math.round(z * 1e6) / 1e6)).toBe(true);
 }
+
+describe("monitor rows (US-010)", () => {
+  const display = model("monitor");
+
+  it("uses the actual panel widths and allows a low device under a moved panel", () => {
+    const small = model("monitor", { diagonalIn: 24 });
+    const first = at(small, 45, -220);
+    const scene = [first, at(mouse, -520, -220)];
+    const plan = planAddition(rect(), display, scene)!;
+    expect(plan.shifts.get(0)).toBeCloseTo(45 - display.widthMm / 2 - 5);
+    expect(plan.transform.x).toBeCloseTo(45 + small.widthMm / 2 + 5);
+    expect(plan.transform.z).toBe(-220);
+    expect(first.transform.x).toBe(45);
+  });
+
+  it("uses a free spot farther along the row before shifting the existing screen", () => {
+    const first = at(display, -450, -220);
+    const tower = at(model("pc-case"), 0, -100);
+    const plan = planAddition(rect(1600), display, [first, tower])!;
+    expect(plan.shifts.size).toBe(0);
+    expect(plan.transform.x).toBeCloseTo(105 + display.widthMm / 2);
+    expect(plan.transform.z).toBe(-220);
+  });
+
+  it("leaves the first monitor in place if only a smaller free gap is available", () => {
+    const first = at(display, 55, -220);
+    const plan = planAddition(rect(1740), display, [first])!;
+    expect(plan.shifts.size).toBe(0);
+    expect(plan.transform.x).toBeLessThanOrEqual(55 - display.widthMm);
+    expectOnSurface(rect(1740), { spec: display, transform: plan.transform });
+  });
+
+  it("inserts on the left when only the existing standless panel can clear a mouse on the right", () => {
+    const panel = at(model("monitor", { stand: "none" }), 45, -220);
+    const plan = planAddition(rect(), display, [panel, at(mouse, 350, -220)])!;
+    expect(plan.transform.x).toBeCloseTo(45 - display.widthMm / 2 - 5);
+    expect(plan.shifts.get(0)).toBeCloseTo(45 + display.widthMm / 2 + 5);
+  });
+
+  it("rejects a wing hidden behind the full width of a rear row", () => {
+    const desk = corner("right");
+    const row = [at(display, -450, -605), at(display, 490, -605)];
+    expect(planAddition(desk, display, row)).toBeNull();
+  });
+});
+
+describe("tower visibility (US-010)", () => {
+  const display = model("monitor");
+  const tower = model("pc-case");
+
+  it("checks a tower well in front of the panel when adding either monitor", () => {
+    const front = at(tower, -300, 135);
+    const first = planAddition(rect(), display, [front])!;
+    expect(first.transform.x).toBeCloseTo(-300 + 105 + display.widthMm / 2);
+    expect(planAddition(rect(), display, [front, at(display, 140, -220)])).toBeNull();
+  });
+
+  it("permits a tower behind the screen even when their widths overlap", () => {
+    const plan = planAddition(rect(800, 1000), tower, [at(display, 0, 200)])!;
+    expect(plan.shifts.size).toBe(0);
+    expect(plan.transform.z + 210).toBeLessThanOrEqual(200 - 20);
+    expectOnSurface(rect(800, 1000), { spec: tower, transform: plan.transform });
+  });
+
+  it("preserves a custom gap and only moves the rear row when a case needs space", () => {
+    const row = [at(display, -275, -220), at(display, 365, -220)];
+    const plan = planAddition(rect(1500), tower, row)!;
+    expect(plan.transform).toEqual({ x: -645, z: -65, rotationY: 0 });
+    expect(plan.shifts.get(0)).toBeCloseTo(-540 + display.widthMm / 2);
+    expect(plan.shifts.get(1)! - plan.shifts.get(0)!).toBeCloseTo(640);
+    const blocked = [...row, at(mouse, 550, -220)];
+    const opposite = planAddition(rect(1500), tower, blocked)!;
+    expect(opposite.transform).toEqual({ x: 645, z: 50, rotationY: 0 });
+    expect(opposite.shifts.size).toBe(2);
+    expect(planAddition(rect(1500), tower, [...blocked, at(mouse, -465, -220)])).toBeNull();
+  });
+
+  it.each(["left", "right"])("keeps a new %s wing display clear of an existing case", (side) => {
+    const desk = corner(side);
+    const sign = side === "left" ? -1 : 1;
+    const row = [at(display, -260, -605), at(display, 362, -605)];
+    const front = at(tower, 330 * sign, 300);
+    expect(planAddition(desk, display, [...row, front])).toBeNull();
+  });
+
+  it.each(["left", "right"])("uses the %s return unless it would hide a turned panel", (side) => {
+    const desk = corner(side);
+    const sign = side === "left" ? -1 : 1;
+    // Leave 10 mm uncovered at the back so neither mat can support the entire stand.
+    const block = model("mousepad", { width: 490, depth: 590, corner: 0 });
+    const scene = [at(display, 0, -605), at(block, -555, -395), at(block, 555, -395)];
+    const free = planAddition(desk, tower, scene)!;
+    expect(free.shifts.size).toBe(0);
+    expect(free.transform.x * sign).toBeGreaterThan(300);
+    expect(free.transform.z).toBeGreaterThan(-100);
+    expectOnSurface(desk, { spec: tower, transform: free.transform });
+    const turned = at(display, 670 * sign, 300, -90 * sign);
+    expect(planAddition(desk, tower, [...scene, turned])).toBeNull();
+  });
+});
 
 describe("free positions and support (US-010)", () => {
   it.each(["left", "right"])("uses the actual L with the wing on the %s", (side) => {

@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { testCatalog } from "../../../tests/unit/helpers/fixtures";
 import { objectSpecOf, type ObjectSpec } from "../catalog/object";
-import { objectSupportHeightMm } from "../geometry/objectFootprint";
+import { isOnDesk } from "../geometry/deskFootprint";
+import { objectFootprint, objectSupportHeightMm } from "../geometry/objectFootprint";
 import { parseSetup } from "../io/parseSetup";
 import { createSetup } from "../schema/createSetup";
 import { MAX_OBJECTS } from "../schema/limits";
 import type { SetupV1 } from "../schema/setupV1";
 import { addObject } from "./addObject";
-import { deskForChoice, setDesk } from "./desk";
+import { deskForChoice, deskSpecOf, setDesk } from "./desk";
 
 const catalog = testCatalog();
 const now = "2027-01-01T10:00:00.000Z";
@@ -29,6 +30,190 @@ function append(setup: SetupV1, type: Kind) {
   if (!result.ok) throw new Error(result.error);
   return result.value;
 }
+
+describe("additional monitors (US-010)", () => {
+  const width = (27 * 25.4 * 16) / Math.hypot(16, 9) + 14;
+  const pitch = width + 10;
+  const sized = (w: number, d: number) => ({
+    ...empty,
+    desk: { ...empty.desk, params: { width: w, depth: d } },
+  });
+
+  function expectRow(setup: SetupV1, xs: number[], z: number) {
+    const desk = deskSpecOf(catalog, setup.desk)!;
+    const row = setup.objects
+      .filter((item) => item.type === "monitor")
+      .sort((a, b) => a.transform.x - b.transform.x);
+    expect(row).toHaveLength(xs.length);
+    for (const [i, item] of row.entries()) {
+      expect(item.transform).toMatchObject({ rotationY: 0, z });
+      expect(item.transform.x).toBeCloseTo(xs[i]!, 6);
+      if (i) expect(item.transform.x - row[i - 1]!.transform.x - width).toBeCloseTo(10, 6);
+      for (const part of objectFootprint(objectSpecOf(catalog, item)!, item.transform))
+        for (const [x, depth] of part.corners) expect(isOnDesk(desk, x, depth)).toBe(true);
+    }
+  }
+
+  it("centres a pair on the default desk without mutating the first setup", () => {
+    const first = append(empty, "monitor");
+    const before = structuredClone(first);
+    const pair = append(first, "monitor");
+    expectRow(pair, [45 - pitch / 2, 45 + pitch / 2], -220);
+    expect(first).toEqual(before);
+    expect(pair.objects[0]!.id).toBe(first.objects[0]!.id);
+  });
+
+  it("refuses a second monitor alongside the tower on 1400 without changing the setup", () => {
+    const study = types.reduce(append, empty);
+    const before = structuredClone(study);
+    expect(addObject(study, catalog, "monitor", uuid(6), now)).toEqual({
+      ok: false,
+      error: "noRoom",
+    });
+    expect(study).toEqual(before);
+  });
+
+  it("shifts the pair just clear of the tower at panel height on 1600 × 800", () => {
+    const study = types.reduce(append, sized(1600, 800));
+    const pair = append(study, "monitor");
+    const left = (-535 * 1600) / 1400 + 210 / 2 + width / 2;
+    expectRow(pair, [left, left + pitch], (-220 * 800) / 700);
+    for (let i = 1; i < study.objects.length; i++) expect(pair.objects[i]).toBe(study.objects[i]);
+  });
+
+  it("adds a third screen on the free side on 2400 without moving either neighbour", () => {
+    const pair = append(append(sized(2400, 700), "monitor"), "monitor");
+    const three = append(pair, "monitor");
+    const x = (45 * 2400) / 1400;
+    expectRow(three, [x - pitch, x, x + pitch], -220);
+    expect(three.objects[0]).toBe(pair.objects[0]);
+    expect(three.objects[1]).toBe(pair.objects[1]);
+  });
+
+  it("moves both earlier monitors together when the tower blocks the third on 2400", () => {
+    const study = types.reduce(append, sized(2400, 700));
+    const pair = append(study, "monitor");
+    const before = structuredClone(pair);
+    const three = append(pair, "monitor");
+    const left = (-535 * 2400) / 1400 + 105 + width / 2;
+    expectRow(three, [left, left + pitch, left + 2 * pitch], -220);
+    expect(pair).toEqual(before);
+    for (let i = 1; i < study.objects.length; i++) expect(three.objects[i]).toBe(pair.objects[i]);
+  });
+
+  it("refuses a tower in front of the pair on 1400 without changing the setup", () => {
+    const pair = append(append(empty, "monitor"), "monitor");
+    const before = structuredClone(pair);
+    expect(addObject(pair, catalog, "pc-case", uuid(3), now)).toEqual({
+      ok: false,
+      error: "noRoom",
+    });
+    expect(pair).toEqual(before);
+  });
+
+  it.each([1400, 1600, 1800, 2400])(
+    "agrees on room for two screens and a tower in either order at %i",
+    (w) => {
+      const start = sized(w, w === 1400 ? 700 : 800);
+      for (const order of [
+        ["monitor", "monitor", "pc-case"],
+        ["monitor", "pc-case", "monitor"],
+        ["pc-case", "monitor", "monitor"],
+      ] as const) {
+        const two = append(append(start, order[0]), order[1]);
+        const result = addObject(two, catalog, order[2], uuid(3), later);
+        if (w === 1400) {
+          expect(result).toEqual({ ok: false, error: "noRoom" });
+          continue;
+        }
+        if (!result.ok) throw new Error(result.error);
+        const objects = result.value.objects;
+        const tower = objects.find((item) => item.type === "pc-case")!.transform;
+        for (const screen of objects.filter((item) => item.type === "monitor"))
+          expect(Math.abs(tower.x - screen.transform.x)).toBeGreaterThanOrEqual(
+            105 + width / 2 - 1e-6,
+          );
+      }
+    },
+  );
+
+  it.each([
+    [1600, -259.43468, 362.291823, -670.297932],
+    [1800, -563.869361, 57.857143, 468.720395],
+    [2400, -544.583646, 77.142857, -955.446898],
+  ] as const)(
+    "uses the nearest free side without moving the monitors on %i × 800",
+    (w, left, right, x) => {
+      const pair = append(append(sized(w, 800), "monitor"), "monitor");
+      const next = append(pair, "pc-case");
+      expectRow(next, [left, right], (-220 * 800) / 700);
+      expect(next.objects[0]).toBe(pair.objects[0]);
+      expect(next.objects[1]).toBe(pair.objects[1]);
+      expect(next.objects[2]!.transform).toMatchObject({ rotationY: 0, z: (-65 * 800) / 700 });
+      expect(next.objects[2]!.transform.x).toBeCloseTo(x, 6);
+    },
+  );
+
+  it("slides the pair as little as possible to leave 210 mm on the left on 1500", () => {
+    const pair = append(append(sized(1500, 700), "monitor"), "monitor");
+    const before = structuredClone(pair);
+    const next = append(pair, "pc-case");
+    const left = -750 + 210 + width / 2;
+    expectRow(next, [left, left + pitch], -220);
+    expect(next.objects[0]!.transform.x).toBeCloseTo(left);
+    expect(next.objects[2]!.transform).toEqual({ x: -645, z: -65, rotationY: 0 });
+    expect(pair).toEqual(before);
+  });
+
+  it("puts a second tower on the opposite side and refuses it beside two monitors on 1600", () => {
+    const first = append(append(empty, "monitor"), "pc-case");
+    const both = append(first, "pc-case");
+    expect(both.objects[2]!.transform.x).toBeCloseTo(45 + width / 2 + 105);
+    expect(both.objects[1]).toBe(first.objects[1]);
+    const pair = append(append(sized(1600, 800), "monitor"), "monitor");
+    const full = append(pair, "pc-case");
+    expect(addObject(full, catalog, "pc-case", uuid(4), now)).toEqual({
+      ok: false,
+      error: "noRoom",
+    });
+  });
+
+  it("keeps the original row and first monitor after widening the desk", () => {
+    const first = append(empty, "monitor");
+    const resized = { ...first, desk: sized(2400, 800).desk };
+    const pair = append(resized, "monitor");
+    expect(pair.objects[0]).toBe(first.objects[0]);
+    expectRow(pair, [45, 45 + pitch], -220);
+  });
+
+  it.each(["left", "right"])("turns onto the %s wing only after filling the main row", (side) => {
+    const desk = deskForChoice(catalog, "desk.corner/standard")!;
+    const start = { ...empty, desk: { ...desk, params: { ...desk.params, orientation: side } } };
+    const pair = append(append(start, "monitor"), "monitor");
+    const x = (45 * 1600) / 1400;
+    expectRow(pair, [x - pitch / 2, x + pitch / 2], -605);
+    const three = append(pair, "monitor");
+    expect(three.objects.slice(0, 2)).toEqual(pair.objects);
+    const wing = three.objects[2]!;
+    expect(wing.transform.rotationY).toBe(side === "left" ? 90 : -90);
+    expect(wing.transform.z).toBeCloseTo(-100 + width / 2);
+    expect(wing.transform.x).toBeCloseTo(x + (side === "left" ? -1 : 1) * (width + 5 + 20));
+    const panel = objectFootprint(objectSpecOf(catalog, wing)!, wing.transform).find(
+      (part) => part.role === "overhang",
+    )!;
+    for (const [px, pz] of panel.corners) {
+      expect(pz).toBeGreaterThanOrEqual(-100 - 1e-6);
+      expect(pz).toBeLessThanOrEqual(700);
+      expect(Math.abs(px)).toBeLessThanOrEqual(800);
+      if (side === "left") expect(px).toBeLessThanOrEqual(x - width - 5 + 1e-6);
+      else expect(px).toBeGreaterThanOrEqual(x + width + 5 - 1e-6);
+    }
+    expect(addObject(three, catalog, "monitor", uuid(4), later)).toEqual({
+      ok: false,
+      error: "noRoom",
+    });
+  });
+});
 
 describe("addObject (US-010)", () => {
   it("reproduces the study in all 120 library orders without moving any earlier object", () => {
