@@ -265,8 +265,9 @@ theme();dark.addEventListener('change',theme);
 $('choices').innerHTML='<h2 id="title"></h2>'+groups.map(([group,...ids])=>
  '<section><h3>'+group+'</h3><div class="card">'+ids.map(i=>'<button class="row" data-id="'+i+'" aria-label="Add '+types[i][0]+'">'+icon(types[i][1])+types[i][0]+icon('plus')+'</button>').join('')+'</div></section>').join('');
 const buttons=[...document.querySelectorAll('.row')],tabs=[$('desk'),$('objects')];
+const tabPanels=[document.getElementById('desks'),document.getElementById('choices')];
 function select(index){
- tabs.forEach((tab,i)=>{tab.ariaSelected=String(index===i);tab.tabIndex=i===index?0:-1;$(tab.getAttribute('aria-controls')).hidden=i!==index});
+ tabs.forEach((tab,i)=>{tab.ariaSelected=String(index===i);tab.tabIndex=i===index?0:-1;tabPanels[i].hidden=i!==index});
  document.querySelector('.feedback').hidden=!index;
 }
 tabs.forEach((tab,i)=>{
