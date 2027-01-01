@@ -2,6 +2,17 @@ export * from "./limits";
 export * from "./schema";
 export { defaultParams, isValidParamValue } from "./params";
 export {
+  monitorArcPoint,
+  objectSpec,
+  objectSpecOf,
+  type CaseSpec,
+  type KeyboardSpec,
+  type MatSpec,
+  type MonitorSpec,
+  type MouseSpec,
+  type ObjectSpec,
+} from "./object";
+export {
   DESK_TYPE,
   MAX_CATALOG_DEPTH,
   validateCatalog,

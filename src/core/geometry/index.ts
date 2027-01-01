@@ -9,3 +9,9 @@ export {
   type PointMm,
   type RectMm,
 } from "./deskFootprint";
+export {
+  objectFootprint,
+  objectSupportHeightMm,
+  type FootprintPart,
+  type PlacedObject,
+} from "./objectFootprint";
