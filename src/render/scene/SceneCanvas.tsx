@@ -74,6 +74,7 @@ export default function SceneCanvas({ studio, materials }: SceneCanvasProps) {
       <ViewControls
         config={studio}
         desk={desk}
+        objects={objects}
         groupReframes={groupReframes}
         reducedMotion={reducedMotion}
       />

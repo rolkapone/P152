@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "./fixtures";
+import { deskRect, expectDeskInFreeZone } from "./helpers/framing";
 import { PERF_BUDGET, waitForScene } from "./helpers/perf";
 
 // Keep CI short under SwiftShader. QA runs the same check for all 100 cycles on a free GPU.
@@ -27,10 +28,13 @@ test("the five models render on demand, batch duplicates and release their GPU r
   const { empty, reference } = await page.evaluate(async () => {
     const objects = window.__p152perf!.objects;
     const empty = await objects.show("empty");
-    const reference = await objects.show("reference", "detail");
+    const reference = await objects.show("reference", "live");
     return { empty, reference };
   });
   await expectIdle(page);
+  // Check real vertices with the app camera, including the screen and tower above the top.
+  await expectDeskInFreeZone(page, true);
+  expect((await deskRect(page, true)).top).toBeLessThan((await deskRect(page)).top);
   const { twenty, removed } = await page.evaluate(async (cycles) => {
     const objects = window.__p152perf!.objects;
     const twenty = await objects.show("twenty", "orbit");

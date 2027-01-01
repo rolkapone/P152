@@ -9,7 +9,14 @@
  *   12 mm at the inner corner, 9 mm edge bevel), 6 posts at the corners of the outline inset
  *   60 mm, rear rail and outer rail of the wing.
  */
-import { deskOutline, type DeskSpec, type Vec3 } from "../../core";
+import {
+  deskOutline,
+  objectFootprint,
+  objectSupportHeightMm,
+  type DeskSpec,
+  type PlacedObject,
+  type Vec3,
+} from "../../core";
 import type { DeskVolume } from "./camera";
 import { mmToM } from "./units";
 
@@ -167,17 +174,23 @@ export function deskLayout(desk: DeskSpec, edgeRadiusMm: number): DeskLayout {
   };
 }
 
-/** Volume of a desk for the view (framing, keep-out, zoom limit), metres, origin on the floor. */
-export function deskVolumeOf(desk: DeskSpec): DeskVolume {
+/** Frame the equipment too, while the physical desk alone constrains pan and camera height. */
+export function deskVolumeOf(desk: DeskSpec, objects: readonly PlacedObject[] = []): DeskVolume {
   const outline = deskOutline(desk);
   const height = mmToM(desk.heightMm);
   const hx = mmToM(desk.widthMm) / 2;
   const hz = mmToM(desk.depthMm) / 2;
-  return {
-    box: { min: [-hx, 0, -hz], max: [hx, height, hz] },
-    points: outline.flatMap(([x, z]): Vec3[] => [
-      [mmToM(x), 0, mmToM(z)],
-      [mmToM(x), height, mmToM(z)],
-    ]),
-  };
+  const points = outline.flatMap(([x, z]): Vec3[] => [
+    [mmToM(x), 0, mmToM(z)],
+    [mmToM(x), height, mmToM(z)],
+  ]);
+  for (const item of objects) {
+    const support = desk.heightMm + objectSupportHeightMm(item, objects);
+    for (const part of objectFootprint(item.spec, item.transform, support)) {
+      for (const [x, z] of part.corners) {
+        points.push([mmToM(x), mmToM(part.minY), mmToM(z)], [mmToM(x), mmToM(part.maxY), mmToM(z)]);
+      }
+    }
+  }
+  return { box: { min: [-hx, 0, -hz], max: [hx, height, hz] }, points };
 }

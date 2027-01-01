@@ -15,12 +15,12 @@ export const FREE_ZONE_MARGIN = 24;
 export const frames = (page: Page) =>
   page.evaluate(() => (window as unknown as { __p152perf: { frames: number } }).__p152perf.frames);
 
-/** The desk as the camera draws it now (its vertices), in page CSS px. */
-export async function deskRect(page: Page): Promise<Rect> {
-  const rect = await page.evaluate(() => {
-    const probe = (window as unknown as { __p152perf?: { deskRect(): Rect | null } }).__p152perf;
+/** Project the desk vertices and optionally every placed object, in page CSS px. */
+export async function deskRect(page: Page, includeObjects = false): Promise<Rect> {
+  const rect = await page.evaluate((includeObjects) => {
+    const probe = window.__p152perf;
     const canvas = document.querySelector("canvas")?.getBoundingClientRect();
-    const desk = probe?.deskRect();
+    const desk = probe?.deskRect(includeObjects);
     if (!desk || !canvas) return null;
     return {
       left: desk.left + canvas.left,
@@ -28,7 +28,7 @@ export async function deskRect(page: Page): Promise<Rect> {
       right: desk.right + canvas.left,
       bottom: desk.bottom + canvas.top,
     };
-  });
+  }, includeObjects);
   if (!rect) throw new Error("window.__p152perf.deskRect() unavailable");
   return rect;
 }
@@ -61,11 +61,11 @@ export const inside = (desk: Rect, zone: Rect) =>
   desk.bottom <= zone.bottom - FREE_ZONE_MARGIN;
 
 /** Waits until the desk is drawn inside the free zone (observable state, no fixed delay). */
-export async function expectDeskInFreeZone(page: Page) {
+export async function expectDeskInFreeZone(page: Page, includeObjects = false) {
   const zone = await freeZone(page);
   await expect
     .poll(async () => {
-      const desk = await deskRect(page);
+      const desk = await deskRect(page, includeObjects);
       return inside(desk, zone) ? "inside" : JSON.stringify({ desk, zone });
     })
     .toBe("inside");
