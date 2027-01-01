@@ -29,6 +29,19 @@
 
 | Story | Statut | Cycles | PR |
 |---|---|---|---|
-| US-009 | IN PROGRESS (lot 1 fusionné, lot 2 en CI) | 3 / 3 | [#64](https://github.com/rolkapone/P152/pull/64), [#67](https://github.com/rolkapone/P152/pull/67) |
-| US-011 | IN PROGRESS (lot 2) | 0 / 3 | — |
-| US-012 | TODO | 0 / 3 | — |
+| US-009 | IN REVIEW (fusionnée, critères à pointer) | 3 / 3 | [#64](https://github.com/rolkapone/P152/pull/64), [#67](https://github.com/rolkapone/P152/pull/67) |
+| US-011 | IN REVIEW (fusionnée, critères à pointer) | 0 / 3 | [#69](https://github.com/rolkapone/P152/pull/69) |
+| US-012 | IN REVIEW (PR ouverte) | 0 / 3 | [#70](https://github.com/rolkapone/P152/pull/70) |
+
+## Démo pour la revue
+
+1. À la racine du projet, lancer `pnpm dev`, puis ouvrir l’adresse affichée dans un navigateur de bureau.
+2. Dans « Objects », ajouter Monitor, Keyboard, Mouse, Speakers et Desk lamp.
+3. Saisir le clavier dans la scène et le déplacer. Lire les distances aux bords, maintenir Maj, puis appuyer sur Échap avant de relâcher.
+4. Dans Properties, passer l’écran de 27 à 34 pouces. Ajouter Monitor arm et choisir ce bras dans Mount.
+5. Ajouter un deuxième écran : celui qui a été placé à la main ne bouge pas.
+
+## Mesures
+
+- Glisser avec 20 objets en 1366 × 768 : 60 images/s, 95ᵉ centile à 17,6 ms, aucun écart au-delà de 33 ms, sur deux mesures. Chromium sans fenêtre, plafonné à 60, sur RTX 5070. Aucune mesure sur un ordinateur de milieu de gamme.
+- Poids : index 192,2 kB gz sur 195, SceneCanvas 268,0 sur 295.
