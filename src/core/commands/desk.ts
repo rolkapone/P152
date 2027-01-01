@@ -10,8 +10,10 @@ import {
   deskSpec,
   type DeskSpec,
 } from "../catalog/desk";
-import { defaultParams } from "../catalog/params";
+import { objectSpecOf } from "../catalog/object";
+import { defaultParams, isValidParamValue } from "../catalog/params";
 import type { Catalog } from "../catalog/validate";
+import { deskFootprint } from "../geometry/deskFootprint";
 import { err, ok, type Result } from "../result";
 import type { Desk, SetupV1 } from "../schema/setupV1";
 
@@ -67,22 +69,44 @@ export function sameSetupDesk(a: Desk, b: Desk): boolean {
   );
 }
 
-/**
- * Reducer of the `setDesk` command (pure). The objects are kept as they are: none removed nor
- * moved, their positions stay relative to the centre of the desk (UX US-006 §6); the alerts,
- * derived from the setup, are recomputed by whoever watches its reference. The same desk
- * returns the same setup (same reference: nothing to recompute, nothing to announce).
- */
+/** Keep the same array unless a clamp actually changes. Overlaps belong to the alert rules. */
+function alignClamps(objects: SetupV1["objects"], desk: DeskSpec, catalog: Catalog) {
+  const main = deskFootprint(desk)[0]!;
+  let next = objects;
+  for (const [index, item] of objects.entries()) {
+    if (item.type !== "monitor-arm") continue;
+    const arm = objectSpecOf(catalog, item);
+    if (arm?.type !== "monitor-arm") continue;
+    const half = arm.base.widthMm / 2;
+    const x = Math.max(main.minX + half, Math.min(main.maxX - half, item.transform.x));
+    const z = main.minZ + arm.base.depthMm / 2;
+    const limit = catalog.objectTypes.get(item.catalogId)?.params["clampDeskThickness"];
+    const params =
+      limit &&
+      isValidParamValue(limit, desk.thicknessMm) &&
+      item.params["clampDeskThickness"] !== desk.thicknessMm
+        ? { ...item.params, clampDeskThickness: desk.thicknessMm }
+        : item.params;
+    if (x === item.transform.x && z === item.transform.z && params === item.params) continue;
+    if (next === objects) next = [...objects];
+    next[index] = { ...item, params, transform: { ...item.transform, x, z } };
+  }
+  return next;
+}
+
+/** Change the desk and its clamps together. Other objects retain their desk-frame positions. */
 export function setDesk(
   setup: SetupV1,
   desk: Desk,
   catalog: Catalog,
   now: string,
 ): Result<SetupV1, SetDeskError> {
-  if (deskSpecOf(catalog, desk) === null) return err("unknownDesk");
+  const spec = deskSpecOf(catalog, desk);
+  if (spec === null) return err("unknownDesk");
   if (sameSetupDesk(setup.desk, desk)) return ok(setup);
   return ok({
     ...setup,
+    objects: alignClamps(setup.objects, spec, catalog),
     updatedAt: now,
     desk: {
       catalogId: desk.catalogId,

@@ -8,9 +8,8 @@
  *   ignored: React may mount the app twice in development).
  * - `fail()`: the catalog could not load; the Desk panel shows its error banner.
  * - `chooseDesk(choiceId)`: the `setDesk` command with a line of the desk list. Returns false
- *   and changes nothing for the active desk or an unknown line (UX-4). Objects are kept as
- *   they are (UX-16); the alerts, derived from the setup, are recomputed by whoever watches
- *   its reference, so exactly once per change.
+ *   and changes nothing for the active desk or an unknown line (UX-4). The same document
+ *   update realigns rear clamps. All other objects keep their positions (UX-16).
  */
 import { create } from "zustand";
 import {
@@ -86,7 +85,7 @@ export function createSetupDocumentStore({
       });
     },
     add(type) {
-      const { setup, catalog, nextObjectId } = get();
+      const { setup, catalog, nextObjectId, selectedId } = get();
       if (!setup || !catalog || !nextObjectId) return "invalid";
       if (setup.objects.length >= MAX_OBJECTS) return "limit";
       let id: string;
@@ -95,7 +94,7 @@ export function createSetupDocumentStore({
       } catch {
         return "invalid";
       }
-      const result = addObject(setup, catalog, type, id, now());
+      const result = addObject(setup, catalog, type, id, now(), selectedId);
       if (!result.ok) return result.error;
       set({ setup: result.value, selectedId: id });
       return "added";

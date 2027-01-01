@@ -16,3 +16,5 @@ export {
   type PlacedObject,
 } from "./objectFootprint";
 export { placeObject } from "./placeObject";
+export { armVolumes } from "./monitorArm";
+export { resolveSceneObjects } from "./resolveSceneObjects";

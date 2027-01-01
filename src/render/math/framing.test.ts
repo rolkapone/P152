@@ -210,7 +210,9 @@ describe("equipped desks in the free zone (US-010)", () => {
     const objects: PlacedObject[] = [];
     for (const kind of ["monitor", "keyboard", "mouse", "pc-case", "mousepad"]) {
       const spec = objectSpec(catalog, kind + ".generic")!;
-      objects.push({ spec, transform: placeObject(desk, spec, objects) });
+      const transform = placeObject(desk, spec, objects);
+      if (!transform) throw new Error(`Missing placement for ${kind}`);
+      objects.push({ spec, transform });
     }
     const volume = deskVolumeOf(desk, objects);
     const bare = deskVolumeOf(desk);

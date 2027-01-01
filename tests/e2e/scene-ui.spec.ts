@@ -284,7 +284,7 @@ test.describe("without WebGL 2 (UX-13)", () => {
 test("context lost: 'The 3D view stopped', then Try again restores the scene", async ({ page }) => {
   await open(page);
   await page.getByRole("tab", { name: "Objects" }).click();
-  await page.getByRole("button", { name: "Add Monitor" }).click();
+  await page.getByRole("button", { name: "Add Monitor", exact: true }).click();
   const monitor = () => page.evaluate(() => window.__p152perf!.objects.originsMm("monitor:stand"));
   await expect.poll(monitor).toEqual([[45, 740, -220]]);
   await page.evaluate(() => {

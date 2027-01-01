@@ -6,7 +6,7 @@ import { isEnumParam } from "./schema";
 import { validateCatalog } from "./validate";
 
 const catalog = testCatalog();
-const types = ["monitor", "pc-case", "keyboard", "mouse", "mousepad"];
+const types = ["monitor", "pc-case", "keyboard", "mouse", "mousepad", "monitor-arm"];
 
 describe("object specifications (US-008)", () => {
   it.each([

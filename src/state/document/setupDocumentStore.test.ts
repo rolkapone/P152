@@ -142,6 +142,49 @@ describe("setupDocumentStore (US-006)", () => {
 });
 
 describe("connectSceneDesk (the 3D view follows setup.desk)", () => {
+  it("publishes the new depth and clamp together once per resize, with no round-trip drift", () => {
+    const store = createSetupDocumentStore({ now: () => LATER });
+    const scene = createSceneDeskStore();
+    const disconnect = connectSceneDesk(store, scene);
+    let serial = 1;
+    const { open, add, chooseDesk, resizeDesk } = store.getState();
+    open(
+      catalog,
+      newSetup(),
+      () => "00000000-0000-4000-8000-" + String(++serial).padStart(12, "0"),
+    );
+    expect(add("monitor")).toBe("added");
+    expect(add("monitor-arm")).toBe("added");
+    expect(chooseDesk("custom")).toBe(true);
+    const initial = store.getState().setup!;
+    const [screen, arm] = initial.objects;
+    const changes = vi.fn();
+    const renders = vi.fn();
+    scene.subscribe(renders);
+    store.subscribe(({ setup }) =>
+      changes(setup!.desk.params["depth"], setup!.objects[1]!.transform.z),
+    );
+    for (const [depth, z] of [
+      [1000, -470],
+      [500, -220],
+      [700, -320],
+    ] as const) {
+      changes.mockClear();
+      renders.mockClear();
+      expect(resizeDesk("depth", depth)).toBe(true);
+      expect(changes).toHaveBeenCalledTimes(1);
+      expect(changes).toHaveBeenCalledWith(depth, z);
+      expect(renders).toHaveBeenCalledTimes(1);
+      expect(store.getState().setup!.objects[0]).toBe(screen);
+      expect(store.getState().selectedId).toBe(arm!.id);
+      expect(scene.getState().objects[0]!.transform.z).toBe(z + 110);
+      expect(scene.getState().objects[1]!.transform).toEqual({ ...arm!.transform, z });
+    }
+    expect(store.getState().setup!.objects).toEqual(initial.objects);
+    expect(arm!.transform.z).toBe(-320);
+    disconnect();
+  });
+
   it("distinguishes editing a custom desk from choosing an identical preset (US-007)", () => {
     const store = openStore();
     const scene = createSceneDeskStore();

@@ -20,6 +20,7 @@ interface ObjectBase extends Dimensions {
 
 export interface MonitorSpec extends ObjectBase {
   readonly type: "monitor";
+  readonly vesaMm: readonly number[];
   readonly diagonalIn: number;
   readonly diagonalMm: number;
   readonly stand: "stand" | "none" | "vesa";
@@ -35,6 +36,15 @@ export interface MonitorSpec extends ObjectBase {
     readonly minZ: number;
     readonly maxZ: number;
   };
+}
+
+export interface MonitorArmSpec extends ObjectBase {
+  readonly type: "monitor-arm";
+  readonly clampDeskThicknessMm: number;
+  readonly vesaMm: number;
+  readonly base: Dimensions;
+  /** Contact with the centre of the back of the monitor, relative to the clamp. */
+  readonly contact: { readonly x: number; readonly y: number; readonly z: number };
 }
 
 export interface CaseSpec extends ObjectBase {
@@ -61,7 +71,8 @@ export interface MatSpec extends ObjectBase {
   readonly cornerMm: number;
 }
 
-export type ObjectSpec = MonitorSpec | CaseSpec | KeyboardSpec | MouseSpec | MatSpec;
+export type ObjectSpec =
+  MonitorSpec | MonitorArmSpec | CaseSpec | KeyboardSpec | MouseSpec | MatSpec;
 
 /** Arc length from the centre of the screen → (x, z) on its centre line. +z faces the user. */
 export function monitorArcPoint(offsetMm: number, radiusMm: number): readonly [number, number] {
@@ -75,6 +86,7 @@ type Common = Omit<ObjectBase, keyof Dimensions>;
 function monitorSpec(
   common: Common,
   values: Readonly<Record<string, ParamValue>>,
+  vesaMm: readonly number[],
 ): MonitorSpec | null {
   const { diagonalIn, ratio, curveRadius, stand, bezel, depth, standBaseW, standBaseD } = values;
   if (
@@ -108,6 +120,7 @@ function monitorSpec(
   return {
     ...common,
     type: "monitor",
+    vesaMm,
     diagonalIn,
     diagonalMm,
     stand,
@@ -171,7 +184,37 @@ export function objectSpec(
   } = values;
   switch (entry.type) {
     case "monitor":
-      return deepFreeze(monitorSpec(common, values));
+      return deepFreeze(
+        monitorSpec(
+          common,
+          values,
+          entry.placement.mountable?.includes("monitor-arm.vesa")
+            ? [...(entry.placement.vesaMm ?? [])]
+            : [],
+        ),
+      );
+    case "monitor-arm": {
+      const { poleHeight, reach, clampDeskThickness, vesa } = values;
+      if (
+        typeof poleHeight !== "number" ||
+        typeof reach !== "number" ||
+        typeof clampDeskThickness !== "number" ||
+        typeof vesa !== "number"
+      )
+        return null;
+      const contact = { x: Math.sqrt(0.96) * reach, y: poleHeight - 60, z: 0.2 * reach };
+      return deepFreeze({
+        ...common,
+        type: "monitor-arm",
+        base: { widthMm: 80, depthMm: 60, heightMm: 10 },
+        widthMm: 40 + contact.x + 60,
+        depthMm: 40 + contact.z,
+        heightMm: poleHeight,
+        clampDeskThicknessMm: clampDeskThickness,
+        vesaMm: vesa,
+        contact,
+      });
+    }
     case "pc-case":
       if (
         typeof width !== "number" ||

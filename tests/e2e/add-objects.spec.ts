@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "./fixtures";
+import { deskGroup, drawnDeskSize } from "./helpers/desk";
 import { expectDeskInFreeZone } from "./helpers/framing";
 import { waitForScene } from "./helpers/perf";
 
@@ -108,6 +109,41 @@ async function openLibrary(page: Page) {
   if ((page.viewportSize()?.width ?? 1366) < 1024) await openDrawer(page);
   await page.getByRole("tab", { name: "Objects" }).click();
 }
+
+test("the arm replaces the selected monitor stand on the rear edge", async ({ page }) => {
+  await openLibrary(page);
+  await button(page, "Monitor").click();
+  await expect.poll(() => origins(page, "monitor:stand")).toEqual([[45, 740, -220]]);
+  await button(page, "Monitor arm").click();
+  await expect(page.getByText("Monitor arm added", { exact: true })).toBeVisible();
+  await expect(page.getByText("2 objects on desk", { exact: true })).toBeVisible();
+  await expect.poll(() => origins(page, "monitor-arm:metal")).toEqual([[-396, 740, -320]]);
+  expect(await origins(page, "monitor:stand")).toEqual([]);
+  expect(await origins(page, "monitor:screen")).toEqual([[45, 740, -210]]);
+});
+
+test("the clamp and mounted panel follow the back edge during custom resizing", async ({
+  page,
+}) => {
+  await openLibrary(page);
+  await button(page, "Monitor").click();
+  await button(page, "Monitor arm").click();
+  await page.getByRole("tab", { name: "Desk", exact: true }).click();
+  await deskGroup(page).getByText("Custom size", { exact: true }).click();
+  const depth = page.getByRole("spinbutton", { name: "Depth cm", exact: true });
+  for (const [cm, z] of [
+    [100, -470],
+    [50, -220],
+    [70, -320],
+  ] as const) {
+    await depth.fill(String(cm));
+    await depth.press("Enter");
+    await expect.poll(async () => Math.round((await drawnDeskSize(page))!.depth)).toBe(cm * 10);
+    await expect.poll(() => origins(page, "monitor-arm:metal")).toEqual([[-396, 740, z]]);
+    await expect.poll(() => origins(page, "monitor:screen")).toEqual([[45, 740, z + 110]]);
+    expect(await origins(page, "monitor:stand")).toEqual([]);
+  }
+});
 
 test("two monitors share the rear row of the default desk", async ({ page }) => {
   await openLibrary(page);

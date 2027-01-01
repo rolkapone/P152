@@ -8,6 +8,7 @@ import {
 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import {
+  addObject,
   createSetup,
   toStudioConfig,
   validateCatalog,
@@ -67,6 +68,36 @@ function origins(mesh: InstancedMesh) {
 }
 
 describe("the object layer follows the document (US-008)", () => {
+  it("draws one metal mesh and follows the arm even when the saved stand pose changes", () => {
+    const f = fixture("monitor");
+    const { setup, catalog } = f.document.getState();
+    const result = addObject(
+      setup!,
+      catalog!,
+      "monitor-arm",
+      "00000000-0000-4000-8000-000000000002",
+      setup!.updatedAt,
+      setup!.objects[0]!.id,
+    );
+    if (!result.ok) throw new Error(result.error);
+    const [screen, arm] = result.value.objects;
+    f.replace({
+      ...result.value,
+      objects: [
+        { ...arm!, transform: { x: -355, z: -320, rotationY: 0 } },
+        { ...screen!, transform: { x: -600, z: 120, rotationY: 90 } },
+      ],
+    });
+    expect(f.layer.root.children).toHaveLength(3);
+    expect(origins(f.mesh("monitor-arm:metal"))).toEqual([[-355, 740, -320]]);
+    expect(f.mesh("monitor:stand")).toBeUndefined();
+    expect(origins(f.mesh("monitor:screen"))).toEqual([[86, 740, -210]]);
+    const geometry = f.mesh("monitor:screen").geometry;
+    geometry.computeBoundingBox();
+    expect(geometry.boundingBox!.max.y * 1000).toBeCloseTo(508.11, 2);
+    f.release();
+  });
+
   it("uses the study placement in both orders and raises every object with the desk", () => {
     const f = fixture();
     for (const order of ["reference", "reverse"]) {

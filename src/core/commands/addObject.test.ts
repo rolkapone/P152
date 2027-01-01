@@ -242,6 +242,7 @@ describe("addObject (US-010)", () => {
         transform: item.transform,
       }));
       for (const item of scene) {
+        if (item.spec.type === "monitor-arm") throw new Error("Unexpected arm in US-010 study");
         const [x, z, height] = study[item.spec.type];
         expect(item.transform).toEqual({ x, z, rotationY: 0 });
         expect(objectSupportHeightMm(item, scene)).toBe(height);
