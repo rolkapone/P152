@@ -7,10 +7,10 @@ Critères d'acceptation :
 - [x] `persist-credentials: false` sur les `actions/checkout` des jobs `quality`, `unit`, `build` et `assets` de `ci.yml` (zizmor sans alerte `artipacked`). *(fait dans SEC-01, branche non mergée)*
 - [x] `id-token: write` retiré de `security-scheduled.yml` (permissions minimales par job). *(fait dans SEC-01, branche non mergée)*
 - [x] `security-scheduled.yml` exécute aussi gitleaks (historique complet) et CodeQL en hebdomadaire. *(fait dans SEC-01, branche non mergée)*
-- [ ] zizmor est installé à version et empreinte fixées (hash vérifié), plus via `uvx` sans empreinte.
+- [x] zizmor est installé à version et empreinte fixées (hash vérifié). *(fait dans SEC-06a)*
 - [ ] Dependabot (`docker-compose`) suit les digests des images semgrep et playwright, ou une procédure de mise à jour documentée les remplace.
 - [x] L'agrégateur `security` de `ci.yml` traite un job `skipped` comme un échec (aujourd'hui seuls `failure` et `cancelled` font échouer l'agrégation ; aligner sur `ci-ok`, qui exige `success`). *(fait dans SEC-01, branche non mergée)*
-- [ ] Migration d'ESLint 9 (déprécié) vers la version supportée, ADR consigné, `pnpm check` vert.
+- [x] Migration d'ESLint 9 (déprécié) vers la version supportée. *(fait dans SEC-09)*
 - [ ] *(MEDIUM, scan SEC-01)* `ci.yml:117` : `--config .gitleaks.toml` obligatoire sur la commande gitleaks ; un `CODEOWNERS` couvre `.gitleaks.toml` et `.github/` (voir aussi SEC-02).
 - [ ] L'en-tête « Brouillon » de `scripts/check-licenses.mjs` et des brouillons de `docs/security/ci/` est retiré ou corrigé ; coquille « n est » corrigée.
 - [ ] `docs/ci/local-run-SEC-01.md` est exact : persona auditor (7 low) et formulation « extraites sauf écarts signalés » corrigées.

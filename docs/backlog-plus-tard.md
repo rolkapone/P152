@@ -50,7 +50,20 @@ En tant qu’utilisateur, je veux reconnaître les formes et les détails de mon
 - [ ] Vérifier dans la scène que les dimensions du catalogue en mm correspondent aux dimensions en mètres du modèle, que son pivot permet la pose et que son empreinte reste cohérente.
 - [ ] Valider chaque export GLB optimisé sans erreur et mesurer le poids avant et après optimisation. Respecter les [budgets 3D](design/3d/direction-artistique.md#7-budgets-rappelés-adr-3d-08) de moins de 300 Ko compressés par objet, avec textures de 1 024 px maximum (2 048 px pour les pièces maîtresses).
 - [ ] Vérifier à partir de vues rapprochées et d’ensemble la silhouette, les proportions, les matériaux et les contacts avant et après optimisation. Consigner les écarts et les captures.
-- [ ] Mesurer sur la [scène de référence](architecture/ADR-3D-08.md) les FPS et les appels de rendu. Atteindre au moins 60 FPS et au plus 150 appels sur ordinateur, 30 FPS et 80 appels sur mobile.
+- [ ] Mesurer sur la [scène de référence](architecture/ADR-3D-08.md) les FPS et les appels de rendu. Atteindre au moins 60 FPS et au plus 150 appels sur ordinateur.
+- [ ] Choisir les modèles d’après les **produits les plus achetés** de chaque catégorie, avec les sources. Le PO valide la liste avant toute modélisation (décision 70, lien avec US-130).
+- [ ] Vérifier les droits (marques, logos, dessins et modèles) avant tout usage commercial.
+- [ ] Remplacer les modèles provisoires sans casser les setups sauvegardés.
+
+### US-125
+
+**Variantes de bras, positions d’écran et lampe barre** [UI][3D] · À estimer au planning, hors MVP (décisions 64 et 69).
+
+En tant qu’utilisateur, je veux choisir mon type de bras et la position de mes écrans afin de reproduire mon installation.
+
+- [ ] Plusieurs types de bras, dont au moins un bras double. Liste à valider par le PO.
+- [ ] Positions d’écran réglables : hauteur, inclinaison, portrait.
+- [ ] Lampe barre posée sur un écran.
 
 ## R5 — Courses et catalogue produits
 - US-130 — Catalogue de vrais produits neutre vis-à-vis des marques (dimensions réelles) [UI] ~8
@@ -131,6 +144,7 @@ En tant qu’utilisateur, je veux reconnaître les formes et les détails de mon
 Prérequis : threat model upload, quotas.
 
 ## R8 — Réalité augmentée mobile
+**À confirmer par le PO** : mise en attente proposée, car l’app vise le navigateur de bureau (décision 68).
 - US-160 — Spike WebXR / alternatives ~3
 - US-161 — Affichage du setup en AR à l'échelle réelle [UI][3D] ~8
 - **SEC-50 — AR à permissions minimales** [Should | 1 pt]

@@ -105,6 +105,13 @@ Une ligne par décision, numérotation d'origine conservée (1 à 36 : ancien `b
 | 62 | 2027-01-01 | Le PO valide 16 points sans achat, dans l’ordre US-008 (8), US-010 (3), puis SEC-13 (5). | [Sprint 4](sprints/sprint-4.md) |
 | 63 | 2027-01-01 | Pour US-008 et US-010, tester le mobile en émulation et reporter la seule mesure des 30 FPS sur smartphone réel si tous les autres contrôles passent. | [US-008](archive/stories/US-008.md), [US-010](archive/stories/US-010.md) |
 | 64 | 2027-01-01 | Le placement à la main fait partie du cœur du MVP. Le bras à pince de base reste dans US-009. Les variantes de bras et de positions d’écran seront estimées à part, plus tard, avec les assets. Suivre US-009 → US-011 → US-012 → US-013 → US-014 → US-015 → US-016 → US-017 → US-024. Tout saut ou changement d’ordre requiert l’accord du PO. | [Backlog fonctionnel](backlog.md#ordre-du-backlog-fonctionnel) |
+| 65 | 2027-01-01 | **Sprint 4 validé**, après correction du placement de deux écrans et de la tour ([PR #61](https://github.com/rolkapone/P152/pull/61)). | [Sprint 4](sprints/sprint-4.md#revue) |
+| 66 | 2027-01-01 | **Sprint 5 validé** : US-009 (5), US-011 (5), US-012 (5), soit 15 pts sans achat. GPT code, Claude dirige et relit. Le PO suit de près la production des assets 3D, avec captures et avis à chaque étape. | [Sprint 5](sprints/sprint-5.md) |
+| 67 | 2027-01-01 | **US-018 (sauvegarde) avancée au Sprint 6**, US-016 passe au Sprint 7. Modifie l’ordre de la décision 64. Seul le Sprint 5 est engagé. | [Backlog fonctionnel](backlog.md#ordre-du-backlog-fonctionnel) |
+| 68 | 2027-01-01 | **Navigateur de bureau uniquement.** Pas de version smartphone. Des tablettes puissantes (iPad) pourront être étudiées plus tard. Remplace les objectifs smartphone des décisions 60 et 63. | [US-021](stories/US-021.md) |
+| 69 | 2027-01-01 | US-009 : **formes des quatre accessoires validées**. La lampe barre est reportée avec les variantes de bras (US-125). | [Fiche 3D](design/3d/US-009.md) |
+| 70 | 2027-01-01 | Les modèles 3D actuels sont **provisoires**, justes en dimensions. Les modèles détaillés viendront plus tard, en priorité d’après les produits les plus achetés. | [US-124](backlog-plus-tard.md#us-124) |
+| 71 | 2027-01-01 | **Maquette d’US-011 et US-012 validée**, rotation éditable comprise. | [Maquette](design/ui/maquettes/US-011-012.html) |
 
 ## Questions ouvertes (long terme, non bloquantes)
 Voir [backlog.md](backlog.md).

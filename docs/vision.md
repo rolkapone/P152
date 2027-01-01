@@ -51,7 +51,7 @@ Comptes utilisateurs et backend, partage en ligne, prix et catalogue de produits
 ## Indicateurs de succès
 - Un utilisateur novice compose un setup de 5 objets en moins de 5 minutes sans aide.
 - 100 % des cas de débordement/collision de test détectés (tests automatisés).
-- Performance : ≥ 60 FPS desktop milieu de gamme, ≥ 30 FPS smartphone récent.
+- Performance : ≥ 60 FPS desktop milieu de gamme. Navigateur de bureau uniquement ([décision 68](decisions.md)).
 - Qualitatif : sur 5 testeurs, au moins 4 disent que l'app les aiderait à décider d'un achat.
 
 ## Hypothèses et risques
