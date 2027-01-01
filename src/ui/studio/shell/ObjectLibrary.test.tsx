@@ -165,7 +165,32 @@ it("replaces the confirmation by one local alert, then retries from the same but
   expect(live().textContent).toBe("Keyboard added. 2 objects on desk.");
 });
 
-it("keeps all six buttons focusable with a shared explanation and refuses any 51st action", async () => {
+it("shows distinct accessory glyphs and specific refusals without changing the document", async () => {
+  const { user } = await library();
+  await user.click(button("Desk mat"));
+  const setup = structuredClone(useSetupDocument.getState().setup!);
+  setup.objects[0]!.params = { width: 1400, depth: 700, corner: 0 };
+  setup.objects[0]!.transform = { x: 0, z: 0, rotationY: 0 };
+  act(() => useSetupDocument.setState({ setup }));
+  const before = useSetupDocument.getState();
+  const glyphs = new Set<string>();
+  for (const [name, noun] of [
+    ["Speakers", "speakers"],
+    ["Desk lamp", "desk lamp"],
+    ["Controller stand", "controller stand"],
+  ] as const) {
+    const item = button(name);
+    glyphs.add(item.querySelector("svg")!.getAttribute("class")!);
+    await user.click(item);
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Not enough room for the " + noun + ". Try a wider desk.",
+    );
+    expect(useSetupDocument.getState()).toBe(before);
+  }
+  expect(glyphs.size).toBe(3);
+});
+
+it("keeps all nine buttons focusable with a shared explanation and refuses any 51st action", async () => {
   const { user } = await library({ existing: 49 });
   const mouse = button("Mouse");
   await user.click(mouse);

@@ -71,8 +71,39 @@ export interface MatSpec extends ObjectBase {
   readonly cornerMm: number;
 }
 
+/** Width and depth describe a single cabinet before toe-in. */
+export interface SpeakersSpec extends ObjectBase {
+  readonly type: "speakers";
+  readonly spacingMm: number;
+  readonly spacingRange: { readonly min: number; readonly max: number; readonly step: number };
+  readonly toeInDeg: number;
+}
+
+/** Width and depth describe the base. */
+export interface LampSpec extends ObjectBase {
+  readonly type: "lamp";
+  readonly headDiameterMm: number;
+  readonly reachMm: number;
+  readonly reachStepMm: number;
+  readonly on: boolean;
+  readonly colorTempK: number;
+}
+
+export interface ControllerStandSpec extends ObjectBase {
+  readonly type: "controller-stand";
+  readonly showController: boolean;
+}
+
 export type ObjectSpec =
-  MonitorSpec | MonitorArmSpec | CaseSpec | KeyboardSpec | MouseSpec | MatSpec;
+  | MonitorSpec
+  | MonitorArmSpec
+  | CaseSpec
+  | KeyboardSpec
+  | MouseSpec
+  | MatSpec
+  | SpeakersSpec
+  | LampSpec
+  | ControllerStandSpec;
 
 /** Arc length from the centre of the screen → (x, z) on its centre line. +z faces the user. */
 export function monitorArcPoint(offsetMm: number, radiusMm: number): readonly [number, number] {
@@ -183,6 +214,56 @@ export function objectSpec(
     glassSide,
   } = values;
   switch (entry.type) {
+    case "speakers":
+    case "controller-stand": {
+      if (typeof width !== "number" || typeof depth !== "number" || typeof height !== "number")
+        return null;
+      const size = { widthMm: width, depthMm: depth, heightMm: height };
+      const { showController, spacing, toeIn } = values;
+      if (entry.type === "controller-stand") {
+        if (typeof showController !== "boolean") return null;
+        return deepFreeze({ ...common, ...size, type: "controller-stand", showController });
+      }
+      const pitch = entry.params["spacing"];
+      if (typeof spacing !== "number" || typeof toeIn !== "number" || !pitch || !("min" in pitch))
+        return null;
+      const spacingRange = { min: pitch.min, max: pitch.max, step: pitch.step ?? 10 };
+      return deepFreeze({
+        ...common,
+        ...size,
+        type: "speakers",
+        spacingMm: spacing,
+        spacingRange,
+        toeInDeg: toeIn,
+      });
+    }
+    case "lamp": {
+      const { baseDiameter, headDiameter, reach, on, colorTempK } = values;
+      const reachDef = entry.params["reach"];
+      if (
+        !reachDef ||
+        !("min" in reachDef) ||
+        typeof baseDiameter !== "number" ||
+        typeof height !== "number" ||
+        typeof headDiameter !== "number" ||
+        typeof reach !== "number" ||
+        typeof on !== "boolean" ||
+        typeof colorTempK !== "number"
+      )
+        return null;
+      return deepFreeze({
+        ...common,
+        type: "lamp",
+        widthMm: baseDiameter,
+        depthMm: baseDiameter,
+        heightMm: height,
+        headDiameterMm: headDiameter,
+        reachMm: reach,
+        reachStepMm: reachDef.step ?? 10,
+        on,
+        colorTempK,
+      });
+    }
     case "monitor":
       return deepFreeze(
         monitorSpec(

@@ -205,6 +205,9 @@ describe("StudioShell (W2, design v0.4)", () => {
       "Add PC case",
       "Add Desk mat",
       "Add Monitor arm",
+      "Add Speakers",
+      "Add Desk lamp",
+      "Add Controller stand",
     ]);
 
     await user.keyboard("{ArrowLeft}");

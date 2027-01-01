@@ -17,4 +17,5 @@ export {
 } from "./objectFootprint";
 export { placeObject } from "./placeObject";
 export { armVolumes } from "./monitorArm";
+export { lampVolumes, cabinetPoses } from "./accessories";
 export { resolveSceneObjects } from "./resolveSceneObjects";

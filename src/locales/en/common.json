@@ -94,6 +94,9 @@
     "pc-case": "PC case",
     "mousepad": "Desk mat",
     "monitor-arm": "Monitor arm",
+    "speakers": "Speakers",
+    "lamp": "Desk lamp",
+    "controller-stand": "Controller stand",
     "add": "Add {{name}}",
     "added": "{{name}} added",
     "selected": "Selected",
@@ -108,7 +111,10 @@
     "error": "Couldn’t add {{name}}. Try again.",
     "noRoom": "Not enough room for another monitor. Try a wider desk.",
     "noRoomCase": "Not enough room for the PC case. Try a wider desk.",
-    "noRoomArm": "Not enough room for the monitor arm. Clear the back edge or try a wider desk."
+    "noRoomArm": "Not enough room for the monitor arm. Clear the back edge or try a wider desk.",
+    "noRoomSpeakers": "Not enough room for the speakers. Try a wider desk.",
+    "noRoomLamp": "Not enough room for the desk lamp. Try a wider desk.",
+    "noRoomStand": "Not enough room for the controller stand. Try a wider desk."
   },
   "shell": {
     "skip": {

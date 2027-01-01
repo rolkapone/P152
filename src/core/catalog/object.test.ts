@@ -6,7 +6,17 @@ import { isEnumParam } from "./schema";
 import { validateCatalog } from "./validate";
 
 const catalog = testCatalog();
-const types = ["monitor", "pc-case", "keyboard", "mouse", "mousepad", "monitor-arm"];
+const types = [
+  "monitor",
+  "pc-case",
+  "keyboard",
+  "mouse",
+  "mousepad",
+  "monitor-arm",
+  "lamp",
+  "speakers",
+  "controller-stand",
+];
 
 describe("object specifications (US-008)", () => {
   it.each([
@@ -93,7 +103,8 @@ describe("object specifications (US-008)", () => {
     expect(objectSpecOf(catalog, { ...item, type: "mouse" })).toBeNull();
     expect(objectSpec(catalog, "missing")).toBeNull();
     expect(objectSpec(catalog, "desk.rect")).toBeNull();
-    expect(objectSpec(catalog, "lamp.generic")).toBeNull();
+    expect(objectSpec(catalog, "unknown.generic")).toBeNull();
+    expect(parsed.value.objects.every((o) => objectSpecOf(catalog, o))).toBe(true);
     expect(objectSpec(catalog, "pc-case.generic", { fans: 1.5 })).toBeNull();
   });
 
