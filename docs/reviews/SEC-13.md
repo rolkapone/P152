@@ -17,3 +17,11 @@ Le 1er janvier 2027, le reviewer confirme la compatibilité des deux paquets en 
 - `pnpm check` réussit avec les 884 tests des 59 fichiers. Les seuils restent identiques. Les 129 fichiers couverts gardent 2 372 lignes sur 2 864 et 1 507 branches sur 1 671.
 - Les fonctions couvertes passent de 542 à 541 sur 668. Vitest 4 attribuait deux appels à [getDerivedStateFromError](../../src/render/Viewport.tsx#L34) bien que le corps de la méthode n’ait jamais été exécuté dans ces tests. Vitest 5 en compte zéro. Le [scénario d’échec](../../tests/e2e/scene-states.spec.ts) est vérifié dans le navigateur.
 - Les [29 erreurs de couverture de la PR #12](https://github.com/rolkapone/P152/actions/runs/40268957025/job/121397403804) ne se reproduisent plus. Les neuf tests génératifs réussissent avec la graine historique `-2135101290`. La revue laisse la suite E2E à la CI de la PR.
+
+## TypeScript 6 — APPROVE
+
+Le 1er janvier 2027, le reviewer confirme que le manifeste et le verrou introduisent une seule version de TypeScript, la 6.0.3. Les paquets concernés l’acceptent. L’empreinte npm, la licence Apache-2.0 et le délai de 72 heures sont vérifiés. Aucun script d’installation n’est ajouté.
+
+- Les deux profils compilent sans erreur sur les mêmes 201 et 35 fichiers, sans suppression de typage. Les versions 5.9.3 et 6.0.3 refusent les douze erreurs introduites pour la vérification. Le noyau continue à refuser les API du navigateur, de Node et JSX.
+- Les 884 tests de `pnpm check` réussissent, ainsi que les 156 tests de lint rejoués séparément. Les deux scripts pèsent toujours 183,6 et 263,2 kB compressés. L’avertissement lié à `eslint-plugin-jsx-a11y` reste suivi dans la [dette](../dette.md).
+- Les tests navigateur sont confiés à la CI. La [PR #9](https://github.com/rolkapone/P152/pull/9) concerne TypeScript 7 et reste distincte.
