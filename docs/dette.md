@@ -23,7 +23,7 @@ Fiche : [stories/SEC-06.md](stories/SEC-06.md).
 
 ## US-008 et US-009
 - **Traité pour US-008** ([PR #52](https://github.com/rolkapone/P152/pull/52)). Les [tests de rendu](../tests/unit/object-layer.test.ts) vérifient que les champs supplémentaires tolérés par `StudioSceneSchema` ne changent ni la forme ni les matériaux des cinq premiers modèles. Voir la [revue de sécurité](security/scans/US-008.md).
-- **Ouvert pour [US-009](stories/US-009.md)**. Se limiter aux champs validés dans les quatre générateurs suivants. Répéter les tests dédiés et compléter les contrôles M-04 et SR-05 du [modèle de menaces](security/threat-model.md).
+- **Ouvert pour [US-009](archive/stories/US-009.md)**. Se limiter aux champs validés dans les quatre générateurs suivants. Répéter les tests dédiés et compléter les contrôles M-04 et SR-05 du [modèle de menaces](security/threat-model.md).
 - Ombre de contact jugée lourde sous un bureau vide (mineur QA de US-004) : à l'origine rattachée à US-008 ; traitée par la décision 31 dans US-006.
 
 ## US-012 ou US-017

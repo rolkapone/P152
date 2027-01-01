@@ -8,9 +8,9 @@
 
 | Ordre | Story | Voie | Points | Résultat vérifiable |
 |---|---|---|---:|---|
-| 1 | [US-009](../stories/US-009.md) [3D] | STANDARD | 5 | Quatre accessoires aux bonnes dimensions, un écran monté sur un bras. |
-| 2 | [US-011](../stories/US-011.md) [UI] | STANDARD | 5 | Dimensions, position et rotation modifiables dans le panneau. |
-| 3 | [US-012](../stories/US-012.md) [3D] | STANDARD | 5 | Objets déplacés à la souris, avec magnétisme et cotes. |
+| 1 | [US-009](../archive/stories/US-009.md) [3D] | STANDARD | 5 | Quatre accessoires aux bonnes dimensions, un écran monté sur un bras. |
+| 2 | [US-011](../archive/stories/US-011.md) [UI] | STANDARD | 5 | Dimensions, position et rotation modifiables dans le panneau. |
+| 3 | [US-012](../archive/stories/US-012.md) [3D] | STANDARD | 5 | Objets déplacés à la souris, avec magnétisme et cotes. |
 
 ## Méthode
 
@@ -29,9 +29,9 @@
 
 | Story | Statut | Cycles | PR |
 |---|---|---|---|
-| US-009 | IN REVIEW (fusionnée, critères vérifiés) | 3 / 3 | [#64](https://github.com/rolkapone/P152/pull/64), [#67](https://github.com/rolkapone/P152/pull/67) |
-| US-011 | IN REVIEW (fusionnée, critères vérifiés) | 0 / 3 | [#69](https://github.com/rolkapone/P152/pull/69) |
-| US-012 | IN REVIEW (critères vérifiés, PR ouvertes) | 0 / 3 | [#70](https://github.com/rolkapone/P152/pull/70), [#71](https://github.com/rolkapone/P152/pull/71) |
+| US-009 | DONE | 3 / 3 | [#64](https://github.com/rolkapone/P152/pull/64), [#67](https://github.com/rolkapone/P152/pull/67) |
+| US-011 | DONE | 0 / 3 | [#69](https://github.com/rolkapone/P152/pull/69) |
+| US-012 | DONE | 0 / 3 | [#70](https://github.com/rolkapone/P152/pull/70), [#71](https://github.com/rolkapone/P152/pull/71) |
 
 ## Démo pour la revue
 
@@ -48,3 +48,21 @@
 - Sécurité : contrôles de la CI verts (CodeQL, Semgrep, gitleaks, dépendances). Pas de revue séparée de secdevops.
 - Glisser avec 20 objets en 1366 × 768 : 60 images/s, 95ᵉ centile à 17,6 ms, aucun écart au-delà de 33 ms, sur deux mesures. Chromium sans fenêtre, plafonné à 60, sur RTX 5070. Aucune mesure sur un ordinateur de milieu de gamme.
 - Poids : index 192,2 kB gz sur 195, SceneCanvas 268,0 sur 295.
+
+## Revue
+
+**Sprint validé par le PO le 2 janvier 2027** ([décision 75](../decisions.md)) : 15 / 15 pts.
+
+## Rétro
+
+**Ce qui a marché.** Les captures de toutes les combinaisons courantes ont remplacé la vérification des seules collisions. La demande du PO de contrôler que tout est bien posé a révélé l’enfoncement de 4 mm dans le tapis.
+
+**Difficultés.**
+- Deux tests avaient enregistré l’enfoncement comme un résultat normal.
+- Après la fusion de la PR #70, un test de glisser a dépassé 90 s dans la CI de `main`. Aucune assertion n’avait échoué. Il est découpé en deux dans la [PR #73](https://github.com/rolkapone/P152/pull/73).
+
+| Action pour le Sprint 6 | Responsable |
+|---|---|
+| Calculer les valeurs attendues des tests à partir des cotes, jamais à partir de la sortie du code. | Implémenteur et relecteur |
+| Découper tout test Playwright qui dépasse 60 s dans la CI. | QA |
+| Relire la sécurité des Sprints 5 et 6 en une fois avant la revue du Sprint 6. | SecDevOps |
