@@ -25,3 +25,11 @@ Le 1er janvier 2027, le reviewer confirme que le manifeste et le verrou introdui
 - Les deux profils compilent sans erreur sur les mêmes 201 et 35 fichiers, sans suppression de typage. Les versions 5.9.3 et 6.0.3 refusent les douze erreurs introduites pour la vérification. Le noyau continue à refuser les API du navigateur, de Node et JSX.
 - Les 884 tests de `pnpm check` réussissent, ainsi que les 156 tests de lint rejoués séparément. Les deux scripts pèsent toujours 183,6 et 263,2 kB compressés. L’avertissement lié à `eslint-plugin-jsx-a11y` reste suivi dans la [dette](../dette.md).
 - Les tests navigateur sont confiés à la CI. La [PR #9](https://github.com/rolkapone/P152/pull/9) concerne TypeScript 7 et reste distincte.
+
+## jsdom 30 — APPROVE
+
+Le 1er janvier 2027, le reviewer confirme la compatibilité des 37 paquets du graphe jsdom avec Node 24.15.0 d’après leurs contraintes. Les six relations entre les dépendances CSS sont satisfaites. Le manifeste et les prérequis suivent le [minimum de jsdom 30](https://github.com/jsdom/jsdom/releases/tag/v30.0.0) pour Node 24.
+
+- Les 16 nouvelles empreintes concordent avec npm. Toutes les versions dépassent les 72 heures et relèvent des licences MIT, MIT-0 ou BlueOak-1.0.0. Aucun nouveau script d’installation.
+- Sous Node 24.24.0, les 884 tests de `pnpm check` réussissent. Les 297 tests de composants rejoués séparément passent également. Les rapports LCOV sont identiques sur les 129 fichiers, les seuils et le poids des scripts restent inchangés.
+- L’avertissement de `getContext()` en l’absence du module facultatif `canvas` persiste sans échec associé. La revue n’a pas exécuté les tests sous Node 24.15.0. Les tests navigateur sont confiés à la CI.
