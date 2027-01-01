@@ -11,15 +11,32 @@
 }
 
 /* ---- Loading and error screens: plain studio floor, same size as the canvas ---- */
+.covered {
+  visibility: hidden;
+}
+
 .screen {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  padding: var(--space-4);
+  padding: var(--space-4) calc(var(--dr, 0px) + var(--space-4)) var(--space-4)
+    calc(var(--dl, 0px) + var(--space-4));
   background: var(--scene-floor);
   pointer-events: auto;
   cursor: default;
+}
+
+@media (max-height: 550px) {
+  .screen:has(.card) {
+    top: var(--topbar-h);
+    overflow-y: auto;
+    align-items: safe center;
+  }
+  .screen .card {
+    padding: var(--space-3);
+    gap: var(--space-2);
+  }
 }
 
 .loading {
@@ -113,6 +130,14 @@
 
 .dock > * {
   pointer-events: auto;
+}
+
+@media (pointer: coarse) {
+  .dock button,
+  .card button {
+    min-width: var(--control-lg);
+    min-height: var(--control-lg);
+  }
 }
 
 @keyframes rise {

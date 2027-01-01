@@ -41,6 +41,8 @@ export interface ObjectFrame {
 }
 
 export interface ObjectControls {
+  /** Read live instance positions without loading a fixture or invalidating the scene. */
+  originsMm(name: string): number[][];
   show(name: string, view?: ObjectView): Promise<ObjectFrame>;
   capture(): Promise<string>;
 }
@@ -67,6 +69,20 @@ export class ObjectProbe {
   ) {}
 
   readonly controls: ObjectControls = {
+    originsMm: (name) => {
+      const mesh = this.scene.getObjectByName("objects")?.getObjectByName(name) as
+        InstancedMesh | undefined;
+      if (!mesh?.isInstancedMesh) return [];
+      const matrix = new Matrix4();
+      return Array.from({ length: mesh.count }, (_, index) => {
+        mesh.getMatrixAt(index, matrix);
+        return new Vector3()
+          .setFromMatrixPosition(matrix)
+          .multiplyScalar(1000)
+          .toArray()
+          .map(Math.round);
+      });
+    },
     show: (name, view = "live") => {
       if (this.pending || this.capture) throw new Error("Object probe busy");
       if (view !== "live" && !Object.hasOwn(SHOTS, view)) throw new Error("Unknown view");

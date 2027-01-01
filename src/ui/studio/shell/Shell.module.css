@@ -144,7 +144,12 @@
   }
 
   .brand {
+    grid-column: 1 / -1;
     justify-self: center;
+  }
+
+  .toggleRight {
+    justify-self: end;
   }
 
   .documentName {
@@ -356,7 +361,197 @@
   font-feature-settings: var(--font-features);
 }
 
+/* Keep the result next to the list on tall screens and always in view on short ones. */
+.tabs:has(.objects) {
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.objects {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.choices {
+  overflow: hidden auto;
+  /* Let the last row clear the scroll edge even with fractional line heights. */
+  padding-bottom: var(--space-1);
+  margin-bottom: calc(-1 * var(--space-1));
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scroll-padding-block: var(--space-1);
+}
+.choices .sectionTitle {
+  padding: 0 var(--space-3);
+}
+.choices .groupTitle {
+  margin: var(--space-4) 0 var(--space-2);
+}
+.card,
+.property,
+.unchecked {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+}
+.card {
+  overflow: hidden;
+}
+.add {
+  display: flex;
+  align-items: center;
+  position: relative;
+  width: 100%;
+  min-height: var(--row-min-h);
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+  border: 0;
+  text-align: left;
+  font: var(--font-body);
+  letter-spacing: var(--tracking-body);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+.add + .add::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto var(--space-4);
+  border-top: var(--border-width) solid var(--color-separator);
+}
+.add svg {
+  color: var(--color-text-muted);
+}
+.add svg:last-child {
+  margin-left: auto;
+  color: var(--color-accent);
+}
+.add:focus-visible {
+  outline-offset: calc(-1 * var(--focus-width));
+  border-radius: var(--radius-md);
+}
+.add:hover {
+  background: var(--color-fill-hover);
+}
+.add:active {
+  background: var(--color-accent-subtle);
+  color: var(--color-accent-subtle-text);
+}
+.add[aria-disabled],
+.add[aria-disabled] svg {
+  color: var(--color-text-muted);
+  background: transparent;
+  cursor: not-allowed;
+}
+.feedback,
+.property,
+.unchecked {
+  font: var(--font-subheadline);
+  letter-spacing: var(--tracking-subheadline);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.feedback {
+  margin-top: var(--space-3);
+  flex: none;
+  min-height: calc(var(--space-16) + var(--control-lg));
+}
+.total {
+  margin: 0 var(--space-4) var(--space-2);
+}
+.message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  animation: appear var(--duration-base) var(--ease-standard);
+}
+.message svg {
+  color: var(--color-success);
+}
+.refused {
+  color: var(--color-error);
+  background: var(--color-error-bg);
+}
+.refused svg {
+  color: inherit;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-1));
+  }
+}
+@container app (max-width: 1023px) {
+  .add {
+    min-height: var(--space-12);
+  }
+  .segment {
+    min-height: var(--control-lg);
+  }
+  .tabs:has(.objects) {
+    gap: var(--space-3);
+  }
+  .feedback {
+    margin-top: var(--space-2);
+  }
+}
+@media (pointer: coarse) {
+  .segment,
+  .toggle {
+    min-height: var(--control-lg);
+    min-width: var(--control-lg);
+  }
+}
+@media (max-height: 550px) {
+  .tabs:has(.objects) {
+    gap: var(--space-2);
+  }
+  .add {
+    min-height: var(--control-lg);
+  }
+  .feedback {
+    min-height: calc(var(--space-16) + var(--space-4));
+  }
+  .total {
+    margin: 0;
+  }
+  .total,
+  .message {
+    padding: var(--space-1) var(--space-2);
+  }
+}
+
 /* ---- Inspector ---- */
+.property,
+.unchecked {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  margin: 0;
+}
+.chip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--control-lg);
+  height: var(--control-lg);
+  border-radius: 50%;
+  color: var(--color-accent-subtle-text);
+  background: var(--color-accent-subtle);
+}
+.property p {
+  margin: 0;
+}
+.property .sectionTitle {
+  margin: var(--space-1) 0;
+  color: var(--color-text);
+}
 .section {
   display: grid;
   gap: var(--space-2);

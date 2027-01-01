@@ -1,12 +1,11 @@
 /**
  * Left panel (design-system.md §15, UX US-005 §3.3): segmented control Desk / Objects on
  * React Aria Tabs (`tablist` / `tab` / `tabpanel`, arrows change the tab, automatic
- * activation), "Desk" selected on load: the desk models (US-006, DeskTab); Objects is an empty
- * state until the object library (US-008).
+ * activation), "Desk" selected on load, "Objects" for the five catalog additions.
  */
 import { Tab, TabList, TabPanel, Tabs } from "react-aria-components";
 import { useTranslation } from "react-i18next";
-import { EmptyState } from "../../components/EmptyState";
+import { ObjectLibrary } from "./ObjectLibrary";
 import { cx } from "../../components/cx";
 import { DeskTab } from "../desk/DeskTab";
 import styles from "./Shell.module.css";
@@ -26,13 +25,8 @@ export function Sidebar() {
       <TabPanel id="desk" className={cx(styles.tabPanel)}>
         <DeskTab />
       </TabPanel>
-      <TabPanel id="objects" className={cx(styles.tabPanel)}>
-        <h2 className={cx(styles.sectionTitle)}>{t("shell.sidebar.objects")}</h2>
-        <EmptyState
-          icon="box"
-          title={t("shell.sidebar.objectsEmptyTitle")}
-          description={t("shell.sidebar.objectsEmptyBody")}
-        />
+      <TabPanel id="objects" className={cx(styles.objects)}>
+        <ObjectLibrary />
       </TabPanel>
     </Tabs>
   );

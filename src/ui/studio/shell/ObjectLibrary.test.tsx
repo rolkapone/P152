@@ -1,0 +1,134 @@
+import { act, cleanup, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, it } from "vitest";
+import { bundledCatalog } from "../../../../tests/unit/helpers/bundledCatalog";
+import { axeViolations, renderWithI18n } from "../../../../tests/unit/helpers/ui";
+import { createSetup } from "../../../core";
+import { useSceneView, useSetupDocument, useShellLayout } from "../../../state";
+import { SceneOverlay } from "../scene/SceneOverlay";
+import { StudioShell } from "./StudioShell";
+
+const catalog = bundledCatalog();
+const prefix = "00000000-0000-4000-8000-";
+const uuid = (n: number) => prefix + String(n).padStart(12, "0");
+const initialDocument = useSetupDocument.getState();
+const initialLayout = useShellLayout.getState();
+const initialView = useSceneView.getState();
+afterEach(() => {
+  cleanup();
+  useSetupDocument.setState(initialDocument, true);
+  useShellLayout.setState(initialLayout, true);
+  useSceneView.setState(initialView, true);
+});
+
+const properties = () => screen.getByRole("region", { name: "Properties" });
+const live = () => within(screen.getByRole("main")).getByRole("status");
+const button = (name: string) => screen.getByRole("button", { name: "Add " + name });
+
+async function library({ invalidAt = -1, existing = 0 } = {}) {
+  const user = userEvent.setup();
+  let serial = 0;
+  initialDocument.open(
+    catalog,
+    createSetup(catalog, {
+      id: uuid(0),
+      name: "My desk",
+      now: "2027-01-01T10:00:00.000Z",
+    })!,
+    () => (++serial === invalidAt ? uuid(1) : uuid(serial)),
+  );
+  for (let i = 0; i < existing; i++) initialDocument.add("mouse");
+  const { container } = renderWithI18n(
+    <StudioShell>
+      <SceneOverlay />
+    </StudioShell>,
+  );
+  await user.click(screen.getByRole("tab", { name: "Objects" }));
+  return { user, container };
+}
+
+it("adds once per click, Enter or Space and keeps the selected item across panels", async () => {
+  const { user, container } = await library();
+  const monitor = button("Monitor");
+  expect(monitor.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(2);
+  await user.click(monitor);
+  expect(document.activeElement).toBe(monitor);
+  expect(properties().textContent).toContain("27\u00a0in (686\u00a0mm)");
+  expect(live().textContent).toBe("Monitor added. 1 object on desk.");
+  expect(screen.getAllByText("Fit not checked")).toHaveLength(2);
+  expect(within(screen.getByRole("banner")).getByRole("status").getAttribute("aria-live")).toBe(
+    "off",
+  );
+  await user.keyboard("{Enter}");
+  expect(live().textContent).toBe("Monitor added. 2 objects on desk.");
+  await user.tab();
+  expect(document.activeElement).toBe(button("Keyboard"));
+  await user.keyboard(" ");
+  expect(document.activeElement).toBe(button("Keyboard"));
+  expect(live().textContent).toBe("Keyboard added. 3 objects on desk.");
+  await user.tab({ shift: true });
+  expect(document.activeElement).toBe(monitor);
+  await user.click(screen.getByRole("tab", { name: "Desk" }));
+  await user.click(screen.getByRole("tab", { name: "Objects" }));
+  expect(screen.getByText("3 objects on desk")).toBeTruthy();
+  expect(properties().textContent).toContain("Keyboard");
+  expect(screen.queryByText("Keyboard added")).toBeNull();
+  expect(await axeViolations(container)).toEqual([]);
+});
+
+it("replaces the confirmation by one local alert, then retries from the same button", async () => {
+  const { user } = await library({ invalidAt: 2 });
+  await user.click(button("Monitor"));
+  const state = useSetupDocument.getState();
+  const message = live().firstChild;
+  const keyboard = button("Keyboard");
+  await user.click(keyboard);
+  expect(screen.getByRole("alert").textContent).toBe("Couldn’t add Keyboard. Try again.");
+  expect(screen.queryByText("Monitor added")).toBeNull();
+  expect(live().firstChild).toBe(message);
+  expect(useSetupDocument.getState()).toBe(state);
+  expect(properties().textContent).toContain("Monitor");
+  expect(document.activeElement).toBe(keyboard);
+  await user.keyboard("{Enter}");
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(live().textContent).toBe("Keyboard added. 2 objects on desk.");
+});
+
+it("keeps all five buttons focusable with a shared explanation and refuses any 51st action", async () => {
+  const { user } = await library({ existing: 49 });
+  const mouse = button("Mouse");
+  await user.click(mouse);
+  const state = useSetupDocument.getState();
+  expect(document.activeElement).toBe(mouse);
+  const limit = screen.getByText("Limit of 50 objects reached.");
+  expect(screen.queryByText("Mouse added")).toBeNull();
+  expect(live().textContent).toBe("Mouse added. 50 objects on desk. Limit of 50 objects reached.");
+  const message = live().firstChild;
+  for (const item of within(screen.getByRole("tabpanel")).getAllByRole("button")) {
+    expect(item.getAttribute("aria-disabled")).toBe("true");
+    expect(item.getAttribute("aria-describedby")).toBe(limit.id);
+    await user.click(item);
+    expect(document.activeElement).toBe(item);
+    await user.keyboard("{Enter} ");
+    expect(useSetupDocument.getState()).toBe(state);
+    expect(live().firstChild).toBe(message);
+  }
+});
+
+it("does not move focus into a covered scene error, and reveals it when the drawer closes", async () => {
+  const { user } = await library();
+  act(() => {
+    useShellLayout.getState().setNarrow(true);
+  });
+  const toggle = screen.getByRole("button", { name: "Desk and objects panel" });
+  await user.click(toggle);
+  const mat = button("Desk mat");
+  await user.click(mat);
+  act(() => useSceneView.getState().setStatus("contextLost"));
+  expect(document.activeElement).toBe(mat);
+  expect(screen.getByRole("alert", { hidden: true }).closest("[inert]")).toBeTruthy();
+  await user.keyboard("{Escape}");
+  expect(document.activeElement).toBe(toggle);
+  expect(screen.getByRole("alert").closest("[inert]")).toBeNull();
+  expect(useSetupDocument.getState().selectedId).toBe(uuid(1));
+});

@@ -38,7 +38,7 @@ export function SceneError({ kind, canReload = false, reload = reloadDocument }:
   const { t } = useTranslation();
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    title.current?.focus();
+    if (!title.current?.closest("[inert]")) title.current?.focus();
   }, []);
   return (
     <div className={cx(styles.screen)}>

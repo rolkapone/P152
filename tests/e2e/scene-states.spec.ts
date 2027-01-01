@@ -28,11 +28,15 @@ test("loading: the shell stays visible and usable while the 3D view loads (UX-13
   await expect(page.getByRole("tab", { name: "Objects" })).toBeHidden();
   await left.click();
   await page.getByRole("tab", { name: "Objects" }).click();
-  await expect(page.getByText("No objects to add yet")).toBeVisible();
+  await expect(page.getByText("Add your first object")).toBeVisible();
+  await page.getByRole("button", { name: "Add Monitor" }).click();
+  await expect(page.getByText("1 object on desk", { exact: true })).toBeVisible();
 
   await (await held).continue();
   await waitForScene(page);
   await expect(page.getByRole("progressbar")).toHaveCount(0);
+  await expect(page.getByText("1 object on desk", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Properties" })).toContainText("Monitor");
 });
 
 test("failed: neutral text, Try again, then Reload page from the 2nd failure (UX-14, UX-15)", async ({

@@ -124,9 +124,7 @@
     "sidebar": {
       "label": "Desk and objects",
       "desk": "Desk",
-      "objects": "Objects",
-      "objectsEmptyTitle": "No objects to add yet",
-      "objectsEmptyBody": "The object library will appear here."
+      "objects": "Objects"
     },
     "inspector": {
       "label": "Properties and alerts",
