@@ -76,6 +76,41 @@ it("adds once per click, Enter or Space and keeps the selected item across panel
   expect(await axeViolations(container)).toEqual([]);
 });
 
+it("reports a full monitor row without changing the selection or announcing an addition", async () => {
+  const { user } = await library();
+  for (const name of ["Monitor", "Keyboard", "Mouse", "PC case", "Desk mat"])
+    await user.click(button(name));
+  const state = useSetupDocument.getState();
+  const message = live().firstChild;
+  await user.click(button("Monitor"));
+  expect(screen.getByRole("alert").textContent).toBe(
+    "Not enough room for another monitor. Try a wider desk.",
+  );
+  expect(screen.queryByText("Desk mat added")).toBeNull();
+  expect(useSetupDocument.getState()).toBe(state);
+  expect(properties().textContent).toContain("Desk mat");
+  expect(live().firstChild).toBe(message);
+  expect(document.activeElement).toBe(button("Monitor"));
+  await user.click(button("Mouse"));
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("reports no room for the PC case and keeps the selected screen", async () => {
+  const { user } = await library();
+  await user.click(button("Monitor"));
+  await user.click(button("Monitor"));
+  const state = useSetupDocument.getState();
+  const message = live().firstChild;
+  await user.click(button("PC case"));
+  expect(screen.getByRole("alert").textContent).toBe(
+    "Not enough room for the PC case. Try a wider desk.",
+  );
+  expect(live().firstChild).toBe(message);
+  expect(useSetupDocument.getState()).toBe(state);
+  expect(properties().textContent).toContain("Monitor");
+  expect(document.activeElement).toBe(button("PC case"));
+});
+
 it("replaces the confirmation by one local alert, then retries from the same button", async () => {
   const { user } = await library({ invalidAt: 2 });
   await user.click(button("Monitor"));

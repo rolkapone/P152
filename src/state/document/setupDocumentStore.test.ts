@@ -24,6 +24,29 @@ function openStore() {
 }
 
 describe("setupDocumentStore (US-006)", () => {
+  it("publishes the whole monitor row and selection once, then refuses without notifying", () => {
+    const store = createSetupDocumentStore({ now: () => LATER });
+    const { add, open } = store.getState();
+    let serial = 1;
+    open(
+      catalog,
+      newSetup(),
+      () => "00000000-0000-4000-8000-" + String(++serial).padStart(12, "0"),
+    );
+    expect(add("monitor")).toBe("added");
+    const first = store.getState();
+    const changes = vi.fn();
+    store.subscribe(changes);
+    expect(add("monitor")).toBe("added");
+    const pair = store.getState();
+    expect(pair.selectedId).toBe(pair.setup!.objects[1]!.id);
+    expect(pair.setup!.objects.map((item) => Math.round(item.transform.x))).toEqual([-266, 356]);
+    expect(first.setup!.objects[0]!.transform.x).toBe(45);
+    expect(add("monitor")).toBe("noRoom");
+    expect(store.getState()).toBe(pair);
+    expect(changes).toHaveBeenCalledTimes(1);
+  });
+
   it("adds and selects atomically, retaining both across desk changes (US-010)", () => {
     const store = createSetupDocumentStore({ now: () => LATER });
     const scene = createSceneDeskStore();

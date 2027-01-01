@@ -13,9 +13,16 @@ const groups = [
   ["accessories", ["mousepad"]],
 ] as const satisfies readonly [string, readonly Type[]][];
 
+const messages = {
+  added: "objects.added",
+  invalid: "objects.error",
+  noRoom: "objects.noRoom",
+  noRoomCase: "objects.noRoomCase",
+} as const;
+
 interface Feedback {
   type: Type;
-  failed: boolean;
+  result: keyof typeof messages;
   attempt: number;
 }
 
@@ -26,12 +33,14 @@ export function ObjectLibrary() {
   const add = useSetupDocument((state) => state.add);
   const [last, setLast] = useState<Feedback | null>(null);
   const full = count >= MAX_OBJECTS;
-  const refused = full || last?.failed;
+  const failed = last && last.result !== "added";
+  const refused = full || failed;
 
   function activate(type: Type) {
-    const result = add(type);
-    if (result === "limit") return;
-    setLast((prev) => ({ type, failed: result === "invalid", attempt: (prev?.attempt ?? 0) + 1 }));
+    const outcome = add(type);
+    if (outcome === "limit") return;
+    const result = outcome === "noRoom" && type === "pc-case" ? "noRoomCase" : outcome;
+    setLast((prev) => ({ type, result, attempt: (prev?.attempt ?? 0) + 1 }));
   }
 
   return (
@@ -71,14 +80,14 @@ export function ObjectLibrary() {
           <p
             className={cx(styles.message, refused && styles.refused)}
             key={last?.attempt}
-            role={last?.failed ? "alert" : undefined}
+            role={failed ? "alert" : undefined}
             id={full ? limitId : undefined}
           >
             <Icon name={refused ? "circle-alert" : "check"} />
             {full
               ? t("objects.limit", { max: MAX_OBJECTS })
               : last &&
-                t(last.failed ? "objects.error" : "objects.added", {
+                t(messages[last.result], {
                   name: t(`objects.${last.type}`),
                 })}
           </p>

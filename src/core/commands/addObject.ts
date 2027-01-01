@@ -2,7 +2,7 @@ import { objectSpec, objectSpecOf, type ObjectSpec } from "../catalog/object";
 import { defaultParams } from "../catalog/params";
 import type { Catalog } from "../catalog/validate";
 import type { PlacedObject } from "../geometry/objectFootprint";
-import { placeObject } from "../geometry/placeObject";
+import { planAddition } from "../geometry/placeObject";
 import { err, ok, type Result } from "../result";
 import { MAX_OBJECTS } from "../schema/limits";
 import {
@@ -13,9 +13,9 @@ import {
 } from "../schema/setupV1";
 import { deskSpecOf } from "./desk";
 
-export type AddObjectError = "limit" | "invalid";
+export type AddObjectError = "limit" | "invalid" | "noRoom";
 
-/** Pure append. Identity and time are supplied by the session, selection stays outside SetupV1. */
+/** Pure addition. Identity and time are supplied by the session, selection stays outside SetupV1. */
 export function addObject(
   setup: SetupV1,
   catalog: Catalog,
@@ -41,6 +41,13 @@ export function addObject(
     if (!resolved) return err("invalid");
     scene.push({ spec: resolved, transform: item.transform });
   }
+  const plan = planAddition(desk, spec, scene);
+  if (!plan) return err("noRoom");
+  const objects = [...setup.objects];
+  for (const [index, x] of plan.shifts) {
+    const item = objects[index]!;
+    if (item.transform.x !== x) objects[index] = { ...item, transform: { ...item.transform, x } };
+  }
   const object: SetupObject = {
     id,
     type,
@@ -48,10 +55,11 @@ export function addObject(
     catalogVersion: entry.version,
     params: defaultParams(entry.params),
     materials: {},
-    transform: placeObject(desk, spec, scene),
+    transform: plan.transform,
     mount: null,
     product: null,
     label: null,
   };
-  return ok({ ...setup, updatedAt: now, objects: [...setup.objects, object] });
+  objects.push(object);
+  return ok({ ...setup, updatedAt: now, objects });
 }

@@ -104,7 +104,9 @@
     "size": "{{width}} × {{depth}} × {{height}}\u00a0mm",
     "limit": "Limit of {{max}} objects reached.",
     "unchecked": "Fit not checked",
-    "error": "Couldn’t add {{name}}. Try again."
+    "error": "Couldn’t add {{name}}. Try again.",
+    "noRoom": "Not enough room for another monitor. Try a wider desk.",
+    "noRoomCase": "Not enough room for the PC case. Try a wider desk."
   },
   "shell": {
     "skip": {

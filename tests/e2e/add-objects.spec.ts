@@ -102,6 +102,60 @@ test("library buttons place all five models, including mat supports, then fall b
   expect(gap).toBe(info.project.name === "chromium-mobile" ? 8 : 20);
 });
 
+async function openLibrary(page: Page) {
+  await page.goto("/");
+  await waitForScene(page);
+  if ((page.viewportSize()?.width ?? 1366) < 1024) await openDrawer(page);
+  await page.getByRole("tab", { name: "Objects" }).click();
+}
+
+test("two monitors share the rear row of the default desk", async ({ page }) => {
+  await openLibrary(page);
+  await button(page, "Monitor").click();
+  await button(page, "Monitor").click();
+  await expect
+    .poll(() => origins(page, "monitor:stand"))
+    .toEqual([
+      [-266, 740, -220],
+      [356, 740, -220],
+    ]);
+  await expect(page.getByText("2 objects on desk", { exact: true })).toBeVisible();
+});
+
+test("a second monitor beside the tower is refused without changing the scene", async ({
+  page,
+}) => {
+  await openLibrary(page);
+  for (const name of names) await button(page, name).click();
+  await expect.poll(() => origins(page, "mousepad:surface")).toEqual([[115, 740, 105]]);
+  await button(page, "Monitor").click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Not enough room for another monitor. Try a wider desk.",
+  );
+  await expect(page.getByText("5 objects on desk", { exact: true })).toBeVisible();
+  await expect(button(page, "Monitor")).toBeFocused();
+  expect(await origins(page, "monitor:stand")).toEqual([[45, 740, -220]]);
+});
+
+test("the PC case cannot hide either monitor on the default desk", async ({ page }) => {
+  await openLibrary(page);
+  await button(page, "Monitor").click();
+  await button(page, "Monitor").click();
+  const pair = [
+    [-266, 740, -220],
+    [356, 740, -220],
+  ];
+  await expect.poll(() => origins(page, "monitor:stand")).toEqual(pair);
+  await button(page, "PC case").click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Not enough room for the PC case. Try a wider desk.",
+  );
+  await expect(page.getByText("2 objects on desk", { exact: true })).toBeVisible();
+  await expect(button(page, "PC case")).toBeFocused();
+  expect(await origins(page, "pc-case:feet")).toEqual([]);
+  expect(await origins(page, "monitor:stand")).toEqual(pair);
+});
+
 // Intersection alone cannot detect a badge obscured by the sticky header.
 async function expectCompactError(page: Page) {
   const card = page.getByRole("alert");
