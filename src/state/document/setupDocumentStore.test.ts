@@ -23,6 +23,177 @@ function openStore() {
   return store;
 }
 
+describe("manual placement (US-011)", () => {
+  function session(setup = newSetup()) {
+    let serial = setup.objects.length + 1;
+    const store = createSetupDocumentStore({ now: () => LATER });
+    store
+      .getState()
+      .open(catalog, setup, () => "00000000-0000-4000-8000-" + String(++serial).padStart(12, "0"));
+    return store.getState;
+  }
+
+  it("uses the normal gap beside a manual screen when the row has room", () => {
+    const state = session();
+    const { add, edit } = state();
+    add("monitor");
+    edit({ kind: "x", value: 370 });
+    const fixed = state().setup!.objects[0]!;
+    expect(add("monitor")).toBe("added");
+    const [first, second] = state().setup!.objects;
+    expect(first).toBe(fixed);
+    const width = (27 * 25.4 * 16) / Math.hypot(16, 9) + 14;
+    expect(second!.transform.x - fixed.transform.x - width).toBeCloseTo(10);
+    expect(second!.transform.z).toBe(-220);
+  });
+
+  it("finds another position beside a hand-placed screen, even off the automatic row", () => {
+    const state = session();
+    const { add, edit } = state();
+    add("monitor");
+    edit({ kind: "x", value: 370 });
+    edit({ kind: "y", value: 700 });
+    const fixed = state().setup!.objects[0]!;
+    expect(add("monitor")).toBe("added");
+    const [first, second] = state().setup!.objects;
+    expect(first).toBe(fixed);
+    expect(first!.transform).toEqual({ x: -330, z: -350, rotationY: 0 });
+    expect(second!.transform.x).toBeGreaterThan(280);
+    expect(state().automaticIds).toEqual(new Set([second!.id]));
+  });
+
+  it.each(["x", "y", "rotation"] as const)(
+    "never moves a screen after a %s edit, even back at its original pose",
+    (kind) => {
+      const state = session();
+      const { add, edit } = state();
+      add("monitor");
+      const original = state();
+      const start = { x: 745, y: 570, rotation: 0 }[kind];
+      expect(edit({ kind, value: start + 1 })).toBe(true);
+      expect(edit({ kind, value: start })).toBe(true);
+      expect(edit({ kind: "param", key: "depth", value: 45 })).toBe(true);
+      const before = state();
+      expect(add("monitor")).toBe("noRoom");
+      expect(state()).toBe(before);
+      expect(original.automaticIds.has(original.selectedId!)).toBe(true);
+      expect(before.automaticIds.size).toBe(0);
+      expect(before.setup).not.toHaveProperty("automaticIds");
+    },
+  );
+
+  it("moves only the automatic neighbour to make room for a tower", () => {
+    const state = session();
+    const { add, chooseDesk, resizeDesk, edit } = state();
+    chooseDesk("custom");
+    resizeDesk("width", 1500);
+    add("monitor");
+    add("monitor");
+    expect(edit({ kind: "x", value: 1150 })).toBe(true);
+    const [automatic, manual] = state().setup!.objects;
+    expect(add("pc-case")).toBe("added");
+    const [moved, fixed, tower] = state().setup!.objects;
+    expect(fixed).toBe(manual);
+    expect(fixed!.transform.x).toBe(400);
+    expect(moved!.transform.x).toBeGreaterThan(automatic!.transform.x);
+    expect(tower!.transform.x).toBe(-645);
+  });
+
+  it("does not automatically mount the selected manual screen on a new arm", () => {
+    const state = session();
+    const { add, edit } = state();
+    add("monitor");
+    edit({ kind: "x", value: 703 });
+    const fixed = state().setup!.objects[0]!;
+    expect(add("monitor-arm")).toBe("added");
+    expect(state().setup!.objects[0]).toBe(fixed);
+    expect(fixed.mount).toBeNull();
+  });
+
+  it("protects the monitor after a mount change and after restoring its stand", () => {
+    const state = session();
+    const { add, edit, select } = state();
+    add("monitor");
+    const screen = state().selectedId!;
+    select(null);
+    add("monitor-arm");
+    const arm = state().selectedId!;
+    select(screen);
+    expect(edit({ kind: "mount", value: arm })).toBe(true);
+    expect(state().automaticIds).toEqual(new Set([arm]));
+    expect(edit({ kind: "mount", value: null })).toBe(true);
+    const restored = state().setup!.objects[0]!;
+    expect(restored.mount).toBeNull();
+    expect(add("monitor")).toBe("added");
+    expect(state().setup!.objects[0]).toBe(restored);
+    expect(state().automaticIds.has(screen)).toBe(false);
+  });
+
+  it("returning an automatically mounted monitor to its central stand blocks a second screen", () => {
+    const state = session();
+    const { add, edit, select } = state();
+    add("monitor");
+    const screen = state().selectedId!;
+    add("monitor-arm");
+    select(screen);
+    expect(edit({ kind: "mount", value: null })).toBe(true);
+    const before = state();
+    expect(before.setup!.objects[0]!.transform.x).toBeCloseTo(45);
+    expect(add("monitor")).toBe("noRoom");
+    expect(state()).toBe(before);
+    expect(before.automaticIds.has(screen)).toBe(false);
+  });
+
+  it("treats a setup opened in another session as manual, even at the default position", () => {
+    const original = session();
+    original().add("monitor");
+    const reopened = session(original().setup!);
+    const before = reopened();
+    expect(before.add("monitor")).toBe("noRoom");
+    expect(reopened()).toBe(before);
+    expect(original().add("monitor")).toBe("added");
+  });
+
+  it("retains automatic placement on dimension edits, refused, unchanged and cancelled edits", () => {
+    const state = session();
+    const { add, edit, previewEdit } = state();
+    add("monitor");
+    const before = state();
+    expect(edit({ kind: "x", value: 1401 })).toBe(false);
+    expect(edit({ kind: "mount", value: "missing" })).toBe(false);
+    expect(edit({ kind: "x", value: 745 })).toBe(true);
+    expect(state()).toBe(before);
+    previewEdit({ kind: "rotation", value: 90 });
+    previewEdit(null);
+    edit({ kind: "param", key: "depth", value: 45 });
+    expect(add("monitor")).toBe("added");
+    expect(state().setup!.objects.map((o) => Math.round(o.transform.x))).toEqual([-266, 356]);
+    expect(state().automaticIds.size).toBe(2);
+  });
+
+  it.each([true, false])(
+    "keeps a manually positioned mat fixed and still finds a lamp position (manual %s)",
+    (manual) => {
+      const state = session();
+      const { add, edit } = state();
+      for (const kind of ["monitor", "monitor-arm", "keyboard", "mouse", "mousepad"] as const)
+        expect(add(kind)).toBe("added");
+      if (manual) {
+        edit({ kind: "x", value: 805 });
+        edit({ kind: "x", value: 815 });
+      }
+      const mat = state().setup!.objects[4]!;
+      expect(add("speakers")).toBe("added");
+      expect(add("lamp")).toBe("added");
+      const objects = state().setup!.objects;
+      expect(objects[4]!.transform.x).toBe(manual ? 115 : 70);
+      if (manual) expect(objects[4]).toBe(mat);
+      expect(objects[6]!.transform.x).toBe(manual ? -415 : 600);
+      expect(objects[6]!.params["reach"]).toBe(manual ? 210 : 170);
+    },
+  );
+});
+
 describe("setupDocumentStore (US-006)", () => {
   it("publishes the whole monitor row and selection once, then refuses without notifying", () => {
     const store = createSetupDocumentStore({ now: () => LATER });

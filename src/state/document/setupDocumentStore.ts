@@ -14,6 +14,8 @@
 import { create } from "zustand";
 import {
   addObject,
+  editObject,
+  type ObjectEdit,
   MAX_OBJECTS,
   type AddObjectError,
   type ObjectSpec,
@@ -30,6 +32,13 @@ export interface SetupDocumentState {
   readonly setup: SetupV1 | null;
   /** Session-only. Commit it with the document so observers see one coherent change. */
   readonly selectedId: string | null;
+  /** Only objects added in this session and never positioned by the user may be rearranged. */
+  readonly automaticIds: ReadonlySet<string>;
+  /** Transient geometry for the inspector and renderer. Never part of the saved setup. */
+  readonly preview: SetupV1["objects"] | null;
+  select(id: string | null): void;
+  previewEdit(change: ObjectEdit | null): void;
+  edit(change: ObjectEdit): boolean;
   readonly nextObjectId: (() => string) | null;
   /** Session-only: a custom desk may have exactly the dimensions of a preset. */
   readonly customActive: boolean;
@@ -55,10 +64,37 @@ export function createSetupDocumentStore({
     catalog: null,
     setup: null,
     selectedId: null,
+    automaticIds: new Set<string>(),
+    preview: null,
     nextObjectId: null,
     customActive: false,
     customDesk: null,
     failed: false,
+    select(id) {
+      const { setup, selectedId } = get();
+      if (id === selectedId || (id !== null && !setup?.objects.some((item) => item.id === id)))
+        return;
+      set({ selectedId: id, preview: null });
+    },
+    previewEdit(change) {
+      const { setup, catalog, selectedId, preview } = get();
+      if (!setup || !catalog || !selectedId) return;
+      const result = change && editObject(setup, catalog, selectedId, change, setup.updatedAt);
+      const objects = result?.ok && result.value !== setup ? result.value.objects : null;
+      if (preview !== objects) set({ preview: objects });
+    },
+    edit(change) {
+      const { setup, catalog, selectedId, preview, automaticIds } = get();
+      if (!setup || !catalog || !selectedId) return false;
+      const result = editObject(setup, catalog, selectedId, change, now());
+      if (!result.ok) return false;
+      if (result.value === setup && !preview) return true;
+      const positioned = result.value !== setup && change.kind !== "param";
+      const ids = positioned ? new Set(automaticIds) : null;
+      ids?.delete(selectedId);
+      set({ setup: result.value, preview: null, automaticIds: ids ?? automaticIds });
+      return true;
+    },
     open(catalog, setup, nextObjectId) {
       if (get().setup !== null) return;
       const spec = deskSpecOf(catalog, setup.desk);
@@ -78,6 +114,8 @@ export function createSetupDocumentStore({
         catalog: null,
         setup: null,
         failed: true,
+        automaticIds: new Set<string>(),
+        preview: null,
         customActive: false,
         customDesk: null,
         selectedId: null,
@@ -85,7 +123,7 @@ export function createSetupDocumentStore({
       });
     },
     add(type) {
-      const { setup, catalog, nextObjectId, selectedId } = get();
+      const { setup, catalog, nextObjectId, selectedId, automaticIds } = get();
       if (!setup || !catalog || !nextObjectId) return "invalid";
       if (setup.objects.length >= MAX_OBJECTS) return "limit";
       let id: string;
@@ -94,9 +132,14 @@ export function createSetupDocumentStore({
       } catch {
         return "invalid";
       }
-      const result = addObject(setup, catalog, type, id, now(), selectedId);
+      const result = addObject(setup, catalog, type, id, now(), selectedId, automaticIds);
       if (!result.ok) return result.error;
-      set({ setup: result.value, selectedId: id });
+      set({
+        setup: result.value,
+        selectedId: id,
+        preview: null,
+        automaticIds: new Set(automaticIds).add(id),
+      });
       return "added";
     },
     chooseDesk(choiceId) {
@@ -110,6 +153,7 @@ export function createSetupDocumentStore({
       if (!result.ok || (result.value === setup && custom === customActive)) return false;
       set({
         setup: result.value,
+        preview: null,
         customActive: custom,
         customDesk: custom ? result.value.desk : customDesk,
       });
@@ -121,7 +165,7 @@ export function createSetupDocumentStore({
       const desk = { ...setup.desk, params: { ...setup.desk.params, [axis]: mm } };
       const result = setDesk(setup, desk, catalog, now());
       if (!result.ok || result.value === setup) return false;
-      set({ setup: result.value, customDesk: result.value.desk });
+      set({ setup: result.value, customDesk: result.value.desk, preview: null });
       return true;
     },
   }));

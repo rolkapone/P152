@@ -9,3 +9,4 @@ export {
 } from "./desk";
 export { addObject, type AddObjectError } from "./addObject";
 export { unmountMonitor } from "./unmountMonitor";
+export { editObject, canMount, type ObjectEdit } from "./properties";

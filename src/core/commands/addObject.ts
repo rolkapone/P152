@@ -23,6 +23,7 @@ export function addObject(
   id: string,
   now: string,
   selectedId: string | null = null,
+  automaticIds?: ReadonlySet<string>,
 ): Result<SetupV1, AddObjectError> {
   if (setup.objects.length >= MAX_OBJECTS) return err("limit");
   if (
@@ -45,19 +46,22 @@ export function addObject(
     return err("invalid");
   const scene = resolveSceneObjects(catalog, setup.objects);
   if (scene.length !== setup.objects.length) return err("invalid");
+  // Direct callers without a session retain the original all-automatic layout.
+  const canMove = (index: number) => automaticIds?.has(scene[index]!.id) ?? true;
   let mountIndex: number | undefined;
   if (spec.type === "monitor-arm" && selectedId && spec.canSupport.includes("monitor.vesa")) {
     const index = scene.findIndex((item) => item.id === selectedId);
     const screen = scene[index]?.spec;
     if (
       screen?.type === "monitor" &&
+      canMove(index) &&
       screen.stand === "stand" &&
       !setup.objects[index]!.mount &&
       screen.vesaMm.includes(spec.vesaMm)
     )
       mountIndex = index;
   }
-  const plan = planAddition(desk, spec, scene, mountIndex);
+  const plan = planAddition(desk, spec, scene, mountIndex, canMove);
   if (!plan) return err("noRoom");
   if (plan.spacingMm !== undefined) params["spacing"] = plan.spacingMm;
   if (plan.reachMm !== undefined) params["reach"] = plan.reachMm;

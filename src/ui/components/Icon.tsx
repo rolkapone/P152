@@ -8,6 +8,7 @@
 import {
   Box,
   Check,
+  ChevronDown,
   CircleAlert,
   CircleDashed,
   Gamepad,
@@ -39,6 +40,7 @@ const LUCIDE = {
   "alert-triangle": TriangleAlert,
   box: Box,
   check: Check,
+  "chevron-down": ChevronDown,
   monitor: Monitor,
   "monitor-arm": MonitorUp,
   "controller-stand": Gamepad,

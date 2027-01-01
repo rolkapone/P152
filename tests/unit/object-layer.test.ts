@@ -68,6 +68,29 @@ function origins(mesh: InstancedMesh) {
 }
 
 describe("the object layer follows the document (US-008)", () => {
+  it("UX-9 turns the front from +Z to +X around the exact edited centre", () => {
+    const f = fixture("keyboard");
+    const { setup, select, edit, previewEdit } = f.document.getState();
+    select(setup!.objects[0]!.id);
+    edit({ kind: "x", value: 703 });
+    edit({ kind: "y", value: 211 });
+    const matrix = new Matrix4();
+    const front = () => {
+      f.draw();
+      const body = f.mesh("keyboard:body");
+      expect(origins(body)).toEqual([[3, 740, 139]]);
+      body.getMatrixAt(0, matrix);
+      return new Vector3(0, 0, 1).transformDirection(matrix);
+    };
+    previewEdit({ kind: "rotation", value: 90 });
+    expect(front().x).toBeCloseTo(1);
+    previewEdit(null);
+    expect(front().z).toBeCloseTo(1);
+    edit({ kind: "rotation", value: 90 });
+    expect(front().x).toBeCloseTo(1);
+    f.release();
+  });
+
   it("uses separate cabinet contacts, an unlit diffuser and three stand slots", () => {
     const f = fixture("empty");
     let serial = 0;

@@ -1,0 +1,143 @@
+import { expect, it } from "vitest";
+import { testCatalog } from "../../../tests/unit/helpers/fixtures";
+import { createSetup } from "../schema/createSetup";
+import type { SetupV1 } from "../schema/setupV1";
+import { resolveSceneObjects } from "../geometry/resolveSceneObjects";
+import { deskForChoice } from "./desk";
+import { addObject } from "./addObject";
+import { editObject, type ObjectEdit } from "./properties";
+import { unmountMonitor } from "./unmountMonitor";
+
+const catalog = testCatalog();
+const now = "2027-01-01T10:00:00.000Z";
+const later = "2027-01-01T10:01:00.000Z";
+const id = (n: number) => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
+const empty = createSetup(catalog, { id: id(0), now, name: "Properties" })!;
+function add(setup: SetupV1, type: Parameters<typeof addObject>[2]) {
+  const result = addObject(setup, catalog, type, id(setup.objects.length + 1), now);
+  if (!result.ok) throw new Error(result.error);
+  return result.value;
+}
+function edit(setup: SetupV1, change: ObjectEdit, target = 1) {
+  const result = editObject(setup, catalog, id(target), change, later);
+  if (!result.ok) throw new Error(result.error);
+  expect(result.value.updatedAt).toBe(later);
+  expect(result.value.desk).toBe(setup.desk);
+  setup.objects.forEach((item, i) => {
+    if (i !== target - 1) expect(result.value.objects[i]).toBe(item);
+  });
+  return result.value;
+}
+const pair = add(add(empty, "monitor"), "monitor");
+const param = (key: string, value: string | number) => ({ kind: "param", key, value }) as const;
+
+it("UX-3/5 validates catalog members, inclusive limits and increments without mutating the source", () => {
+  const before = structuredClone(pair);
+  for (const value of [19, 27.5, 49]) {
+    const next = edit(pair, param("diagonalIn", value));
+    expect(next.objects[0]!.params["diagonalIn"]).toBe(value);
+    expect(next.objects[0]!.transform).toBe(pair.objects[0]!.transform);
+  }
+  expect(edit(pair, param("curveRadius", 1500)).objects[0]!.params["curveRadius"]).toBe(1500);
+  for (const change of [
+    param("diagonalIn", 27.25),
+    param("standBaseD", 185),
+    param("ratio", "4:3"),
+    param("depth", 81),
+    param("depth", NaN),
+    param("stand", "none"),
+    param("stand", "vesa"),
+    param("constructor", 5),
+    param("unknown", 5),
+  ]) {
+    expect(editObject(pair, catalog, id(1), change, later).ok).toBe(false);
+  }
+  const unchanged = editObject(pair, catalog, id(1), param("depth", 40), later);
+  expect(unchanged.ok && unchanged.value).toBe(pair);
+  expect(editObject(pair, catalog, id(9), param("depth", 35), later).ok).toBe(false);
+  expect(editObject(pair, catalog, id(1), param("depth", 35), "bad").ok).toBe(false);
+  expect(pair).toEqual(before);
+});
+
+it("UX-2/9 edits exactly one axis at a time, keeping the centre on rotation", () => {
+  const start = add(empty, "keyboard");
+  const x = edit(start, { kind: "x", value: 703 });
+  const y = edit(x, { kind: "y", value: 211 });
+  expect(y.objects[0]!.transform).toEqual({ x: 3, z: 139, rotationY: 0 });
+  for (const value of [0, 90, 359]) {
+    expect(edit(y, { kind: "rotation", value }).objects[0]!.transform).toEqual({
+      x: 3,
+      z: 139,
+      rotationY: value,
+    });
+  }
+  for (const value of [-1, 360, 0.5, Infinity])
+    expect(editObject(start, catalog, id(1), { kind: "rotation", value }, later).ok).toBe(false);
+  for (const value of [0, 1400])
+    expect(edit(y, { kind: "x", value }).objects[0]!.transform.x).toBe(value - 700);
+  for (const value of [0, 700])
+    expect(edit(y, { kind: "y", value }).objects[0]!.transform.z).toBe(350 - value);
+  for (const value of [-1, 700.5, 701])
+    expect(editObject(start, catalog, id(1), { kind: "y", value }, later).ok).toBe(false);
+});
+
+it("UX-2 excludes the notch, including with a mirrored return, but accepts the inner edge", () => {
+  const desk = deskForChoice(catalog, "desk.corner/standard")!;
+  for (const orientation of ["left", "right"]) {
+    const start = {
+      ...add(empty, "keyboard"),
+      desk: { ...desk, params: { ...desk.params, orientation } },
+    };
+    const edge = edit(start, { kind: "y", value: 800 });
+    expect(editObject(edge, catalog, id(1), { kind: "y", value: 799 }, later)).toEqual({
+      ok: false,
+      error: "outside",
+    });
+    const wing = edit(edge, { kind: "x", value: orientation === "left" ? 600 : 1000 });
+    expect(edit(wing, { kind: "y", value: 0 }).objects[0]!.transform.z).toBe(700);
+  }
+});
+
+it("UX-6 mounts only on a compatible free socket and detaches at the resolved centre, even over another screen", () => {
+  const arm = add(empty, "monitor-arm").objects[0]!;
+  const setup = {
+    ...pair,
+    objects: [...pair.objects, { ...arm, id: id(3) }, { ...arm, id: id(4) }],
+  };
+  const mount = { kind: "mount", value: id(3) } as const;
+  const incompatible = { ...catalog, objectTypes: new Map(catalog.objectTypes) };
+  const screen = incompatible.objectTypes.get("monitor.generic")!;
+  incompatible.objectTypes.set(screen.id, {
+    ...screen,
+    placement: { ...screen.placement, vesaMm: [75] },
+  });
+  expect(editObject(setup, incompatible, id(1), mount, later).ok).toBe(false);
+  const mounted = edit(setup, mount);
+  expect(mounted.objects[0]).toMatchObject({
+    params: { stand: "vesa" },
+    mount: { parentId: id(3), socket: "vesa" },
+  });
+  expect(editObject(mounted, catalog, id(2), mount, later).ok).toBe(false);
+  for (const value of [id(1), id(2), id(99)])
+    expect(editObject(setup, catalog, id(1), { kind: "mount", value }, later).ok).toBe(false);
+  for (const kind of ["rotation", "y", "x"] as const)
+    expect(editObject(mounted, catalog, id(1), { kind, value: 12 }, later).ok).toBe(false);
+  for (const kind of ["rotation", "y"] as const)
+    expect(editObject(mounted, catalog, id(3), { kind, value: 12 }, later).ok).toBe(false);
+  const switched = edit(mounted, { kind: "mount", value: id(4) });
+  const moved = edit(switched, { kind: "x", value: 703 }, 4);
+  expect(moved.objects[3]!.transform).toEqual({ x: 3, z: -320, rotationY: 0 });
+  const centre = resolveSceneObjects(catalog, moved.objects)[0]!.transform;
+  expect(centre.x).toBeCloseTo(3 + 450 * Math.sqrt(0.96));
+  const detached = edit(moved, { kind: "mount", value: null });
+  expect(detached.objects[0]).toMatchObject({
+    mount: null,
+    params: { stand: "stand" },
+    transform: centre,
+  });
+  const beyond = edit(moved, { kind: "x", value: 1400 }, 4);
+  const result = unmountMonitor(beyond, catalog, id(1), later);
+  if (!result.ok) throw new Error(result.error);
+  expect(result.value.objects[0]!.transform).toEqual({ x: 700, z: -210, rotationY: 0 });
+  expect(result.value.objects[1]).toBe(pair.objects[1]);
+});
