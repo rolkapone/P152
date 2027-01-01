@@ -12,8 +12,8 @@ import {
   type Texture,
 } from "three";
 import {
-  objectSupportHeightMm,
-  objectFootprint,
+  localBases,
+  objectRestHeightMm,
   cabinetPoses,
   type Material,
   type ObjectSpec,
@@ -125,7 +125,7 @@ function batches(objects: readonly PlacedObject[], deskHeightMm: number): Batch[
     const key = JSON.stringify(spec);
     const group: Batch = groups.get(key) ?? { spec, poses: [], owners: [] };
     group.owners.push(index);
-    const y = deskHeightMm + objectSupportHeightMm(item, objects);
+    const y = deskHeightMm + objectRestHeightMm(item, objects);
     group.poses.push(
       new Matrix4()
         .makeRotationY(transform.rotationY * DEG2RAD)
@@ -190,17 +190,15 @@ function instanceRange(mesh: InstancedMesh, start: number, count: number) {
 
 function placement(item: PlacedObject, objects: readonly PlacedObject[]) {
   const { spec, transform } = item;
-  const support = objectSupportHeightMm(item, objects);
+  const bases = localBases(item);
+  const support = objectRestHeightMm(item, objects, bases);
   const ranges: ReturnType<typeof instanceRange>[] = [];
   const current = { ...transform };
-  const localBase = objectFootprint(spec, { ...transform, x: 0, z: 0 }).find(
-    (p) => p.role === "base",
-  )?.corners;
   return {
     spec,
     transform: current,
     ranges,
-    localBase,
+    bases,
     support,
     translate(x: number, z: number, height: number) {
       if (x === current.x && z === current.z && height === this.support) return;
@@ -266,15 +264,15 @@ export class ObjectLayer {
     item.translate(x, z, item.support);
     if (item.spec.type === "mousepad") {
       for (const row of this.rows) {
-        if (row.spec.restsOn.includes("mousepad") && row.localBase)
+        if (row.bases.length)
           row.translate(
             row.transform.x,
             row.transform.z,
-            objectSupportHeightMm(row, this.rows, row.localBase),
+            objectRestHeightMm(row, this.rows, row.bases),
           );
       }
-    } else if (item.localBase) {
-      item.translate(x, z, objectSupportHeightMm(item, this.rows, item.localBase));
+    } else if (item.bases.length) {
+      item.translate(x, z, objectRestHeightMm(item, this.rows, item.bases));
     }
   }
 
@@ -334,7 +332,7 @@ export class ObjectLayer {
         this.rows[i]!.translate(
           item.transform.x,
           item.transform.z,
-          objectSupportHeightMm(item, objects),
+          objectRestHeightMm(item, objects, this.rows[i]!.bases),
         );
       }
       return;

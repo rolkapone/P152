@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { testCatalog } from "../../../tests/unit/helpers/fixtures";
 import { objectSpec } from "../catalog/object";
 import type { ParamValue } from "../schema/setupV1";
-import { objectFootprint, objectSupportHeightMm, type PlacedObject } from "./objectFootprint";
+import {
+  objectFootprint,
+  objectRestHeightMm,
+  objectSupportHeightMm,
+  type PlacedObject,
+} from "./objectFootprint";
 
 function placed(
   type: string,
@@ -81,5 +86,24 @@ describe("footprints in desk coordinates", () => {
       placed("mousepad", 0, 0, 37, { width: 260, depth: 200, corner });
     expect(objectSupportHeightMm(monitor, [pad(0)])).toBe(4);
     expect(objectSupportHeightMm(monitor, [pad(8)])).toBe(0);
+  });
+
+  it("draws any object touching a mat on top of it, but not one merely alongside", () => {
+    const mat = placed("mousepad", 0, 0, 0, { width: 400, depth: 400, corner: 20 });
+    const rest = (x: number, z: number, turn = 0) =>
+      objectRestHeightMm(placed("pc-case", x, z, turn, { width: 200, depth: 400 }), [mat]);
+    expect(rest(0, 0)).toBe(4);
+    expect(rest(299, 0)).toBe(4);
+    expect(rest(300, 0)).toBe(0);
+    // Across the whole mat, with no corner of either one inside the other.
+    expect(rest(0, 0, 90)).toBe(4);
+    expect(rest(399, 0, 90)).toBe(4);
+    expect(rest(400, 0, 90)).toBe(0);
+    // The square corners would meet, the rounded one (20 mm) leaves a gap of 5.9 mm.
+    expect(rest(298, 398)).toBe(0);
+    expect(rest(293, 393)).toBe(4);
+    // A mat never climbs on another one, and a clamp holds the top itself.
+    expect(objectRestHeightMm(placed("mousepad"), [mat])).toBe(0);
+    expect(objectRestHeightMm(placed("monitor-arm"), [mat])).toBe(0);
   });
 });

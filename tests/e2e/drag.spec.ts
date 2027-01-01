@@ -58,8 +58,8 @@ test("UX-1/2/3/4/7 off-centre grip, mat, live dimensions, fixed camera and one a
   await expect(field(page, "Y mm")).toHaveValue("180");
   await expect(page.locator("[data-guides] path").first()).toHaveAttribute("d", /^M.*L.*L/);
   await expect.poll(() => origins(page, "keyboard:body")).toEqual([[0, 744, 170]]);
-  await page.mouse.move(...(await point(page, -460, 170)));
-  await expect.poll(() => origins(page, "keyboard:body")).toEqual([[-500, 740, 170]]);
+  await page.mouse.move(...(await point(page, -540, 170)));
+  await expect.poll(() => origins(page, "keyboard:body")).toEqual([[-580, 740, 170]]);
   await page.mouse.move(...(await point(page, 40, 170)));
   expect(await pose(page)).toEqual(before);
   await page.mouse.up();

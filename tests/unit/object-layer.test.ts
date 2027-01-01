@@ -311,8 +311,11 @@ it("UX-2 updates support in both directions for a dragged device or mat, keeping
   const contacts = f.mesh("object-contacts");
   const initial = contacts.instanceMatrix.array.slice();
   expect(origins(keyboard)).toEqual([[45, 744, 120]]);
+  // Still 75 mm over the edge of the mat, then clear of it.
   f.layer.move(3, -1, -480, 150);
-  expect(origins(keyboard)).toEqual([[-480, 740, 150]]);
+  expect(origins(keyboard)).toEqual([[-480, 744, 150]]);
+  f.layer.move(3, -1, -560, 150);
+  expect(origins(keyboard)).toEqual([[-560, 740, 150]]);
   expect(contacts.instanceMatrix.array).not.toEqual(initial);
   f.layer.move(3, -1, 45, 120);
   expect(contacts.instanceMatrix.array).toEqual(initial);
