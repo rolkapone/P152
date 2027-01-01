@@ -27,7 +27,7 @@
   },
   "simple-git-hooks": {
     "pre-commit": "pnpm exec lint-staged",
-    "commit-msg": "node scripts/commit-msg.mjs .git/COMMIT_EDITMSG"
+    "commit-msg": "node scripts/commit-msg.mjs \"$1\""
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,json,css,html}": "prettier --write",
