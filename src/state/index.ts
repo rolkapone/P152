@@ -46,3 +46,4 @@ export {
   type SetupDocumentOptions,
   type SetupDocumentState,
 } from "./document/setupDocumentStore";
+export { prepareMove, type PositionPreview } from "./document/movePreview";

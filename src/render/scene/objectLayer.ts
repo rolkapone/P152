@@ -7,10 +7,13 @@ import {
   PlaneGeometry,
   Vector3,
   type MeshStandardMaterial,
+  type Raycaster,
+  type Intersection,
   type Texture,
 } from "three";
 import {
   objectSupportHeightMm,
+  objectFootprint,
   cabinetPoses,
   type Material,
   type ObjectSpec,
@@ -111,15 +114,17 @@ function finish(catalog: Materials, entry: Material, effect: string, image?: Tex
 interface Batch {
   spec: ObjectSpec;
   poses: Matrix4[];
+  owners: number[];
 }
 
 /** Group only equal, fully resolved specifications, independent of input parameter order. */
 function batches(objects: readonly PlacedObject[], deskHeightMm: number): Batch[] {
   const groups = new Map<string, Batch>();
-  for (const item of objects) {
+  for (const [index, item] of objects.entries()) {
     const { spec, transform } = item;
     const key = JSON.stringify(spec);
-    const group = groups.get(key) ?? { spec, poses: [] };
+    const group: Batch = groups.get(key) ?? { spec, poses: [], owners: [] };
+    group.owners.push(index);
     const y = deskHeightMm + objectSupportHeightMm(item, objects);
     group.poses.push(
       new Matrix4()
@@ -131,30 +136,83 @@ function batches(objects: readonly PlacedObject[], deskHeightMm: number): Batch[
   return [...groups.values()];
 }
 
-function addContacts(batch: Batch, planes: Matrix4[], lift: number) {
+function addContacts(batch: Batch, planes: Matrix4[], owners: number[], lift: number) {
   const { spec, poses } = batch;
   if (spec.type === "mousepad" || spec.type === "monitor-arm") return;
   const base = spec.type === "monitor" ? spec.base : spec;
   if (!base) return;
   const { widthMm: w, depthMm: d } = base;
-  const shadow = (pose: Matrix4, width: number, depth: number, x = 0, z = 0, turn = 0) => {
+  const shadow = (
+    owner: number,
+    pose: Matrix4,
+    width: number,
+    depth: number,
+    x = 0,
+    z = 0,
+    turn = 0,
+  ) => {
     const local = new Matrix4()
       .makeRotationY(turn)
       .setPosition(mmToM(x), lift, mmToM(z))
       .scale(new Vector3(mmToM(width), 1, mmToM(depth)));
     planes.push(local.premultiply(pose));
+    owners.push(owner);
   };
-  for (const pose of poses) {
+  for (const [index, pose] of poses.entries()) {
+    const owner = batch.owners[index]!;
     if (spec.type === "speakers") {
-      for (const { x, turn } of cabinetPoses(spec)) shadow(pose, w * 1.3, d * 1.3, x, 0, turn);
+      for (const { x, turn } of cabinetPoses(spec))
+        shadow(owner, pose, w * 1.3, d * 1.3, x, 0, turn);
       continue;
     }
-    shadow(pose, w * 1.3, d * 1.3);
+    shadow(owner, pose, w * 1.3, d * 1.3);
     if (spec.type === "pc-case") {
       for (const x of [26 - w / 2, w / 2 - 26])
-        for (const z of [30 - d / 2, d / 2 - 30]) shadow(pose, 62, 54, x, z);
+        for (const z of [30 - d / 2, d / 2 - 30]) shadow(owner, pose, 62, 54, x, z);
     }
   }
+}
+
+// Absolute offsets from the original instance buffer avoid drift on repeated previews.
+function instanceRange(mesh: InstancedMesh, start: number, count: number) {
+  const attr = mesh.instanceMatrix;
+  const end = (start + count) * 16;
+  const base = attr.array.slice(start * 16, end);
+  return (x: number, y: number, z: number) => {
+    for (let p = start * 16 + 12, i = 12; p < end; p += 16, i += 16) {
+      attr.array[p] = base[i]! + x;
+      attr.array[p + 1] = base[i + 1]! + y;
+      attr.array[p + 2] = base[i + 2]! + z;
+    }
+    attr.needsUpdate = true;
+  };
+}
+
+function placement(item: PlacedObject, objects: readonly PlacedObject[]) {
+  const { spec, transform } = item;
+  const support = objectSupportHeightMm(item, objects);
+  const ranges: ReturnType<typeof instanceRange>[] = [];
+  const current = { ...transform };
+  const localBase = objectFootprint(spec, { ...transform, x: 0, z: 0 }).find(
+    (p) => p.role === "base",
+  )?.corners;
+  return {
+    spec,
+    transform: current,
+    ranges,
+    localBase,
+    support,
+    translate(x: number, z: number, height: number) {
+      if (x === current.x && z === current.z && height === this.support) return;
+      current.x = x;
+      current.z = z;
+      this.support = height;
+      const dx = mmToM(x - transform.x),
+        dy = mmToM(height - support),
+        dz = mmToM(z - transform.z);
+      for (const apply of ranges) apply(dx, dy, dz);
+    },
+  };
 }
 
 export class ObjectLayer {
@@ -171,6 +229,54 @@ export class ObjectLayer {
     },
   );
   private releases: Release[] = [];
+  private owners = new Map<InstancedMesh, number[]>();
+  private rows: ReturnType<typeof placement>[] = [];
+  private readonly hits: Intersection[] = [];
+  private height = 0;
+
+  pick(ray: Raycaster) {
+    this.hits.length = 0;
+    for (const mesh of this.owners.keys()) mesh.raycast(ray, this.hits);
+    let nearest = Infinity,
+      index = -1;
+    for (const hit of this.hits) {
+      if (hit.distance >= nearest) continue;
+      nearest = hit.distance;
+      const mesh = hit.object as InstancedMesh;
+      const owners = this.owners.get(mesh)!;
+      index = owners[Math.floor((hit.instanceId! * owners.length) / mesh.count)]!;
+    }
+    return index;
+  }
+
+  pose(index: number) {
+    return this.rows[index]!;
+  }
+
+  /** Touch only the moving instance, its dependent screen, or equipment resting on a moving pad. */
+  move(index: number, child: number, x: number, z: number) {
+    const item = this.rows[index]!;
+    const screen = this.rows[child];
+    if (screen)
+      screen.translate(
+        screen.transform.x + (x - item.transform.x),
+        screen.transform.z + (z - item.transform.z),
+        0,
+      );
+    item.translate(x, z, item.support);
+    if (item.spec.type === "mousepad") {
+      for (const row of this.rows) {
+        if (row.spec.restsOn.includes("mousepad") && row.localBase)
+          row.translate(
+            row.transform.x,
+            row.transform.z,
+            objectSupportHeightMm(row, this.rows, row.localBase),
+          );
+      }
+    } else if (item.localBase) {
+      item.translate(x, z, objectSupportHeightMm(item, this.rows, item.localBase));
+    }
+  }
 
   constructor(
     private readonly catalog: Materials,
@@ -216,6 +322,26 @@ export class ObjectLayer {
   }
 
   update(objects: readonly PlacedObject[], deskHeightMm: number) {
+    if (
+      deskHeightMm === this.height &&
+      objects.length === this.rows.length &&
+      objects.every(
+        ({ spec, transform }, i) =>
+          spec === this.rows[i]!.spec && transform.rotationY === this.rows[i]!.transform.rotationY,
+      )
+    ) {
+      for (const [i, item] of objects.entries()) {
+        this.rows[i]!.translate(
+          item.transform.x,
+          item.transform.z,
+          objectSupportHeightMm(item, objects),
+        );
+      }
+      return;
+    }
+    const rows = objects.map((item) => placement(item, objects));
+    const owners = new Map<InstancedMesh, number[]>();
+    const contacts: number[] = [];
     const releases: Release[] = [];
     const meshes: InstancedMesh[] = [];
     const planes: Matrix4[] = [];
@@ -223,8 +349,16 @@ export class ObjectLayer {
       for (const batch of batches(objects, deskHeightMm)) {
         const shapeKey = JSON.stringify({ ...batch.spec, materials: undefined });
         const parts = this.shapes.take(releases, shapeKey, () => geometries(batch.spec));
-        for (const part of parts) meshes.push(this.slot(batch, part, releases));
-        addContacts(batch, planes, this.contact.liftY * 0.3);
+        for (const part of parts) {
+          const mesh = this.slot(batch, part, releases);
+          meshes.push(mesh);
+          owners.set(mesh, batch.owners);
+          const stride = mesh.count / batch.owners.length;
+          batch.owners.forEach((owner, i) =>
+            rows[owner]!.ranges.push(instanceRange(mesh, i * stride, stride)),
+          );
+        }
+        addContacts(batch, planes, contacts, this.contact.liftY * 0.3);
       }
       if (planes.length) {
         const { material } = this.shadows.take(releases, "shadow", () =>
@@ -240,6 +374,7 @@ export class ObjectLayer {
         shadows.renderOrder = 1;
         planes.forEach((pose, i) => shadows.setMatrixAt(i, pose));
         shadows.computeBoundingSphere();
+        contacts.forEach((owner, i) => rows[owner]!.ranges.push(instanceRange(shadows, i, 1)));
         meshes.push(shadows);
       }
     } catch (error) {
@@ -247,12 +382,20 @@ export class ObjectLayer {
       throw error;
     }
     this.dispose();
+    this.height = deskHeightMm;
+    this.rows = rows;
+    this.owners = owners;
+    // Keep a conservative broad phase across all translations on the largest desk.
+    for (const mesh of meshes) mesh.boundingSphere!.radius += 5;
     this.releases = releases;
     if (meshes.length) this.root.add(...meshes);
   }
 
   dispose() {
     this.root.clear();
+    this.rows = [];
+    this.owners.clear();
+    this.hits.length = 0;
     for (const release of this.releases) release();
     this.releases = [];
   }

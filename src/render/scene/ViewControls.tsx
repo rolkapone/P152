@@ -52,11 +52,15 @@ export function ViewControls({
     });
     rig.current = next;
     const detach = store.attachController(next);
+    const release = useSceneView.subscribe((state, previous) => {
+      if (state.holding !== previous.holding) next.holdObject(state.holding);
+    });
     const unsubscribe = useShellLayout.subscribe((state, previous) => {
       if (state.freeZone !== previous.freeZone) next.freeZoneChanged();
     });
     return () => {
       unsubscribe();
+      release();
       detach();
       next.dispose();
       rig.current = null;

@@ -304,3 +304,37 @@ describe("the object layer follows the document (US-008)", () => {
     f.release();
   }, 10_000);
 });
+
+it("UX-2 updates support in both directions for a dragged device or mat, keeping the contacts", () => {
+  const f = fixture();
+  const keyboard = f.mesh("keyboard:body");
+  const contacts = f.mesh("object-contacts");
+  const initial = contacts.instanceMatrix.array.slice();
+  expect(origins(keyboard)).toEqual([[45, 744, 120]]);
+  f.layer.move(3, -1, -480, 150);
+  expect(origins(keyboard)).toEqual([[-480, 740, 150]]);
+  expect(contacts.instanceMatrix.array).not.toEqual(initial);
+  f.layer.move(3, -1, 45, 120);
+  expect(contacts.instanceMatrix.array).toEqual(initial);
+  f.layer.move(2, -1, -600, -200);
+  expect(origins(keyboard)).toEqual([[45, 740, 120]]);
+  f.layer.move(2, -1, 115, 105);
+  expect(origins(keyboard)).toEqual([[45, 744, 120]]);
+  expect(contacts.instanceMatrix.array).toEqual(initial);
+  f.release();
+});
+
+it("UX-2 isolates one keyboard in the batch of twenty, including all of its keys", () => {
+  const f = fixture("twenty");
+  const keys = f.mesh("keyboard:keycaps");
+  const before = origins(keys);
+  const body = origins(f.mesh("keyboard:body"));
+  const [, y, z] = body[1]!;
+  f.layer.move(8, -1, -535, z!);
+  const after = origins(keys);
+  expect(origins(f.mesh("keyboard:body"))).toEqual(body.with(1, [-535, y!, z!]));
+  expect(after.slice(0, 104)).toEqual(before.slice(0, 104));
+  expect(after.slice(208)).toEqual(before.slice(208));
+  expect(after.slice(104, 208)).toEqual(before.slice(104, 208).map(([x, y, z]) => [x! + 20, y, z]));
+  f.release();
+});

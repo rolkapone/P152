@@ -726,3 +726,8 @@
   outline-offset: calc(-2 * var(--focus-width));
   box-shadow: none;
 }
+
+/* Keep Alerts below the fold if the editing chunk is still in flight on first add. */
+.pendingFields {
+  min-height: 100vh;
+}

@@ -191,6 +191,9 @@
 
 /* material-thin + float (thin: primary text and icons only, design-system.md §5). */
 .bar {
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
   position: relative;
   display: flex;
   /* 2 px between the pills, 4 px around them (3 px under 420 px): mockup values. */
@@ -200,6 +203,20 @@
   animation: rise var(--duration-spring) var(--ease-spring) both;
 }
 
+.bar button:last-child {
+  position: relative;
+  margin-inline-start: var(--space-1);
+}
+.bar button:last-child::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(-1 * var(--space-1));
+  height: var(--space-5);
+  border-inline-start: var(--border-width) solid var(--color-separator);
+}
+.bar button:focus-visible {
+  outline-offset: calc(-1 * var(--focus-width));
+}
 @container scene (max-width: 420px) {
   .bar {
     padding: calc(var(--space-1) * 3 / 4);
@@ -259,4 +276,8 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+[data-scene-status]:has(canvas[data-dragging]) .tip {
+  visibility: hidden;
 }

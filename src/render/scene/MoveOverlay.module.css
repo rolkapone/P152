@@ -1,0 +1,89 @@
+.overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: var(--color-text);
+  font: var(--font-subheadline);
+  font-variant-numeric: tabular-nums;
+}
+.overlay path {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke: var(--scene-outline-outer);
+  stroke-width: 5.5;
+}
+.overlay path + path {
+  stroke: var(--scene-outline-inner);
+  stroke-width: 2.4;
+}
+.overlay [data-hover] path {
+  stroke-width: 3;
+}
+.overlay [data-hover] path + path {
+  stroke-width: 1.5;
+}
+.overlay [data-guides] path {
+  stroke: var(--scene-outline-inner);
+  stroke-width: 4;
+}
+.overlay [data-guides] path + path {
+  stroke: var(--scene-outline-outer);
+  stroke-width: 2;
+}
+.overlay [data-dimensions]:not([hidden]) {
+  position: absolute;
+  left: calc(var(--dl, 0px) + var(--space-2));
+  right: calc(var(--dr, 0px) + var(--space-2));
+  top: var(--space-16);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.overlay span {
+  background: var(--color-surface);
+  color: var(--color-accent-subtle-text);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-1);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+.overlay span:last-child {
+  color: var(--color-text);
+  background: var(--material-solid);
+  font-weight: var(--weight-medium);
+}
+@media (max-width: 639px) {
+  .overlay [data-dimensions]:not([hidden]) {
+    top: calc(var(--space-16) + var(--space-8));
+  }
+}
+.overlay [data-dimensions][data-below]:not([hidden]) {
+  top: auto;
+  bottom: calc(var(--space-16) + var(--space-5));
+}
+@media (max-width: 440px) {
+  .overlay [data-dimensions][data-below]:not([hidden]) {
+    bottom: calc(2 * var(--space-16));
+  }
+}
+@media (max-height: 460px) {
+  .overlay span {
+    padding: var(--space-1) var(--space-2);
+  }
+  .overlay [data-dimensions]:not([hidden]) {
+    gap: var(--space-1);
+  }
+}
+:global(canvas[data-cursor="grab"]) {
+  cursor: grab;
+}
+:global(canvas[data-cursor="move"]) {
+  cursor: move;
+}
+:global(canvas[data-cursor="grabbing"]),
+:global(canvas[data-dragging]) {
+  cursor: grabbing;
+}

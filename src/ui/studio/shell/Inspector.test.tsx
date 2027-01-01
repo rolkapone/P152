@@ -5,6 +5,7 @@ import { bundledCatalog } from "../../../../tests/unit/helpers/bundledCatalog";
 import { axeViolations, renderWithI18n } from "../../../../tests/unit/helpers/ui";
 import { createSetup, type ObjectSpec } from "../../../core";
 import {
+  prepareMove,
   connectSceneDesk,
   createSceneDeskStore,
   useSetupDocument,
@@ -25,7 +26,7 @@ afterEach(() => {
   useSetupDocument.setState(initial, true);
   useShellLayout.setState(layout, true);
 });
-function open(...types: ObjectSpec["type"][]) {
+async function open(...types: ObjectSpec["type"][]) {
   let n = 0;
   initial.open(
     catalog,
@@ -35,6 +36,7 @@ function open(...types: ObjectSpec["type"][]) {
   types.forEach((type) => expect(initial.add(type)).toBe("added"));
   disconnect = connectSceneDesk(useSetupDocument, scene);
   const { container } = renderWithI18n(<StudioShell>{null}</StudioShell>);
+  if (types.length) await panel().findByRole("spinbutton", { name: "X mm" });
   return { user: userEvent.setup(), container };
 }
 const panel = () => within(screen.getByRole("region", { name: "Properties" }));
@@ -79,8 +81,8 @@ it.each([
   ],
 ] as const)(
   "shows %s dimensions, field order and inclusive catalog limits",
-  (kind, summary, expected) => {
-    open(kind);
+  async (kind, summary, expected) => {
+    await open(kind);
     expect(panel().getByText(summary)).toBeTruthy();
     const inputs = panel().getAllByRole("spinbutton").slice(3);
     expect(inputs).toHaveLength(expected.length);
@@ -106,7 +108,7 @@ it.each([
 );
 
 it("updates both cabinet parameters while summarizing just one cabinet", async () => {
-  const { user } = open("speakers");
+  const { user } = await open("speakers");
   type(field("Spacing mm"), "905");
   await user.keyboard("{Enter}");
   expect(panel().getByRole("alert").textContent).toBe("Use increments of 10 mm.");
@@ -124,7 +126,7 @@ it.each([
 ] as const)(
   "writes the %s choice as a boolean and exposes only rendered settings",
   async (kind, label, key, initialLabel, next, value) => {
-    const { user, container } = open(kind);
+    const { user, container } = await open(kind);
     const choice = list(label);
     expect(choice.selectedOptions[0]!.text).toBe(initialLabel);
     expect(panel().queryByText(/color temperature/i)).toBeNull();
@@ -137,7 +139,7 @@ it.each([
 );
 
 it("Escape cancels a placement preview without protecting the monitor from automatic layout", async () => {
-  const { user } = open("monitor");
+  const { user } = await open("monitor");
   type(field("X mm"), "703");
   expect(scene.getState().objects[0]!.transform.x).toBe(3);
   await user.keyboard("{Escape}");
@@ -147,15 +149,15 @@ it("Escape cancels a placement preview without protecting the monitor from autom
   expect(state().setup!.objects.map((o) => Math.round(o.transform.x))).toEqual([-266, 356]);
 });
 
-it("UX-1 shows only the model and summary until the first addition", () => {
-  open();
+it("UX-1 shows only the model and summary until the first addition", async () => {
+  await open();
   expect(panel().getByText("Standard desk")).toBeTruthy();
   expect(panel().getByText("1400 × 700 × 740 mm")).toBeTruthy();
   expect(panel().queryByRole("combobox")).toBeNull();
 });
 
 it("UX-1/4 orders and numbers objects, keeps selection, drops drafts without stealing focus", async () => {
-  const { user } = open("monitor", "monitor");
+  const { user } = await open("monitor", "monitor");
   expect(labels()).toEqual(["Standard desk", "Monitor 1", "Monitor 2"]);
   expect(list().value).toBe(id(2));
   type(field("Panel depth mm"), "55");
@@ -182,7 +184,7 @@ it("UX-1/4 orders and numbers objects, keeps selection, drops drafts without ste
 });
 
 it("UX-2/7/9 follows the native tab order, converts X/Y exactly and preserves negative source rotation until edited", async () => {
-  const { user } = open("keyboard");
+  const { user } = await open("keyboard");
   const setup = state().setup!;
   const item = setup.objects[0]!;
   act(() =>
@@ -221,7 +223,7 @@ it("UX-2/7/9 follows the native tab order, converts X/Y exactly and preserves ne
 });
 
 it("UX-3/7 previews the scene and summary separately and commits once", async () => {
-  const { user, container } = open("monitor");
+  const { user, container } = await open("monitor");
   const input = field("Diagonal in");
   expect(input.getAttribute("aria-valuemin")).toBe("19");
   expect(input.getAttribute("aria-valuemax")).toBe("49");
@@ -251,7 +253,7 @@ it("UX-3/7 previews the scene and summary separately and commits once", async ()
 });
 
 it("UX-4/7 rejects incomplete, textual, off-step and out-of-range drafts; first Tab returns focus once", async () => {
-  const { user, container } = open("monitor");
+  const { user, container } = await open("monitor");
   const depth = field("Panel depth mm");
   const before = state().setup;
   for (const [text, message] of [
@@ -301,7 +303,7 @@ it("UX-4/7 rejects incomplete, textual, off-step and out-of-range drafts; first 
 });
 
 it("UX-5 combines buttons, wheel, arrows, modifiers, bounds and catalog ticks", async () => {
-  const { user } = open("monitor");
+  const { user } = await open("monitor");
   const x = field("X mm");
   const wheel = () => fireEvent.wheel(x, { deltaY: -1, shiftKey: true });
   const original = x.value;
@@ -327,8 +329,8 @@ it("UX-5 combines buttons, wheel, arrows, modifiers, bounds and catalog ticks", 
   expect(diag.value).toBe("32.5");
 });
 
-it("UX-4 reveals the entire invalid field on refusal and reopening, without scrolling the page", () => {
-  open("monitor");
+it("UX-4 reveals the entire invalid field on refusal and reopening, without scrolling the page", async () => {
+  await open("monitor");
   const pane = list().closest("aside")!;
   const depth = field("Panel depth mm");
   const group = depth.parentElement!.parentElement!.parentElement!;
@@ -351,7 +353,7 @@ it("UX-4 reveals the entire invalid field on refusal and reopening, without scro
 });
 
 it("UX-2/4 refuses a point in the missing part of an L and keeps the previous scene", async () => {
-  const { user } = open("keyboard");
+  const { user } = await open("keyboard");
   act(() => {
     initial.chooseDesk("desk.corner/standard");
   });
@@ -370,7 +372,7 @@ it("UX-2/4 refuses a point in the missing part of an L and keeps the previous sc
 });
 
 it("UX-1/5 uses instance labels, localized names and the catalog steps on the remaining types", async () => {
-  const { user } = open("mouse", "mousepad", "pc-case");
+  const { user } = await open("mouse", "mousepad", "pc-case");
   const setup = state().setup!;
   act(() =>
     useSetupDocument.setState({
@@ -394,7 +396,7 @@ it("UX-1/5 uses instance labels, localized names and the catalog steps on the re
 });
 
 it("UX-6/7 hides occupied arms, follows the current arm and restores the stand", async () => {
-  const { user, container } = open("monitor", "monitor", "monitor-arm");
+  const { user, container } = await open("monitor", "monitor", "monitor-arm");
   expect(panel().getByText("Fixed to back edge")).toBeTruthy();
   expect(panel().getByText("700 mm")).toBeTruthy();
   expect(panel().queryByRole("spinbutton", { name: "Rotation °" })).toBeNull();
@@ -421,7 +423,7 @@ it("UX-6/7 hides occupied arms, follows the current arm and restores the stand",
 });
 
 it("UX-8 retains a narrow drawer for a list or draft and returns focus on Escape", async () => {
-  const { user } = open("keyboard");
+  const { user } = await open("keyboard");
   act(() => useShellLayout.getState().setNarrow(true));
   const toggle = screen.getByRole("button", { name: "Properties and alerts panel" });
   await user.click(toggle);
@@ -434,4 +436,25 @@ it("UX-8 retains a narrow drawer for a list or draft and returns focus on Escape
   await user.keyboard("{Escape}");
   expect(document.activeElement).toBe(toggle);
   expect(useShellLayout.getState().rightOpen).toBe(false);
+});
+
+it("UX-3 follows both readouts without publishing a store snapshot per sample, then restores them", async () => {
+  await open("keyboard");
+  const move = prepareMove(state().selectedId!)!;
+  const initialX = field("X mm").value;
+  act(() => {
+    move.start();
+  });
+  const snapshot = state();
+  move.update({ x: 700, y: 180, worldX: 0, worldZ: 170 });
+  expect(field("X mm").value).toBe("700");
+  expect(field("Y mm").value).toBe("180");
+  move.update({ x: 703, y: 180, worldX: 3, worldZ: 170 });
+  expect(field("X mm").getAttribute("aria-valuenow")).toBe("703");
+  expect(state()).toBe(snapshot);
+  act(() => {
+    move.finish(false);
+  });
+  expect(field("X mm").value).toBe(initialX);
+  expect(field("X mm").getAttribute("aria-valuenow")).toBe(initialX);
 });

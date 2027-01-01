@@ -3,17 +3,20 @@
  * `section` named by its `h2`, with object properties and no fit verdict yet. The "Alerts"
  * title takes the focus from "Skip to alerts" (UX-4, US-005 T4), hence its id and tabindex.
  */
-import { useLayoutEffect, useRef } from "react";
+import { lazy, Suspense, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { deskSpecOf, objectSpecOf } from "../../../core";
 import { useSetupDocument, useShellLayout } from "../../../state";
 import { revealProperty } from "../../components/NumberField";
-import { hasFields, PropertyFields } from "./PropertyFields";
+import { objectNames } from "./objectNames";
+
 import { Icon } from "../../components/Icon";
 import { formatMillimetres } from "../../i18n/format";
 import { EmptyState } from "../../components/EmptyState";
 import { cx } from "../../components/cx";
 import styles from "./Shell.module.css";
+
+const PropertyFields = lazy(() => import("./PropertyFields"));
 
 export const ALERTS_TITLE_ID = "inspector-alerts-title";
 const PROPERTIES_TITLE_ID = "inspector-properties-title";
@@ -44,26 +47,7 @@ function Properties() {
   const deskName = customActive
     ? t("properties.custom")
     : (entry.presets?.find((p) => p.id === desk.presetId)?.name?.en ?? entry.name.en);
-  const labels = setup.objects.map(
-    (obj) =>
-      obj.label ??
-      (hasFields(obj.type)
-        ? t(`objects.${obj.type}`)
-        : catalog.objectTypes.get(obj.catalogId)?.name.en),
-  );
-  const names = new Map<string, string>();
-  const counts = new Map<string, number>();
-  setup.objects.forEach((obj, i) => {
-    const name = labels[i] ?? obj.type;
-    const index = (counts.get(name) ?? 0) + 1;
-    counts.set(name, index);
-    names.set(
-      obj.id,
-      labels.indexOf(name) === labels.lastIndexOf(name)
-        ? name
-        : t("properties.numbered", { name, index }),
-    );
-  });
+  const names = objectNames(setup, catalog, t);
   const item = setup.objects.find((obj) => obj.id === selectedId);
   const visible = preview?.find((obj) => obj.id === selectedId) ?? item;
   const spec = visible && objectSpecOf(catalog, visible);
@@ -113,19 +97,21 @@ function Properties() {
         )}
       </div>
       {item && spec && (
-        <PropertyFields
-          key={item.id}
-          item={item}
-          spec={spec}
-          catalog={catalog}
-          setup={setup}
-          desk={desk}
-          names={names}
-          selectArm={(id) => {
-            select(id);
-            picker.current?.focus();
-          }}
-        />
+        <Suspense fallback={<div className={styles.pendingFields} aria-busy="true" />}>
+          <PropertyFields
+            key={item.id}
+            item={item}
+            spec={spec}
+            catalog={catalog}
+            setup={setup}
+            desk={desk}
+            names={names}
+            selectArm={(id) => {
+              select(id);
+              picker.current?.focus();
+            }}
+          />
+        </Suspense>
       )}
     </>
   );

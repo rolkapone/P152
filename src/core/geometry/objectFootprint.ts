@@ -86,10 +86,17 @@ export function objectFootprint(
 }
 
 /** Height above the desk. A pad supports a compatible base only if it covers all four corners. */
-export function objectSupportHeightMm(item: PlacedObject, scene: readonly PlacedObject[]): number {
+export function objectSupportHeightMm(
+  item: PlacedObject,
+  scene: readonly PlacedObject[],
+  localBase?: readonly PointMm[],
+): number {
   const { spec, transform } = item;
   if (!spec.restsOn.includes("mousepad")) return 0;
-  const base = objectFootprint(spec, transform).find((part) => part.role === "base");
+  const base =
+    localBase ??
+    objectFootprint(spec, { ...transform, x: 0, z: 0 }).find((part) => part.role === "base")
+      ?.corners;
   if (!base) return 0;
   const required = spec.type === "monitor" ? "monitor-stand" : spec.type;
   let height = 0;
@@ -99,13 +106,17 @@ export function objectSupportHeightMm(item: PlacedObject, scene: readonly Placed
     const c = Math.cos(pose.rotationY * DEGREES);
     const s = Math.sin(pose.rotationY * DEGREES);
     const r = pad.cornerMm;
-    const covered = base.corners.every(([x, z]) => {
-      const dx = x - pose.x;
-      const dz = z - pose.z;
+    let covered = true;
+    for (const [x, z] of base) {
+      const dx = x + transform.x - pose.x;
+      const dz = z + transform.z - pose.z;
       const u = Math.max(0, Math.abs(dx * c - dz * s) - pad.widthMm / 2 + r);
       const v = Math.max(0, Math.abs(dx * s + dz * c) - pad.depthMm / 2 + r);
-      return Math.hypot(u, v) <= r + 1e-8;
-    });
+      if (Math.hypot(u, v) > r + 1e-8) {
+        covered = false;
+        break;
+      }
+    }
     if (covered) height = Math.max(height, pad.heightMm);
   }
   return height;

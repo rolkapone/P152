@@ -17,24 +17,9 @@ import { NumberField } from "../../components/NumberField";
 import { cx } from "../../components/cx";
 import styles from "./Shell.module.css";
 
-// Ordered catalog keys. Bounds, increments, options and defaults stay in the catalog.
-const fields = {
-  monitor: ["diagonalIn", "ratio", "curveRadius", "bezel", "depth"],
-  keyboard: ["format", "height", "tilt", "caseMargin"],
-  "monitor-arm": ["poleHeight", "reach", "clampDeskThickness", "vesa", "maxDiagonalIn"],
-  mouse: ["length", "width", "height"],
-  mousepad: ["width", "depth", "thickness", "corner"],
-  "pc-case": ["width", "height", "depth", "glassSide", "frontPanel", "fans"],
-  speakers: ["spacing", "toeIn", "width", "height", "depth"],
-  lamp: ["height", "reach", "baseDiameter", "headDiameter", "on"],
-  "controller-stand": ["width", "height", "depth", "showController"],
-} as const satisfies Record<ObjectSpec["type"], readonly string[]>;
+import { fields } from "./propertyKeys";
 const baseFields = ["standBaseW", "standBaseD"] as const;
 type Key = (typeof fields)[keyof typeof fields][number] | (typeof baseFields)[number];
-
-export function hasFields(type: string): type is keyof typeof fields {
-  return Object.hasOwn(fields, type);
-}
 
 interface Props {
   item: SetupObject;
@@ -96,7 +81,7 @@ function Mount({ item, spec, setup, catalog, names, selectArm }: Props & { spec:
   const help = useId();
   const [message, setMessage] = useState("");
   const current = item.mount?.parentId;
-  const follows = (id: string) => t("properties.follows", { name: names.get(id) });
+  const follows = (id: string) => t("move.follows", { name: names.get(id) });
   function change(value: string) {
     if (useSetupDocument.getState().edit({ kind: "mount", value: value || null }))
       setMessage(value ? follows(value) : t("properties.stand"));
@@ -122,7 +107,7 @@ function Mount({ item, spec, setup, catalog, names, selectArm }: Props & { spec:
         <div className={cx(styles.following)}>
           <span id={help}>{follows(current)}</span>
           <button type="button" onClick={() => selectArm(current)}>
-            {t("properties.selectArm")}
+            {t("move.selectArm")}
           </button>
         </div>
       )}
@@ -133,9 +118,10 @@ function Mount({ item, spec, setup, catalog, names, selectArm }: Props & { spec:
   );
 }
 
-export function PropertyFields(props: Props) {
+export default function PropertyFields(props: Props) {
   const { item, spec, desk, catalog } = props;
   const { t } = useTranslation();
+  const moving = useSetupDocument((state) => state.moving);
   const edit = useSetupDocument((state) => state.edit);
   const previewEdit = useSetupDocument((state) => state.previewEdit);
   const params = catalog.objectTypes.get(item.catalogId)!.params;
@@ -217,7 +203,9 @@ export function PropertyFields(props: Props) {
     return (
       <NumberField
         label={t(`properties.${kind}`)}
-        axis
+        key={kind + Boolean(moving)}
+        axis={kind}
+        moving={moving}
         hint={t(kind === "x" ? "properties.left" : "properties.front")}
         unit="mm"
         step={1}

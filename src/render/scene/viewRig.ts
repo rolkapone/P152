@@ -234,7 +234,7 @@ export class ViewRig implements ViewController {
     for (const [type, listener] of this.listeners)
       controls.addEventListener(type as "update", listener);
     controls.connect(this.element);
-    this.element.style.cursor = "grab";
+    this.element.dataset["cursor"] = "grab";
     this.invalidate();
   }
 
@@ -346,9 +346,14 @@ export class ViewRig implements ViewController {
   ): void {
     const same = sameDesk(desk, this.deskSpec);
     if (same && objects === this.objects) return;
+    const translated =
+      same &&
+      objects.length === this.objects.length &&
+      objects.every((item, i) => item.spec === this.objects[i]?.spec);
     this.objects = objects;
     this.desk = deskVolumeOf(desk, objects);
     this.deskLimits = cameraLimits(this.config, this.desk);
+    if (translated) return;
     if (same) {
       // Leave manual poses and pending custom-size reframes alone. A running transition
       // still finishes at its original time, with its requested orientation.
@@ -432,9 +437,24 @@ export class ViewRig implements ViewController {
     return { limitReached };
   }
 
+  holdObject(holding: boolean) {
+    if (holding) {
+      this.cancelReframe();
+      this.tween = null;
+      // Stop damping at the pose on screen. controls.stop() would jump to the end pose.
+      this.controls.getTarget(this.target, false);
+      this.controls.getSpherical(this.spherical, false);
+      void this.controls.moveTo(this.target.x, this.target.y, this.target.z, false);
+      void this.controls.rotateTo(this.spherical.theta, this.spherical.phi, false);
+      void this.controls.dollyTo(this.spherical.radius, false);
+    }
+    this.controls.enabled = !holding;
+  }
+
   /** Called before each rendered frame. */
   frame(deltaSeconds: number): void {
     const { controls, limits } = this;
+    if (!controls.enabled) return;
     const tween = this.tween;
     if (tween !== null) {
       const t = Math.min((this.now() - tween.start) / tween.duration, 1);
@@ -476,7 +496,7 @@ export class ViewRig implements ViewController {
     this.controls.disconnect();
     this.controls.dispose();
     this.camera.clearViewOffset();
-    this.element.style.cursor = "";
+    delete this.element.dataset["cursor"];
   }
 
   /**
@@ -520,7 +540,7 @@ export class ViewRig implements ViewController {
     this.tween = null;
     this.onPointerViewChange();
     const action = this.controls.currentAction;
-    this.element.style.cursor =
+    this.element.dataset["cursor"] =
       (action & (ACTION.TRUCK | ACTION.TOUCH_TRUCK)) !== 0 ? "move" : "grabbing";
     this.invalidate();
   };
@@ -536,6 +556,6 @@ export class ViewRig implements ViewController {
   };
 
   private readonly onControlEnd = () => {
-    this.element.style.cursor = "grab";
+    this.element.dataset["cursor"] = "grab";
   };
 }

@@ -4,13 +4,14 @@
  * rendered on demand (ADR-3D-08), NeutralToneMapping, VSM shadows updated on change only.
  */
 import { Canvas } from "@react-three/fiber";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { NeutralToneMapping, VSMShadowMap } from "three";
 import { studioDeskSpec, type Material, type StudioConfig } from "../../core";
 import { useSceneDesk } from "../../state";
 import { initialQualityTier, usePrefersReducedMotion, useTheme } from "../environment";
 import { Desk } from "./Desk";
 import { Lifecycle } from "./Lifecycle";
+import { MoveOverlay } from "./MoveOverlay";
 import { Objects } from "./Objects";
 import { Studio } from "./Studio";
 import { ViewControls } from "./ViewControls";
@@ -24,6 +25,7 @@ export interface SceneCanvasProps {
 }
 
 export default function SceneCanvas({ studio, materials }: SceneCanvasProps) {
+  const overlay = useRef<HTMLDivElement>(null);
   const theme = useTheme();
   const reducedMotion = usePrefersReducedMotion();
   const [tierName] = useState(() => initialQualityTier(studio.shadow.defaults));
@@ -54,35 +56,38 @@ export default function SceneCanvas({ studio, materials }: SceneCanvasProps) {
   );
 
   return (
-    <Canvas
-      frameloop="demand"
-      dpr={[1, tier.dprMax]}
-      gl={glOptions}
-      shadows={shadows}
-      camera={camera}
-      style={{ position: "absolute", inset: 0 }}
-    >
-      <Lifecycle desk={desk} />
-      <Studio config={studio} theme={theme} tier={tier} />
-      <Desk config={studio} desk={desk} materials={materials} />
-      <Objects
-        objects={objects}
-        deskHeightMm={desk.heightMm}
-        materials={materials}
-        contact={studio.lighting.contactShadow}
-      />
-      <ViewControls
-        config={studio}
-        desk={desk}
-        objects={objects}
-        groupReframes={groupReframes}
-        reducedMotion={reducedMotion}
-      />
-      {PerfProbe && (
-        <Suspense fallback={null}>
-          <PerfProbe />
-        </Suspense>
-      )}
-    </Canvas>
+    <>
+      <Canvas
+        frameloop="demand"
+        dpr={[1, tier.dprMax]}
+        gl={glOptions}
+        shadows={shadows}
+        camera={camera}
+      >
+        <Lifecycle desk={desk} />
+        <Studio config={studio} theme={theme} tier={tier} />
+        <Desk config={studio} desk={desk} materials={materials} />
+        <Objects
+          objects={objects}
+          desk={desk}
+          overlay={overlay}
+          materials={materials}
+          contact={studio.lighting.contactShadow}
+        />
+        <ViewControls
+          config={studio}
+          desk={desk}
+          objects={objects}
+          groupReframes={groupReframes}
+          reducedMotion={reducedMotion}
+        />
+        {PerfProbe && (
+          <Suspense fallback={null}>
+            <PerfProbe />
+          </Suspense>
+        )}
+      </Canvas>
+      <MoveOverlay ref={overlay} />
+    </>
   );
 }

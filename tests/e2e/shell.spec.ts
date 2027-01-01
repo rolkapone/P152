@@ -173,7 +173,7 @@ test("Tab order: skip links, toggles, tab, the desk list, 3D view, view bar, tip
   await page.goto("/");
   await waitForScene(page);
   const names: string[] = [];
-  for (let i = 0; i < 12; i += 1) {
+  for (let i = 0; i < 13; i += 1) {
     await page.keyboard.press("Tab");
     names.push(
       await page.evaluate(() => {
@@ -196,6 +196,7 @@ test("Tab order: skip links, toggles, tab, the desk list, 3D view, view bar, tip
     "Reset view",
     "Top",
     "Front",
+    "Snap",
     "Got it",
     "Hide tip",
   ]);
@@ -230,8 +231,12 @@ test("view keys do nothing while the focus is in the toolbar or a panel (UX-22)"
   await page.keyboard.press("1");
   await page.getByRole("tab", { name: "Desk" }).focus();
   await page.keyboard.press("2");
-  const pressed = viewBar(page).locator("[aria-pressed='true']");
-  await expect(pressed).toHaveCount(0);
+  // Snap is on by default (US-012): only the two views are concerned.
+  for (const name of ["Top", "Front"])
+    await expect(viewBar(page).getByRole("button", { name, exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
 });
 
 test("Reduce transparency (.no-glass): opaque materials, same layout", async ({ page }) => {

@@ -115,7 +115,7 @@ describe("ViewRig", () => {
     expect(posesEqual(rig.endPose(), viewPose(config, "reset", ASPECT), 1e-6)).toBe(true);
     const expected = positionOf(viewPose(config, "reset", ASPECT));
     expect(camera.position.distanceTo(new Vector3(...expected))).toBeLessThan(1e-6);
-    expect(element.style.cursor).toBe("grab");
+    expect(element.dataset["cursor"]).toBe("grab");
   });
 
   it("draws the target above the centre of the screen (lens shift for the view bar)", () => {
@@ -197,9 +197,9 @@ describe("ViewRig", () => {
   it("shows the move / grabbing cursor while dragging", () => {
     const { rig, element } = makeRig();
     rig.controls.dispatchEvent({ type: "controlstart" });
-    expect(element.style.cursor).toBe("grabbing");
+    expect(element.dataset["cursor"]).toBe("grabbing");
     rig.controls.dispatchEvent({ type: "controlend" });
-    expect(element.style.cursor).toBe("grab");
+    expect(element.dataset["cursor"]).toBe("grab");
   });
 
   it("reports the zoom limit and never goes under 0.9 m nor into the desk", () => {
@@ -242,7 +242,7 @@ describe("ViewRig", () => {
   it("releases the element on dispose", () => {
     const { rig, element } = makeRig();
     rig.dispose();
-    expect(element.style.cursor).toBe("");
+    expect(element.dataset["cursor"]).toBeUndefined();
     rigs.splice(rigs.indexOf(rig), 1);
   });
 });
@@ -674,4 +674,35 @@ describe("ViewRig: change of desk (US-006 UX-10, UX-11)", () => {
     expect(camera.position.z).toBeGreaterThan(wallZ + 0.29);
     expect(rig.endPose().radius).toBeLessThan(rig.limits.maxDistance - 0.5);
   });
+});
+
+it("UX-2 stops an in-flight transition and requests no frames while held or idle", () => {
+  const { camera, rig, advance, invalidate, settle } = makeRig();
+  rig.run({ type: "view", view: "top" });
+  advance(125);
+  rig.holdObject(true);
+  expect(rig.controls.enabled).toBe(false);
+  const before = camera.position.clone();
+  invalidate.mockClear();
+  advance(500);
+  expect(camera.position).toEqual(before);
+  expect(invalidate).not.toHaveBeenCalled();
+  rig.holdObject(false);
+  expect(rig.controls.enabled).toBe(true);
+  settle();
+  invalidate.mockClear();
+  advance(16);
+  expect(invalidate).not.toHaveBeenCalled();
+});
+
+it("UX-2 does not catch up to a damped keyboard step on release", () => {
+  const { camera, rig, advance, settle } = makeRig();
+  rig.run({ type: "turn", direction: "left" });
+  advance(10);
+  const before = camera.position.clone();
+  rig.holdObject(true);
+  advance(20);
+  rig.holdObject(false);
+  settle();
+  expect(camera.position.distanceTo(before)).toBeLessThan(1e-8);
 });

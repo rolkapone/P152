@@ -1,26 +1,65 @@
-import { useThree } from "@react-three/fiber";
-import { useLayoutEffect, useMemo } from "react";
-import type { Material, PlacedObject, StudioConfig } from "../../core";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
+import { useTranslation } from "react-i18next";
+import { useSceneView, useSetupDocument, type SceneObject } from "../../state";
+import { createDisplay } from "./MoveOverlay";
+import { bindMovement } from "./movement";
+import type { Material, DeskSpec, StudioConfig } from "../../core";
 import { requestShadowUpdate } from "./imperative";
 import { ObjectLayer } from "./objectLayer";
 
 interface Props {
-  readonly objects: readonly PlacedObject[];
-  readonly deskHeightMm: number;
+  readonly objects: readonly SceneObject[];
+  readonly desk: DeskSpec;
+  readonly overlay: RefObject<HTMLDivElement | null>;
   readonly materials: ReadonlyMap<string, Material>;
   readonly contact: StudioConfig["lighting"]["contactShadow"];
 }
 
-/** No frame callback. The layer owns the resources of the primitive, including its instances. */
-export function Objects({ objects, deskHeightMm, materials, contact }: Props) {
+/** On-demand projection only. The layer owns the resources of the primitive, including its instances. */
+export function Objects({ objects, desk, overlay, materials, contact }: Props) {
+  const deskHeightMm = desk.heightMm;
+  const camera = useThree((state) => state.camera);
+  const { t } = useTranslation();
+  const display = useRef<ReturnType<typeof createDisplay> | null>(null);
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
   const layer = useMemo(() => new ObjectLayer(materials, contact), [materials, contact]);
-  useLayoutEffect(() => () => layer.dispose(), [layer]);
   useLayoutEffect(() => {
     layer.update(objects, deskHeightMm);
     requestShadowUpdate(gl);
     invalidate();
   }, [layer, objects, deskHeightMm, gl, invalidate]);
+  useLayoutEffect(() => {
+    const root = overlay.current;
+    if (!root) return;
+    const screen = createDisplay(root, desk, objects, layer, camera, invalidate, t);
+    display.current = screen;
+    const stop = useSetupDocument.subscribe((next, prev) => {
+      if (next.selectedId !== prev.selectedId) invalidate();
+    });
+    const unbind = bindMovement({
+      canvas: gl.domElement,
+      camera,
+      desk,
+      objects,
+      layer,
+      display: screen,
+      refresh() {
+        requestShadowUpdate(gl);
+        invalidate();
+      },
+      lock(holding) {
+        useSceneView.setState({ holding });
+      },
+    });
+    return () => {
+      stop();
+      unbind();
+      display.current = null;
+    };
+  }, [gl, layer, desk, objects, camera, invalidate, overlay, t]);
+  useFrame(({ size }) => display.current?.draw(size.width, size.height), -0.5);
+  useLayoutEffect(() => () => layer.dispose(), [layer]);
   return <primitive object={layer.root} />;
 }
