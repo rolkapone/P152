@@ -104,6 +104,7 @@ Une ligne par décision, numérotation d'origine conservée (1 à 36 : ancien `b
 | 61 | 2027-01-01 | Le PO valide le Sprint 3 et demande de démarrer le Sprint 4 avec les cinq premiers objets et leur ajout à la scène. | [Revue du Sprint 3](sprints/sprint-3.md#revue) |
 | 62 | 2027-01-01 | Le PO valide 16 points sans achat, dans l’ordre US-008 (8), US-010 (3), puis SEC-13 (5). | [Sprint 4](sprints/sprint-4.md) |
 | 63 | 2027-01-01 | Pour US-008 et US-010, tester le mobile en émulation et reporter la seule mesure des 30 FPS sur smartphone réel si tous les autres contrôles passent. | [US-008](stories/US-008.md), [US-010](stories/US-010.md) |
+| 64 | 2027-01-01 | Le placement à la main fait partie du cœur du MVP. Le bras à pince de base reste dans US-009. Les variantes de bras et de positions d’écran seront estimées à part, plus tard, avec les assets. Suivre US-009 → US-011 → US-012 → US-013 → US-014 → US-015 → US-016 → US-017 → US-024. Tout saut ou changement d’ordre requiert l’accord du PO. | [Backlog fonctionnel](backlog.md#ordre-du-backlog-fonctionnel) |
 
 ## Questions ouvertes (long terme, non bloquantes)
 Voir [backlog.md](backlog.md).

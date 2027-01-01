@@ -1,6 +1,6 @@
 # Sprint 4 — Ajouter les cinq premiers objets au bureau
 
-**SEC-13 en cours le 1er janvier 2027 · 11 / 16 points livrés.** Le PO a validé le périmètre et le budget ([décisions 61 à 63](../decisions.md)).
+**16 / 16 points livrés le 1er janvier 2027. Validation du sprint en attente du PO.** Le périmètre et le budget relèvent des [décisions 61 à 63](../decisions.md).
 
 **Objectif.** Permettre de composer un premier setup à l’échelle réelle en ajoutant un écran, un boîtier PC, un clavier, une souris et un tapis depuis la bibliothèque.
 
@@ -12,18 +12,14 @@
 | 2 | [US-010](../stories/US-010.md) [UI][3D] | 3 | Interface US-005 et modèles US-008. Ajout, placement initial et sélection automatique. |
 | 3 | [SEC-13](../stories/SEC-13.md) | 5 | Après les objets et SEC-09. Mises à jour majeures dans l’ordre de la fiche, une PR par famille. |
 
-L’engagement de **16 pts sans achat** dépasse de 1,3 pt la moyenne des trois sprints (14,7). Aucune story supplémentaire prévue. La livraison des cinq modèles et de leur ajout porte le MVP à **46 / 99 pts** (53 restants). Le second lot de modèles, l’édition des propriétés, le déplacement et les alertes restent au backlog.
-
-Les deux stories livrées représentaient 8 et 3 points estimés. Aucun achat. Les relevés de quota couvrent tout le compte. Une comparaison de la consommation au devis par story est donc impossible.
+Les 11 pts produit portent le MVP à **46 / 99 pts** (53 restants). Les 5 pts de maintenance comptent dans la moyenne de **15 pts par sprint** sur quatre sprints. Aucune dépense. Les relevés globaux ne permettent ni d’attribuer la consommation à chaque story ni de la comparer aux estimations en points.
 
 ## Conception et réalisation
 
 1. Le [parcours UX](../design/ux/stories/US-010.md) fournit les dix critères d’ajout. Le 1er janvier 2027, avant le code, l’équipe a présenté au PO la [maquette des cinq ajouts](../design/ui/maquettes/US-010.html) avec la [planche 3D et les vues de dessus](../design/3d/US-008.md).
 2. US-008 — les [cinq modèles](../stories/US-008.md) ont été livrés le 1er janvier après un cycle de correction sur le nombre de ventilateurs de la tour. [Revue APPROVE](../reviews/US-008.md), [QA PASS](../qa/US-008.md) et [sécurité PASS](../security/scans/US-008.md).
 3. US-010 — la [bibliothèque et l’ajout](../stories/US-010.md) ont été livrés le 1er janvier après deux cycles de correction. La fiche réunit les liens vers la revue de code, le contrôle design, la QA et le scan de sécurité.
-4. SEC-13 — le développeur commence par Vite et son plugin React sur `feature/SEC-13-vite`, puis traite Vitest, TypeScript 6, jsdom et lint-staged. Pour chaque famille, le DevOps suit les PR correspondantes et la sécurité vérifie le verrou avant fusion.
-
-Pour chaque tâche, un commit. Après la revue de code, contrôler en parallèle le design si applicable, la QA des stories UI/3D et la sécurité. La voie STANDARD cible le diff. La voie RENFORCÉE comprend la revue approfondie et la mise à jour du modèle de menaces. Toute dépendance nouvelle ou tout asset téléchargé impose une réévaluation de la voie.
+4. SEC-13 — les [cinq familles d’outils](../stories/SEC-13.md#livraison-par-famille) ont été livrées en cinq PR, de Vite à lint-staged. Chacune a obtenu une revue APPROVE et un verdict de sécurité PASS, avec 884 tests locaux et 150 E2E réussis.
 
 ## Board
 
@@ -31,18 +27,34 @@ Pour chaque tâche, un commit. Après la revue de code, contrôler en parallèle
 |---|---|---|---|---|---|
 | US-008 | STANDARD | DONE | 1 / 3 | — | [#52](https://github.com/rolkapone/P152/pull/52) |
 | US-010 | STANDARD | DONE | 2 / 3 | — | [#54](https://github.com/rolkapone/P152/pull/54) |
-| SEC-13 | RENFORCÉE | IN PROGRESS | 0 / 3 | developer | — |
+| SEC-13 | RENFORCÉE | DONE | 0 / 3 | — | [#56 à #60](../stories/SEC-13.md#livraison-par-famille) |
 
-## Risques et suivi de la rétro
+## Revue
 
-| Risque | Probabilité / impact | Parade | Responsable |
-|---|---|---|---|
-| Charge supérieure à la vitesse moyenne | Moyenne / élevé | Faire le point après chaque livraison. Signaler au PO tout arbitrage de périmètre. | Scrum Master |
-| Dépassement du temps Playwright | Élevée / élevé | Suivre la marge pour chaque famille de SEC-13. Couvrir les combinaisons par tests unitaires et évaluer une répartition de la suite si nécessaire, sans retirer de preuve E2E. | QA et DevOps |
-| Dépassement des budgets 3D ou du poids initial | Moyenne / élevé | Mesurer chaque modèle puis la scène à 20 objets, sur GPU libre. Vérifier l’absence du banc de test dans la production. | Ingénieur 3D et QA |
-| Ajout hors plateau ou sur un objet | Moyenne / élevé | Tester les deux formes de plateau, les appuis autorisés, la saturation et le repli au centre. | Ingénieur 3D |
-| Incompatibilité entre versions majeures | Moyenne / élevé | Vérifier les versions réellement installées avant chaque famille. Distinguer dates de correction et de fusion pour chaque échéance de sécurité. | Développeur et sécurité |
+Les trois stories ont été livrées dans l’ordre prévu. La bibliothèque ajoute un objet à la fois et le sélectionne. Elle recherche une position libre et utilise le centre de la partie principale en dernier recours. À ce stade, « Fit not checked » indique que les alertes de compatibilité restent au [backlog](../backlog.md#ordre-du-backlog-fonctionnel).
 
-Sur la [PR #54](https://github.com/rolkapone/P152/actions/runs/53152995157), le job Playwright a pris **25 min 58 s sur 30 min** avec 150 tests réussis sur 150, soit **4 min 02 s de marge**. La durée varie selon le runner. Le job de la [PR #52](https://github.com/rolkapone/P152/pull/52) avait pris environ 14 min 49 s pour 146 tests. Ne pas lancer deux campagnes en parallèle.
+**Démo sous Windows**
 
-Les contrôles mobiles d’[US-008](../qa/US-008.md) et d’[US-010](../qa/US-010.md) ont eu lieu en émulation. La [décision 63](../decisions.md) limite le report à la mesure des 30 FPS sur smartphone réel pour ces deux stories.
+1. Dans PowerShell à la racine du projet, lancer `pnpm dev`, puis ouvrir l’adresse locale affichée.
+2. Sur le bureau de 140 × 70 cm, ouvrir « Objects ». Ajouter Monitor, Keyboard, Mouse, PC case puis Desk mat. Vérifier le [résultat](../qa/US-010/light-1366.jpg), le compteur et la sélection du tapis.
+3. Vérifier que le clavier et la souris reposent sur le tapis. Recharger la page, choisir un bureau d’angle et refaire le parcours. La [vue du bureau en L](../qa/US-010/corner-1600.jpg) montre les cinq objets hors de la découpe.
+
+**Limites de la revue**
+
+- La [QA des cinq modèles](../qa/US-008.md) et celle de [l’ajout](../qa/US-010.md) ont contrôlé 20 objets sur RTX 5070 et le rendu mobile en émulation. La [décision 63](../decisions.md) limite le report aux 30 FPS sur smartphone réel pour ces deux stories.
+- Le contrôle de sécurité du lot EXPRESS reste à réaliser. Pour SEC-13, les signatures Sigstore n’ont pas été vérifiées indépendamment et la CI de `main` après fusion reste non vérifiée.
+
+## Rétro
+
+**Ce qui a marché.** Les tests des géométries avant l’interface ont détecté les ventilateurs fractionnaires. La séparation des cinq familles d’outils a permis d’isoler les incompatibilités et de fermer les six PR Dependabot remplacées.
+
+**Difficultés.** Deux cycles ont été nécessaires pour conserver le focus, les erreurs et la scène visibles en paysage sur les petits écrans. Les durées de Playwright ont varié selon le runner. La [PR #54](https://github.com/rolkapone/P152/actions/runs/53152995157) a gardé 4 min 02 s de marge. Pour SEC-13, la marge minimale a été de 4 min 05 s sur la PR #59. Aucun test retiré, aucune répartition de la suite et aucun changement du délai de 30 min.
+
+**Suivi des actions du Sprint 3.** La première revue d’US-010 a bien contrôlé les petites hauteurs d’écran. Le planning a signalé l’absence de données de consommation par story. Aucune échéance de sécurité distincte à rapprocher des dates de fusion pour ces trois stories.
+
+| Action proposée | Responsable |
+|---|---|
+| Vérifier dès le premier passage la reprise après erreur et le dernier bouton à 320 px de hauteur. | QA et design UI |
+| Relever la durée du job Playwright sur chaque PR et évaluer une répartition si la marge se réduit. | DevOps |
+
+La validation du bilan et de la rétro revient au PO.

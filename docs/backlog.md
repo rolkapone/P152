@@ -9,11 +9,11 @@
 | Points « Could » MVP (hors total, bonus) | 9 (US-021, US-023, SEC-06) |
 | Maintenance et licence hors total MVP (ajoutées le 2026-11-01) | SEC-07 1, SEC-08 2, SEC-09 3, SEC-13 5, SEC-06a 3 (extrait de SEC-06 : SEC-06 passe à 2) = 14 pts, comptés dans la vitesse mais pas dans les 99 |
 | Points livrés | **46 / 99 = 46,5 %**. Les deux premiers sprints ont livré 16 pts MVP chacun. Le Sprint 3 en a ajouté 3 et le Sprint 4 en ajoute 11. |
-| Vitesse moyenne | **14,7 pts par sprint**, maintenance incluse (16 + 16 + 12 sur trois sprints). |
-| Dernier sprint | [Sprint 3](sprints/sprint-3.md#revue) validé le 1er janvier 2027, **12 / 12 pts livrés** (#24, #26, #43, #47, #49). |
-| Sprint en cours | [Sprint 4](sprints/sprint-4.md) · **11 / 16 pts livrés** avec US-008 (8) et US-010 (3). SEC-13 en cours (5 pts hors MVP). |
-| Projection MVP | 53 pts restants, soit environ 4 sprints à la vitesse moyenne des trois sprints terminés si toute la capacité va au MVP. L’estimation dépendra de la part de maintenance. |
-| Dernière mise à jour | 2027-01-01 après la fusion de la [PR #54](https://github.com/rolkapone/P152/pull/54). |
+| Vitesse moyenne | **15 pts par sprint**, maintenance incluse (16 + 16 + 12 + 16 sur quatre sprints). |
+| Dernier sprint validé | [Sprint 3](sprints/sprint-3.md#revue) validé le 1er janvier 2027, **12 / 12 pts livrés** (#24, #26, #43, #47, #49). |
+| Sprint en revue | [Sprint 4](sprints/sprint-4.md#revue) · **16 / 16 pts livrés** dans l’ordre US-008 (8), US-010 (3), SEC-13 (5 hors MVP). Validation du PO en attente. |
+| Projection MVP | 53 pts restants, soit environ 4 sprints à la vitesse moyenne observée si toute la capacité va au MVP. L’estimation dépendra de la part de maintenance. |
+| Dernière mise à jour | 2027-01-01 après la fusion de la [PR #60](https://github.com/rolkapone/P152/pull/60). |
 
 Détail du recalcul : 83 pts (kickoff) + SEC-01 (3) + SEC-02 (1) + SEC-03a (2 depuis la fin du Sprint 1) + SEC-03b (1) + SEC-04 (1) + SEC-05 (1) + US-024 (2, réglages d'alertes) + US-025 (2, Help et préférences d'affichage) = 96, puis +3 (US-005 5 → 8, restylage natif v0.4) = **99**. Les autres éléments issus de US-004 (dette, mineurs QA) sont des critères ajoutés à des stories existantes ou à SEC-06 (Could), sans point supplémentaire.
 Hypothèse : le premier déploiement public n'a lieu qu'à la fin du MVP (SEC-03a avant le premier push, SEC-03b avant ce déploiement, SEC-05 juste avant la release).
@@ -36,6 +36,12 @@ Aucune question ouverte pour le Sprint 2 : la question 1 (bornes du bureau) est 
 ---
 
 
+## Ordre du backlog fonctionnel
+
+**Le placement à la main fait partie du cœur du MVP.** Le bras à pince de base reste dans [US-009](stories/US-009.md). Les variantes de bras et de positions d’écran seront estimées à part, plus tard, avec les assets. Le périmètre et les points restent inchangés.
+
+La [décision 64](decisions.md) fixe l’ordre suivant. Après US-009 viennent les propriétés (US-011), le placement manuel (US-012), les autres manipulations (US-013), puis les alertes (US-014 → US-015 → US-016 → US-017 → US-024). Tout saut ou changement d’ordre requiert l’accord du PO.
+
 ## Stories
 
 Statuts au 1er janvier 2027. Chaque ligne renvoie à la fiche de la story. La voie « — » reste à attribuer au planning pour les stories ouvertes. Voir la [dette](dette.md), les [décisions du PO](decisions.md) et les [versions suivantes](backlog-plus-tard.md).
@@ -54,7 +60,7 @@ Statuts au 1er janvier 2027. Chaque ligne renvoie à la fiche de la story. La vo
 | SEC-07 | Licence propriétaire du dépôt | — | EXPRESS | 1 | DONE | S3 | [fiche](archive/stories/SEC-07.md) |
 | SEC-08 | Maintenance des dépendances, lot 1 | — | STANDARD | 2 | DONE | S3 | [fiche](archive/stories/SEC-08.md) |
 | SEC-09 | Maintenance, lot 2a : ESLint 10 | — | RENFORCÉE | 3 | DONE | S3 | [fiche](archive/stories/SEC-09.md) |
-| SEC-13 | Maintenance, lot 2b : autres majeures | — | RENFORCÉE | 5 | IN PROGRESS | S4 | [fiche](stories/SEC-13.md) |
+| SEC-13 | Maintenance, lot 2b : autres majeures | — | RENFORCÉE | 5 | DONE | S4 | [fiche](stories/SEC-13.md) |
 | SEC-04 | Mention « vos données restent dans ce navigateur » | [UI] | — | 1 | TODO | — | [fiche](stories/SEC-04.md) |
 | SEC-05 | Revue de sécurité avant la release MVP | — | — | 1 | TODO | — | [fiche](stories/SEC-05.md) |
 | US-004 | Scène 3D de base et caméra orbitale | [UI][3D] | — | 5 | DONE | S1 | [fiche](archive/stories/US-004.md) |
@@ -85,3 +91,4 @@ Statuts au 1er janvier 2027. Chaque ligne renvoie à la fiche de la story. La vo
 - **Epic D — Modélisation 3D.** Les 9 modèles procéduraux originaux sont compris dans les 8 et 5 points d’US-008 et US-009. Leurs [budgets par objet](design/3d/assets-mvp.md#synthèse) s’appliquent dès le MVP. [US-124 en R4](backlog-plus-tard.md#us-124) couvre la création de modèles originaux plus détaillés, hors des 99 points du MVP.
 
 - **Epic F — Alertes « ça rentre ? »** (US-014 à US-017, US-024) : seules les alertes de niveau **Error** rendent le verdict « Doesn't fit » ; les **Warning** et **Info** sont des conseils ("tips"). Error = débordement, chevauchement, profondeur de bureau insuffisante ; Warning = encombrement > seuil, zone libre insuffisante ; Info = confort (décision 8, [decisions.md](decisions.md)).
+- **Vigilance [US-014](stories/US-014.md).** En vue Top, la perspective peut faire paraître le haut d’une tour hors du plateau. Vérifier son emprise au sol. Sur un plateau de 1 400 mm, une tour de 210 mm centrée à −535 mm garde 60 mm à gauche (700 − 535 − 105).

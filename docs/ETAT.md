@@ -1,12 +1,12 @@
 # ETAT — P152 « Deskfit » (point d'entrée unique)
 
-Mis à jour le 2027-01-01 après la fusion de la PR #54. Lire ce fichier en premier, puis uniquement les fichiers de la story.
+Mis à jour le 2027-01-01 après la fusion de la PR #60. Lire ce fichier en premier, puis uniquement les fichiers de la story.
 
-## Sprint 4 en cours — SEC-13
+## Sprint 4 livré, en attente de validation du PO
 
-**[Sprint 4](sprints/sprint-4.md) · 11 / 16 pts livrés.** [US-008](stories/US-008.md) a livré cinq modèles 3D (8 pts). [US-010](stories/US-010.md) permet de les ajouter depuis la bibliothèque (3 pts). Le MVP atteint **46 / 99 pts** (53 restants).
+**[Sprint 4](sprints/sprint-4.md) · 16 / 16 pts livrés.** [US-008](stories/US-008.md) a livré cinq modèles 3D (8 pts). [US-010](stories/US-010.md) permet de les ajouter depuis la bibliothèque (3 pts). [SEC-13](stories/SEC-13.md) a mis à jour les cinq familles d’outils (5 pts hors MVP). Le MVP atteint **46 / 99 pts** (53 restants).
 
-**Prochaine étape** — [SEC-13](stories/SEC-13.md), maintenance en voie RENFORCÉE (5 pts hors MVP). Commencer sur `feature/SEC-13-vite` par Vite 8 et son plugin React 6. Suivre ensuite l’ordre de la fiche, une PR par famille.
+**Prochaine étape** — terminer le contrôle de sécurité du lot EXPRESS et soumettre la [revue du sprint](sprints/sprint-4.md#revue) au PO. L’[ordre du backlog fonctionnel](backlog.md#ordre-du-backlog-fonctionnel) suit la [décision 64](decisions.md).
 
 ## Stories
 | Story | Statut | Voie | Prochain agent | PR |
@@ -25,12 +25,13 @@ Mis à jour le 2027-01-01 après la fusion de la PR #54. Lire ce fichier en prem
 | US-007 taille du bureau | DONE (S3) | STANDARD | — | [#49](https://github.com/rolkapone/P152/pull/49) |
 | US-008 cinq modèles 3D | DONE (S4) | STANDARD | — | [#52](https://github.com/rolkapone/P152/pull/52) |
 | US-010 ajout à la scène | DONE (S4) | STANDARD | — | [#54](https://github.com/rolkapone/P152/pull/54) |
-| SEC-13 maintenance | IN PROGRESS (S4) | RENFORCÉE | developer | — |
+| SEC-13 maintenance | DONE (S4) | RENFORCÉE | — | [#56 à #60](stories/SEC-13.md#livraison-par-famille) |
 | Autres ouvertes (SEC-03b, SEC-04, SEC-05, SEC-06 reste, US-009, US-011 à US-025) | TODO | à attribuer | Scrum Master | — |
 
 Le [backlog](backlog.md) recense aussi les 16 points du Sprint 1 (US-001 à US-004 et SEC-01) et renvoie à chaque fiche.
 
 ## Dernières décisions ([decisions.md](decisions.md))
+- [64](decisions.md) — ordre du backlog fonctionnel, placement à la main et variantes d’assets.
 - [61 à 63](decisions.md) — validation du Sprint 3, engagement du Sprint 4 et contrôles mobiles.
 - [60](decisions.md) — modalités de test mobile propres à US-007.
 - [52 à 59](decisions.md) — planning du Sprint 3, report de SEC-13, CI, ergonomie d’US-007, licence et modélisation 3D.
@@ -38,7 +39,7 @@ Le [backlog](backlog.md) recense aussi les 16 points du Sprint 1 (US-001 à US-0
 - [32 à 41](decisions.md) — design v0.4, ordre des versions et règles de livraison.
 
 ## Seuils actifs
-- **Bundle shell** — 195 kB gz pour index et 295 kB gz pour SceneCanvas (décision 43). [Mesures US-010](reviews/US-010.md) de 192,4 et 275,2 kB gz respectivement.
+- **Bundle shell** — 195 kB gz pour index et 295 kB gz pour SceneCanvas (décision 43). [Mesures SEC-13](reviews/SEC-13.md) de 183,6 et 263,2 kB gz respectivement.
 - Perf : ≥ 60 FPS desktop milieu de gamme, ≥ 30 FPS smartphone récent (FPS mobile réel non mesuré) ; écran minimal 1366×768 (zone libre 806 px).
 - Règle d'équipe — ne jamais utiliser `waitForTimeout` ni exécuter deux Playwright ou deux `pnpm check` en parallèle.
 - Docs : ETAT ≤ 8 Ko, fiche de story ≤ 8 Ko, autres ≤ 40 Ko.
@@ -46,7 +47,7 @@ Le [backlog](backlog.md) recense aussi les 16 points du Sprint 1 (US-001 à US-0
 ## Points de vigilance
 - Les essais mobiles d’[US-007](qa/US-007.md), d’[US-008](qa/US-008.md) et d’[US-010](qa/US-010.md) ont eu lieu en émulation. Seule la mesure des 30 FPS sur smartphone réel reste reportée pour ces stories ([décisions 60 et 63](decisions.md)).
 - [Aucune exception de sécurité active](security/exceptions.md) au 31 décembre 2026. La garde CodeQL ≥ High est active. Voir les [preuves de SEC-06a](archive/stories/SEC-06a.md) et le [suivi des campagnes de test](dette.md).
-- Consulter les [PR Dependabot relevées pour SEC-13](stories/SEC-13.md#pr-dependabot). La PR #9 vise TypeScript 7 et ne répond pas à l’objectif TypeScript 6. Les relevés de novembre dans la [dette](dette.md) sont historiques.
+- [SEC-13](stories/SEC-13.md#pr-dependabot) a repris six PR Dependabot. La PR #9 concerne TypeScript 7 et reste distincte. La CI de chaque PR de livraison a réussi. Le résultat de la CI de `main` après fusion reste à vérifier.
 - Les [questions à long terme](backlog.md#questions-pour-le-po) sur l'affiliation, l'âge minimum et l'hébergement ne bloquent pas le MVP.
 
 ## Où trouver quoi

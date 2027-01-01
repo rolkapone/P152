@@ -1,33 +1,40 @@
 # SEC-13 — Maintenance des dépendances, lot 2b : autres majeures  [Must | 5 pts | voie RENFORCÉE]
 
-> **IN PROGRESS** · [Sprint 4](../sprints/sprint-4.md) · RENFORCÉE · 5 pts hors MVP · [Décisions 45, 54 et 62](../decisions.md). Dépend de [SEC-09](../archive/stories/SEC-09.md). [US-010](US-010.md) livrée. Première branche prévue pour Vite et son plugin React, `feature/SEC-13-vite`.
+> **DONE le 2027-01-01** · [Sprint 4](../sprints/sprint-4.md) · RENFORCÉE · 5 pts hors MVP · 0 cycle de correction. [Décisions 45, 54 et 62](../decisions.md). Livraison après [SEC-09](../archive/stories/SEC-09.md) et [US-010](US-010.md).
 
 En tant qu'équipe, je veux appliquer les majeures restantes, une famille par PR, afin de ne pas cumuler la dette.
-Critères d'acceptation (une PR et un `pnpm check` vert par famille, dans cet ordre) :
-- [ ] Vite 8 + plugin-react 6 : build, preview et E2E sous CSP de production verts ; bundle ≤ 195 / 295 kB gz (décision 43) ; `public/react-aria-pressable.css` inchangé. Retirer l’override `rollup` après vérification de la résolution et tester le verrou obtenu ([dette](../dette.md)).
-- [ ] Vitest 5 + coverage 5 : seuils de couverture inchangés ; aucun test dépendant du temps réel.
-- [ ] TypeScript 6 : zéro erreur, aucune suppression de typage ajoutée.
-- [ ] jsdom 30 — vérifier les tests des composants et les seuils de couverture.
-- [ ] lint-staged 17 — vérifier le hook de commit par un essai à vide, y compris dans un worktree ([dette](../dette.md)).
-- [ ] Pour chaque PR Dependabot correspondante, vérifier son état actuel. Traiter #12 et #13 (échecs historiques) ou documenter la raison de leur fermeture. Relier chaque PR remplacée à la PR de livraison avant clôture.
+## Critères d’acceptation
 
-## PR Dependabot
-
-Relevé GitHub du 1er janvier 2027. Dix PR Dependabot sont ouvertes. Vérifier de nouveau leur état avant chaque famille.
-
-| Famille | PR ouvertes et précautions |
-|---|---|
-| Vite 8 et plugin React 6 | [#29](https://github.com/rolkapone/P152/pull/29) et [#13](https://github.com/rolkapone/P152/pull/13). Le plugin 6 seul sur Vite 7 [échouait sur l’export `./internal`](https://github.com/rolkapone/P152/actions/runs/40268962537/job/121397418933). Mettre à jour la paire ensemble. |
-| Vitest 5 et couverture 5 | [#8](https://github.com/rolkapone/P152/pull/8) et [#12](https://github.com/rolkapone/P152/pull/12). La [CI historique de #12](https://github.com/rolkapone/P152/actions/runs/40268957025/job/121397403804) combinait Vitest 4 et couverture 5. Distinguer les 29 erreurs `coverageFilesDirectory` de l’échec du test génératif. |
-| TypeScript 6 | [#9](https://github.com/rolkapone/P152/pull/9) propose **TypeScript 7.0.2**. La conserver séparée de la migration vers la version 6. |
-| jsdom 30 | [#5](https://github.com/rolkapone/P152/pull/5) |
-| lint-staged 17 | [#4](https://github.com/rolkapone/P152/pull/4) |
-
-Les trois autres PR concernent [@eslint/js #10](https://github.com/rolkapone/P152/pull/10), [l’outillage groupé #45](https://github.com/rolkapone/P152/pull/45) et [les actions CI #48](https://github.com/rolkapone/P152/pull/48). Elles ne correspondent pas aux cinq familles de cette fiche.
+- [x] Vite 8 et plugin React 6. Build et E2E sous CSP de production réussis, budgets de 195 et 295 kB gz respectés, feuille de style React Aria inchangée et version imposée de Rollup retirée.
+- [x] Vitest 5 et couverture V8. Seuils inchangés et tests génératifs réussis avec la graine historique de la PR #12.
+- [x] TypeScript 6. Les deux profils compilent sans erreur ni suppression de typage.
+- [x] jsdom 30. Tests de composants réussis et couverture inchangée.
+- [x] lint-staged 17. Hook de message de commit vérifié dans un dépôt isolé et une copie de travail liée.
+- [x] Six PR Dependabot remplacées, reliées à leur livraison et fermées.
 
 ## Livraison par famille
 
-1. Vérifier les versions installées, les PR encore ouvertes et la compatibilité des versions cibles avant chaque famille. Garder l’ordre des critères. Les 5 pts couvrent le lot complet.
-2. Pour chaque famille, isoler la montée de version et le verrou dans une branche et une PR. Relancer `pnpm check`, joindre les preuves demandées et vérifier les contrôles CI. En cas d’écart, consigner le blocage avant la famille suivante.
-3. Soumettre chaque PR à la revue de code et à la revue de sécurité approfondie des dépendances, scripts d’installation et licences. Actualiser le modèle de menaces. Associer à la fiche le numéro de chaque PR, ses verdicts et la date de fusion.
-4. DevOps rapproche les résultats des PR Dependabot et documente leur traitement. Ne clore le lot qu’une fois toutes les familles vérifiées.
+Le 1er janvier 2027, chaque famille a reçu une [revue APPROVE](../reviews/SEC-13.md) et un verdict de sécurité PASS. Pour chacune, `pnpm check` a réussi avec 884 tests locaux et la CI de la PR a réussi avec 150 tests E2E sur 150.
+
+| PR fusionnée | Versions livrées | Sécurité | Durée du job Playwright sur 30 min |
+|---|---|---|---|
+| [#56](https://github.com/rolkapone/P152/pull/56) | Vite 8.4.6 et plugin React 6.4.0 | [PASS](../security/scans/SEC-13-vite.md) | 15 min 49 s |
+| [#57](https://github.com/rolkapone/P152/pull/57) | Vitest et couverture V8 5.1.2 | [PASS](../security/scans/SEC-13-vitest.md) | 22 min 42 s |
+| [#58](https://github.com/rolkapone/P152/pull/58) | TypeScript 6.0.3 | [PASS](../security/scans/SEC-13-typescript.md) | 12 min 52 s |
+| [#59](https://github.com/rolkapone/P152/pull/59) | jsdom 30.1.3 | [PASS](../security/scans/SEC-13-jsdom.md) | 25 min 55 s |
+| [#60](https://github.com/rolkapone/P152/pull/60) | lint-staged 17.7.1 | [PASS](../security/scans/SEC-13-lint-staged.md) | 19 min 04 s |
+
+La marge minimale sur ces cinq PR atteint 4 min 05 s sur la PR #59. La suite est restée entière, sans répartition, retrait de test ni changement du délai.
+
+## PR Dependabot
+
+| PR fermées | Reprises dans |
+|---|---|
+| [#29](https://github.com/rolkapone/P152/pull/29) et [#13](https://github.com/rolkapone/P152/pull/13) | #56 a mis à jour Vite et le plugin ensemble, évitant l’[échec du plugin seul](https://github.com/rolkapone/P152/actions/runs/40268962537/job/121397418933). |
+| [#8](https://github.com/rolkapone/P152/pull/8) et [#12](https://github.com/rolkapone/P152/pull/12) | #57 a aligné Vitest et la couverture. Les [29 erreurs de couverture](https://github.com/rolkapone/P152/actions/runs/40268957025/job/121397403804) ne se reproduisent plus. |
+| [#5](https://github.com/rolkapone/P152/pull/5) | #59 pour jsdom. |
+| [#4](https://github.com/rolkapone/P152/pull/4) | #60 pour lint-staged. |
+
+La [PR #9](https://github.com/rolkapone/P152/pull/9) cible TypeScript 7 et reste distincte de la mise à jour vers TypeScript 6. [#10](https://github.com/rolkapone/P152/pull/10), [#45](https://github.com/rolkapone/P152/pull/45) et [#48](https://github.com/rolkapone/P152/pull/48) restent hors périmètre.
+
+**Limites.** Les signatures Sigstore n’ont pas été vérifiées indépendamment. Les résultats de CI ci-dessus concernent les PR. La CI de `main` après fusion n’a pas été vérifiée.
