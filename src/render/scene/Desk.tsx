@@ -5,24 +5,12 @@
  * each foot (one instanced draw call). Metres, origin on the floor.
  */
 import { useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo } from "react";
-import {
-  DataTexture,
-  InstancedMesh,
-  LinearFilter,
-  LinearMipmapLinearFilter,
-  MeshBasicMaterial,
-  Object3D,
-  PlaneGeometry,
-} from "three";
+import { useLayoutEffect, useMemo } from "react";
+import { InstancedMesh, type MeshBasicMaterial, Object3D, PlaneGeometry } from "three";
 import type { DeskSpec, Material, StudioConfig } from "../../core";
-import {
-  CONTACT_CORE,
-  contactShadowPixels,
-  deskContactFootprints,
-  type ContactFootprint,
-} from "../math/contactShadow";
+import { CONTACT_CORE, deskContactFootprints, type ContactFootprint } from "../math/contactShadow";
 import { deskLayout, type DeskLayout } from "../math/deskLayout";
+import { createContactMaterial } from "./contactMaterial";
 import { buildDeskGeometries } from "./deskGeometry";
 import { requestShadowUpdate } from "./imperative";
 import { createMaterial } from "./materials";
@@ -32,7 +20,7 @@ function useSlotMaterial(materials: ReadonlyMap<string, Material>, id: string | 
     const entry = id === undefined ? undefined : materials.get(id);
     return entry === undefined ? null : createMaterial(entry);
   }, [materials, id]);
-  useEffect(() => () => material?.dispose(), [material]);
+  useLayoutEffect(() => () => material?.dispose(), [material]);
   return material;
 }
 
@@ -42,24 +30,8 @@ interface ContactPlane extends ContactFootprint {
 
 /** Gradient texture and material shared by every contact plane (built once per opacity). */
 function useContactMaterial(opacity: number): MeshBasicMaterial {
-  const resources = useMemo(() => {
-    const size = 128;
-    const texture = new DataTexture(contactShadowPixels(size), size, size);
-    // Smooth gradient at grazing angles (DataTexture defaults to nearest, no mipmaps).
-    texture.magFilter = LinearFilter;
-    texture.minFilter = LinearMipmapLinearFilter;
-    texture.generateMipmaps = true;
-    texture.needsUpdate = true;
-    const material = new MeshBasicMaterial({
-      map: texture,
-      transparent: true,
-      depthWrite: false,
-      opacity,
-      fog: false,
-    });
-    return { texture, material };
-  }, [opacity]);
-  useEffect(
+  const resources = useMemo(() => createContactMaterial(opacity), [opacity]);
+  useLayoutEffect(
     () => () => {
       resources.material.dispose();
       resources.texture.dispose();
@@ -104,7 +76,7 @@ function ContactShadows({ config, desk, layout }: ContactShadowsProps) {
     mesh.computeBoundingSphere();
     return { geometry, mesh };
   }, [material, desk, deskInsetMm, liftY, layout]);
-  useEffect(
+  useLayoutEffect(
     () => () => {
       resources.mesh.dispose();
       resources.geometry.dispose();
@@ -127,7 +99,8 @@ export function Desk({ config, desk, materials }: DeskProps) {
   const edgeRadiusMm = config.desk.edgeRadiusMm;
   const layout = useMemo(() => deskLayout(desk, edgeRadiusMm), [desk, edgeRadiusMm]);
   const geometries = useMemo(() => buildDeskGeometries(layout), [layout]);
-  useEffect(
+  // Release the previous desk before the first frame with the replacement, even on demand.
+  useLayoutEffect(
     () => () => {
       geometries.top.dispose();
       geometries.legs.dispose();

@@ -15,10 +15,11 @@
  * - `viewDirection()`: unit direction of the camera (orientation kept after a change of desk).
  * The desk is changed through the Desk panel in the E2E tests (US-006), never through here.
  */
-import { addAfterEffect, useThree } from "@react-three/fiber";
-import { useEffect } from "react";
-import { Box3, Vector3, type Mesh } from "three";
+import { addAfterEffect, useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo } from "react";
+import { Box3, Vector3, type Mesh, type PerspectiveCamera } from "three";
 import { requestShadowUpdate } from "./imperative";
+import { ObjectProbe, type ObjectControls } from "./objectProbe";
 
 export interface PerfMeasure {
   readonly fps: number;
@@ -37,6 +38,7 @@ export interface ScreenRect {
 }
 
 export interface P152Perf {
+  readonly objects: ObjectControls;
   readonly drawCalls: number;
   readonly triangles: number;
   readonly frames: number;
@@ -60,6 +62,11 @@ export default function PerfProbe() {
   const invalidate = useThree((state) => state.invalidate);
   const camera = useThree((state) => state.camera);
   const scene = useThree((state) => state.scene);
+  const objects = useMemo(
+    () => new ObjectProbe(gl, camera as PerspectiveCamera, scene, invalidate),
+    [gl, camera, scene, invalidate],
+  );
+  useFrame((_, delta) => objects.frame(delta));
 
   useEffect(() => {
     let frames = 0;
@@ -69,12 +76,17 @@ export default function PerfProbe() {
     // disposed geometries are gone but the new ones are not uploaded yet.
     let geometries = 0;
     let textures = 0;
+    let lastFrame = gl.info.render.frame;
     const stop = addAfterEffect(() => {
+      // Fiber may end a demand loop with a callback that did not actually draw.
+      if (lastFrame === gl.info.render.frame) return;
+      lastFrame = gl.info.render.frame;
       frames += 1;
       geometries = gl.info.memory.geometries;
       textures = gl.info.memory.textures;
       drawCalls = Math.max(drawCalls, gl.info.render.calls);
       triangles = Math.max(triangles, gl.info.render.triangles);
+      objects.afterFrame();
     });
 
     const measure = (durationMs = 2000): Promise<PerfMeasure> =>
@@ -152,6 +164,7 @@ export default function PerfProbe() {
       camera.getWorldDirection(new Vector3()).toArray();
 
     window.__p152perf = {
+      objects: objects.controls,
       get drawCalls() {
         return drawCalls;
       },
@@ -182,7 +195,7 @@ export default function PerfProbe() {
       stop();
       delete window.__p152perf;
     };
-  }, [gl, invalidate, camera, scene]);
+  }, [gl, invalidate, camera, scene, objects]);
 
   return null;
 }

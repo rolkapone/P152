@@ -5,7 +5,13 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { checkBudgets, gzipSize } from "../config/bundle-budget.mjs";
 
-const FORBIDDEN = ["__p152test", "__p152perf", "VITE_E2E"];
+const FORBIDDEN = [
+  "__p152test",
+  "__p152perf",
+  "VITE_E2E",
+  "Unknown object fixture",
+  "Object probe busy",
+];
 function walk(dir) {
   return readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);

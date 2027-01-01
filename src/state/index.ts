@@ -33,7 +33,12 @@ export {
   type PanelSide,
   type ShellLayoutState,
 } from "./shell/shellLayoutStore";
-export { createSceneDeskStore, useSceneDesk, type SceneDeskState } from "./desk/sceneDeskStore";
+export {
+  createSceneDeskStore,
+  useSceneDesk,
+  type SceneDeskState,
+  type SceneObject,
+} from "./desk/sceneDeskStore";
 export { connectSceneDesk } from "./desk/connectSceneDesk";
 export {
   createSetupDocumentStore,

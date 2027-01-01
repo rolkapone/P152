@@ -42,13 +42,19 @@ const isoDate = fc
   })
   .map((d) => d.toISOString());
 
-function paramValue(def: ParamDef) {
-  return isEnumParam(def) ? fc.constantFrom(...def.enum) : finite(def.min, def.max);
+function paramValue(type: ObjectType, key: string, def: ParamDef) {
+  if (isEnumParam(def)) return fc.constantFrom(...def.enum);
+  if (type.id === "pc-case.generic" && key === "fans") {
+    return fc.integer({ min: def.min, max: def.max });
+  }
+  return finite(def.min, def.max);
 }
 
 /** Any subset of the type's params, each within its catalog definition. */
 function params(type: ObjectType) {
-  const entries = Object.entries(type.params).map(([key, def]) => [key, paramValue(def)] as const);
+  const entries = Object.entries(type.params).map(
+    ([key, def]) => [key, paramValue(type, key, def)] as const,
+  );
   return fc.record(Object.fromEntries(entries), { requiredKeys: [] });
 }
 
@@ -152,6 +158,22 @@ function mutateAt(root: unknown, choices: number[], value: unknown): unknown {
 }
 
 describe("parseSetup fuzzing", () => {
+  it("rejects fractional PC fan counts even inside the numeric bounds", () => {
+    const setup = JSON.parse(fixture("valid", "full")) as SetupV1;
+    const index = setup.objects.findIndex((object) => object.type === "pc-case");
+    const fractions = finite(0, 3).filter((value) => !Number.isInteger(value));
+    fc.assert(
+      fc.property(fractions, (fans) => {
+        setup.objects[index]!.params = { fans };
+        expect(parseSetup(JSON.stringify(setup), catalog)).toEqual({
+          ok: false,
+          error: { code: "invalidParam", path: `objects[${index}].params.fans` },
+        });
+      }),
+      RUNS,
+    );
+  });
+
   it("never throws on arbitrary text", () => {
     fc.assert(fc.property(fc.string({ unit: "binary", maxLength: 2000 }), assertResult), RUNS);
   });

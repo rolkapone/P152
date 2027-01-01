@@ -9,7 +9,7 @@ import { deepFreeze } from "../json/freeze";
 import { inspectJsonTree } from "../json/guard";
 import { formatJsonPath } from "../json/path";
 import { err, ok, type Result } from "../result";
-import { isValidParamValue } from "./params";
+import { isCaseFanCount, isValidParamValue } from "./params";
 import {
   isEnumParam,
   MaterialsFileSchema,
@@ -125,6 +125,16 @@ function checkObjectType(
     }
   }
 
+  if (type.id === "pc-case.generic") {
+    const fans = type.params["fans"];
+    if (
+      !fans ||
+      !(isEnumParam(fans) ? fans.enum : [fans.min, fans.default, fans.max]).every(isCaseFanCount)
+    ) {
+      add("params.fans", "bounds", "unsupported PC fan count");
+    }
+  }
+
   const presetIds = new Set<string>();
   for (const [index, preset] of (type.presets ?? []).entries()) {
     const path = `presets[${String(index)}]`;
@@ -133,7 +143,10 @@ function checkObjectType(
     for (const [key, value] of Object.entries(preset.params)) {
       const def = Object.hasOwn(type.params, key) ? type.params[key] : undefined;
       if (def === undefined) add(`${path}.params.${key}`, "invalidPreset", "unknown param");
-      else if (!isValidParamValue(def, value)) {
+      else if (
+        !isValidParamValue(def, value) ||
+        (type.id === "pc-case.generic" && key === "fans" && !isCaseFanCount(value))
+      ) {
         add(`${path}.params.${key}`, "invalidPreset", "value outside the param definition");
       }
     }
