@@ -1,6 +1,6 @@
 # Sprint 4 — Ajouter les cinq premiers objets au bureau
 
-**16 / 16 points livrés le 1er janvier 2027. Validation du sprint en attente du PO.** Le périmètre et le budget relèvent des [décisions 61 à 63](../decisions.md).
+**16 / 16 points livrés le 1er janvier 2027. Sprint validé par le PO le même jour** ([décision 65](../decisions.md)). Le périmètre et le budget relèvent des [décisions 61 à 63](../decisions.md).
 
 **Objectif.** Permettre de composer un premier setup à l’échelle réelle en ajoutant un écran, un boîtier PC, un clavier, une souris et un tapis depuis la bibliothèque.
 
@@ -57,4 +57,8 @@ Les trois stories ont été livrées dans l’ordre prévu. La bibliothèque ajo
 | Vérifier dès le premier passage la reprise après erreur et le dernier bouton à 320 px de hauteur. | QA et design UI |
 | Relever la durée du job Playwright sur chaque PR et évaluer une répartition si la marge se réduit. | DevOps |
 
-La validation du bilan et de la rétro revient au PO.
+## Correction avant validation
+
+En démo, le deuxième écran se posait devant le premier et le cachait. Les tests vérifiaient l’absence de collision, pas la visibilité. La [PR #61](https://github.com/rolkapone/P152/pull/61) place les écrans côte à côte, empêche la tour de cacher un écran et refuse l’ajout avec un message quand la place manque. Elle a réussi 917 tests unitaires et la suite Playwright de la CI.
+
+**Leçon.** Regarder une capture de chaque combinaison courante d’objets avant de présenter une story de placement.
