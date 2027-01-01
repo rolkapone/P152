@@ -1,5 +1,5 @@
 /** Build geometry in catalog millimetres, then convert once when the slot is complete. */
-import { BoxGeometry, type BufferGeometry } from "three";
+import { BoxGeometry, type BufferGeometry, type Matrix4 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { mmToM } from "../math/units";
@@ -9,6 +9,7 @@ export interface SlotGeometry {
   readonly slot: string;
   readonly geometry: BufferGeometry;
   readonly artwork?: Artwork;
+  readonly instances?: readonly { matrix: Matrix4; colorSlot: string }[];
 }
 
 export function box(
