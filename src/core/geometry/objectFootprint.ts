@@ -85,7 +85,8 @@ export function objectFootprint(
   return out;
 }
 
-/** Height above the desk. A pad supports a compatible base only if it covers all four corners. */
+/** Height used by automatic placement. A pad supports a compatible base only if it covers all
+ * four corners. To draw an object, use `objectRestHeightMm`. */
 export function objectSupportHeightMm(
   item: PlacedObject,
   scene: readonly PlacedObject[],
@@ -120,4 +121,79 @@ export function objectSupportHeightMm(
     if (covered) height = Math.max(height, pad.heightMm);
   }
   return height;
+}
+
+/** Ground outlines around the object's own centre, turned but not translated. */
+export function localBases({ spec, transform }: PlacedObject): readonly (readonly PointMm[])[] {
+  // A clamp grips the top itself, and a mat always lies flat on the desk.
+  if (spec.type === "monitor-arm" || spec.type === "mousepad") return [];
+  return objectFootprint(spec, { ...transform, x: 0, z: 0 })
+    .filter((part) => part.role === "base")
+    .map((part) => part.corners);
+}
+
+/** Height above the desk at which an object is drawn: on top of any mat it touches, even
+ * across the edge, so that nothing sinks into the mat whatever the user does. */
+export function objectRestHeightMm(
+  item: PlacedObject,
+  scene: readonly PlacedObject[],
+  bases = localBases(item),
+): number {
+  let height = 0;
+  for (const { spec: pad, transform: pose } of scene) {
+    if (pad.type !== "mousepad" || pad.heightMm <= height) continue;
+    const c = Math.cos(pose.rotationY * DEGREES);
+    const s = Math.sin(pose.rotationY * DEGREES);
+    const x = item.transform.x - pose.x;
+    const z = item.transform.z - pose.z;
+    const touches = bases.some((base) =>
+      overlapsRounded(
+        base.map(([u, v]): PointMm => [(u + x) * c - (v + z) * s, (u + x) * s + (v + z) * c]),
+        pad.widthMm / 2,
+        pad.depthMm / 2,
+        pad.cornerMm,
+      ),
+    );
+    if (touches) height = pad.heightMm;
+  }
+  return height;
+}
+
+const TOUCH = 1e-6;
+
+/** A rounded rectangle is two crossed rectangles and four discs. Mere edge contact is no overlap. */
+function overlapsRounded(polygon: readonly PointMm[], w: number, d: number, r: number): boolean {
+  if (overlapsRect(polygon, w, d - r) || overlapsRect(polygon, w - r, d)) return true;
+  return polygon.some(([ax, az], i) => {
+    const [bx, bz] = polygon[(i + 1) % polygon.length]!;
+    const ux = bx - ax;
+    const uz = bz - az;
+    const length = ux * ux + uz * uz;
+    return [-1, 1].some((sx) =>
+      [-1, 1].some((sz) => {
+        const px = sx * (w - r) - ax;
+        const pz = sz * (d - r) - az;
+        const t = Math.min(1, Math.max(0, (px * ux + pz * uz) / length));
+        return Math.hypot(px - t * ux, pz - t * uz) < r - TOUCH;
+      }),
+    );
+  });
+}
+
+/** Separating axes between a convex polygon and a centred, axis-aligned rectangle. */
+function overlapsRect(polygon: readonly PointMm[], w: number, d: number): boolean {
+  const axes: PointMm[] = [
+    [1, 0],
+    [0, 1],
+    ...polygon.map(([ax, az], i): PointMm => {
+      const [bx, bz] = polygon[(i + 1) % polygon.length]!;
+      const length = Math.hypot(bx - ax, bz - az);
+      return [(az - bz) / length, (bx - ax) / length];
+    }),
+  ];
+  return axes.every(([nx, nz]) => {
+    const reach = Math.abs(nx) * w + Math.abs(nz) * d - TOUCH;
+    const along = polygon.map(([x, z]) => nx * x + nz * z);
+    return Math.min(...along) < reach && Math.max(...along) > -reach;
+  });
 }

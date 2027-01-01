@@ -11,6 +11,8 @@ export {
 } from "./deskFootprint";
 export {
   objectFootprint,
+  localBases,
+  objectRestHeightMm,
   objectSupportHeightMm,
   type FootprintPart,
   type PlacedObject,

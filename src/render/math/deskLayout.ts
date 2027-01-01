@@ -12,7 +12,7 @@
 import {
   deskOutline,
   objectFootprint,
-  objectSupportHeightMm,
+  objectRestHeightMm,
   type DeskSpec,
   type PlacedObject,
   type Vec3,
@@ -185,7 +185,7 @@ export function deskVolumeOf(desk: DeskSpec, objects: readonly PlacedObject[] = 
     [mmToM(x), height, mmToM(z)],
   ]);
   for (const item of objects) {
-    const support = desk.heightMm + objectSupportHeightMm(item, objects);
+    const support = desk.heightMm + objectRestHeightMm(item, objects);
     for (const part of objectFootprint(item.spec, item.transform, support)) {
       for (const [x, z] of part.corners) {
         points.push([mmToM(x), mmToM(part.minY), mmToM(z)], [mmToM(x), mmToM(part.maxY), mmToM(z)]);
