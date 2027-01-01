@@ -77,10 +77,10 @@ Statuts au 1er janvier 2027. Chaque ligne renvoie à la fiche de la story. La vo
 | US-006 | Choisir un bureau dans un catalogue | [UI][3D] | STANDARD | 5 | DONE | S2 | [fiche](archive/stories/US-006.md) |
 | US-007 | Dimensions personnalisées du bureau | [UI] | STANDARD | 3 | DONE | S3 | [fiche](archive/stories/US-007.md) |
 | US-008 | Modéliser 5 objets 3D paramétrables (écran, boîtier PC, clavier, souris, tapis) | [3D] | STANDARD | 8 | DONE | S4 | [fiche](archive/stories/US-008.md) |
-| US-009 | Modéliser 4 objets 3D paramétrables (support manette, bras d’écran, paire d’enceintes, lampe) | [3D] | STANDARD | 5 | IN PROGRESS | S5 | [fiche](stories/US-009.md) |
+| US-009 | Modéliser 4 objets 3D paramétrables (support manette, bras d’écran, paire d’enceintes, lampe) | [3D] | STANDARD | 5 | IN REVIEW | S5 | [fiche](stories/US-009.md) |
 | US-010 | Ajouter un objet à la scène | [UI][3D] | STANDARD | 3 | DONE | S4 | [fiche](archive/stories/US-010.md) |
-| US-011 | Panneau de propriétés de l'objet | [UI] | STANDARD | 5 | TODO | S5 | [fiche](stories/US-011.md) |
-| US-012 | Déplacer un objet à la souris | [3D] | STANDARD | 5 | TODO | S5 | [fiche](stories/US-012.md) |
+| US-011 | Panneau de propriétés de l'objet | [UI] | STANDARD | 5 | IN REVIEW | S5 | [fiche](stories/US-011.md) |
+| US-012 | Déplacer un objet à la souris | [3D] | STANDARD | 5 | IN REVIEW | S5 | [fiche](stories/US-012.md) |
 | US-013 | Sélectionner, pivoter, dupliquer, supprimer | [UI][3D] | — | 3 | TODO | — | [fiche](stories/US-013.md) |
 | US-014 | Détection de débordement du bureau | [3D] | — | 3 | TODO | — | [fiche](stories/US-014.md) |
 | US-015 | Détection d'encombrement et collisions | [3D] | — | 5 | TODO | — | [fiche](stories/US-015.md) |
