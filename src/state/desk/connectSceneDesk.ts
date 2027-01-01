@@ -15,7 +15,7 @@ export function connectSceneDesk(
   scene: StoreApi<SceneDeskState> = useSceneDesk,
 ): () => void {
   const apply = (
-    { catalog, setup, customActive }: SetupDocumentState,
+    { catalog, setup, customActive, preview }: SetupDocumentState,
     previous?: SetupDocumentState,
   ) => {
     const catalogChanged = catalog !== previous?.catalog;
@@ -23,8 +23,9 @@ export function connectSceneDesk(
       catalog && setup && (catalogChanged || setup.desk !== previous?.setup?.desk)
         ? deskSpecOf(catalog, setup.desk)
         : null;
-    if (catalogChanged || setup?.objects !== previous?.setup?.objects) {
-      const objects = catalog && setup ? resolveSceneObjects(catalog, setup.objects) : [];
+    const visible = preview ?? setup?.objects;
+    if (catalogChanged || visible !== (previous?.preview ?? previous?.setup?.objects)) {
+      const objects = catalog && visible ? resolveSceneObjects(catalog, visible) : [];
       // On resize, never publish realigned clamps against the previous top.
       if (desk && previous?.setup) {
         if (!scene.getState().setDesk(desk, customActive, objects)) scene.setState({ objects });

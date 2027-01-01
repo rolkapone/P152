@@ -36,6 +36,7 @@ export interface StudioShellProps {
 function closeDrawerOnEscape(side: PanelSide) {
   return (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== "Escape" || !useShellLayout.getState().narrow) return;
+    if (event.target instanceof HTMLSelectElement) return;
     useShellLayout.getState().closePanel(side);
     document.getElementById(toggleId(side))?.focus();
     event.stopPropagation();
