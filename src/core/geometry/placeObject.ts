@@ -593,12 +593,13 @@ function planLamp(
   desk: DeskSpec,
   spec: LampSpec,
   scene: readonly PlacedObject[],
+  canMove: (index: number) => boolean,
 ): PlacementPlan | null {
   const plan = fitLamp(desk, spec, scene);
   if (plan && plan.transform.x >= 0) return plan;
   const zones = deskFootprint(desk);
   const target = studyPosition(desk, zones[0]!, spec);
-  const index = scene.findIndex((item) => item.spec.type === "mousepad");
+  const index = scene.findIndex((item, i) => item.spec.type === "mousepad" && canMove(i));
   const mat = scene[index];
   if (!mat || mat.spec.type !== "mousepad") return plan;
   const pose = studyPosition(desk, zones[0]!, mat.spec);
@@ -628,9 +629,10 @@ export function planAddition(
   spec: ObjectSpec,
   scene: readonly PlacedObject[],
   mountIndex?: number,
+  canMove: (index: number) => boolean = () => true,
 ): PlacementPlan | null {
   if (spec.type === "monitor-arm") return fitArm(deskFootprint(desk)[0]!, spec, scene, mountIndex);
-  if (spec.type === "lamp") return planLamp(desk, spec, scene);
+  if (spec.type === "lamp") return planLamp(desk, spec, scene, canMove);
   if (spec.type === "speakers") {
     const zones = deskFootprint(desk);
     const preferred = studyPosition(desk, zones[0]!, spec);
@@ -701,8 +703,11 @@ export function planAddition(
   const facing = scene
     .map(({ spec, transform }, index) => ({ index, spec, transform }))
     .filter(
-      ({ spec, transform }) =>
-        spec.type === "monitor" && spec.stand !== "vesa" && transform.rotationY === 0,
+      ({ spec, transform, index }) =>
+        spec.type === "monitor" &&
+        spec.stand !== "vesa" &&
+        transform.rotationY === 0 &&
+        canMove(index),
     );
   const z = Math.min(...facing.map((item) => item.transform.z));
   const row = facing
@@ -713,18 +718,19 @@ export function planAddition(
   if (addingCase)
     return row.length ? makeRoomForCase(zones, spec, [preferred, turned], row, others, pads) : null;
 
-  if (row.length) {
-    const target = { ...preferred, z };
+  const manual = scene.some((item, index) => item.spec.type === "monitor" && !canMove(index));
+  if (row.length || manual) {
+    const target = row.length ? { ...preferred, z } : preferred;
     // Prefer the usual gap, but take a tighter free spot before moving a screen.
     const free =
       insertMonitor(main, target, [], spec, fixed, pads, MONITOR_GAP) ??
       insertMonitor(main, target, [], spec, fixed, pads);
     if (free) return free;
-    const grouped = insertMonitor(main, target, row, spec, others, pads);
+    const grouped = row.length && insertMonitor(main, target, row, spec, others, pads);
     if (grouped) return grouped;
   }
-  // A fixed plate may block the stand on the row but leave space farther forward.
-  if (hasArm) {
+  // A fixed screen can be anywhere, including where its row cannot support another stand.
+  if (hasArm || manual) {
     const transform = search([main], spec, preferred, fixed, pads);
     if (transform) return { transform, shifts: new Map() };
   }

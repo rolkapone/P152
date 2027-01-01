@@ -18,6 +18,86 @@ async function start(page: Page, ...items: string[]) {
   if (narrow) await right(page).click();
 }
 
+test("speakers keep the single cabinet size when spacing and toe-in change", async ({ page }) => {
+  await start(page, "Speakers");
+  const spacing = spin(page, "Spacing mm");
+  await spacing.fill("900");
+  await spacing.press("Tab");
+  const toe = spin(page, "Toe-in °");
+  await expect(toe).toBeFocused();
+  await toe.press("ArrowUp");
+  await expect(toe).toHaveValue("13");
+  await expect(page.getByRole("region", { name: "Properties" })).toContainText(
+    "150 × 200 × 260 mm",
+  );
+  await spin(page, "Width mm").fill("155");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("region", { name: "Properties" })).toContainText(
+    "155 × 200 × 260 mm",
+  );
+  await expect(spacing).toHaveValue("900");
+});
+
+test("desk lamp previews its height and offers a light switch without color temperature", async ({
+  page,
+}) => {
+  await start(page, "Desk lamp");
+  const height = spin(page, "Height mm");
+  await height.fill("500");
+  const panel = page.getByRole("region", { name: "Properties" });
+  await expect(panel).toContainText("160 × 160 × 500 mm");
+  await height.press("Escape");
+  await expect(height).toHaveValue("450");
+  const light = panel.getByRole("combobox", { name: "Light", exact: true });
+  await light.selectOption({ label: "On" });
+  await expect(light.locator("option:checked")).toHaveText("On");
+  await expect(panel.getByText(/color temperature/i)).toHaveCount(0);
+  await spin(page, "Reach mm").press("Home");
+  await expect(spin(page, "Reach mm")).toHaveValue("0");
+});
+
+test("controller stand toggles the rendered gamepad and edits the base", async ({ page }) => {
+  await start(page, "Controller stand");
+  const choice = page.getByRole("combobox", { name: "Show controller" });
+  const controller = () => origins(page, "controller-stand:accent");
+  await expect.poll(controller).toHaveLength(1);
+  await choice.selectOption({ label: "No" });
+  await expect.poll(controller).toEqual([]);
+  await spin(page, "Depth mm").press("End");
+  await expect(page.getByRole("region", { name: "Properties" })).toContainText(
+    "110 × 180 × 150 mm",
+  );
+  await choice.selectOption({ label: "Yes" });
+  await expect.poll(controller).toHaveLength(1);
+});
+
+test("adding a monitor refuses a blocked row then uses the free side without moving the first", async ({
+  page,
+}) => {
+  await start(page, "Monitor");
+  const x = spin(page, "X mm");
+  const add = page.getByRole("button", { name: "Add Monitor", exact: true });
+  const stands = () => origins(page, "monitor:stand");
+  const narrow = page.viewportSize()!.width < 1024;
+  for (const value of ["703", "370"]) {
+    await x.fill(value);
+    await x.press("Enter");
+    if (narrow) await page.getByRole("button", { name: "Desk and objects panel" }).click();
+    await add.click();
+    if (value === "703") {
+      await expect(page.getByRole("alert")).toHaveText(
+        "Not enough room for another monitor. Try a wider desk.",
+      );
+      await expect.poll(stands).toEqual([[3, 740, -220]]);
+      if (narrow) await right(page).click();
+      await expect(x).toHaveValue(value);
+    } else {
+      await expect.poll(stands).toHaveLength(2);
+      expect((await stands())[0]).toEqual([-330, 740, -220]);
+    }
+  }
+});
+
 for (const height of [768, 900]) {
   test(
     "UX-4 reveals the whole rejected field inside the inspector at 1366 × " + height,

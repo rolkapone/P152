@@ -32,6 +32,8 @@ export interface SetupDocumentState {
   readonly setup: SetupV1 | null;
   /** Session-only. Commit it with the document so observers see one coherent change. */
   readonly selectedId: string | null;
+  /** Only objects added in this session and never positioned by the user may be rearranged. */
+  readonly automaticIds: ReadonlySet<string>;
   /** Transient geometry for the inspector and renderer. Never part of the saved setup. */
   readonly preview: SetupV1["objects"] | null;
   select(id: string | null): void;
@@ -62,6 +64,7 @@ export function createSetupDocumentStore({
     catalog: null,
     setup: null,
     selectedId: null,
+    automaticIds: new Set<string>(),
     preview: null,
     nextObjectId: null,
     customActive: false,
@@ -81,11 +84,15 @@ export function createSetupDocumentStore({
       if (preview !== objects) set({ preview: objects });
     },
     edit(change) {
-      const { setup, catalog, selectedId, preview } = get();
+      const { setup, catalog, selectedId, preview, automaticIds } = get();
       if (!setup || !catalog || !selectedId) return false;
       const result = editObject(setup, catalog, selectedId, change, now());
       if (!result.ok) return false;
-      if (preview || result.value !== setup) set({ setup: result.value, preview: null });
+      if (result.value === setup && !preview) return true;
+      const positioned = result.value !== setup && change.kind !== "param";
+      const ids = positioned ? new Set(automaticIds) : null;
+      ids?.delete(selectedId);
+      set({ setup: result.value, preview: null, automaticIds: ids ?? automaticIds });
       return true;
     },
     open(catalog, setup, nextObjectId) {
@@ -107,6 +114,7 @@ export function createSetupDocumentStore({
         catalog: null,
         setup: null,
         failed: true,
+        automaticIds: new Set<string>(),
         preview: null,
         customActive: false,
         customDesk: null,
@@ -115,7 +123,7 @@ export function createSetupDocumentStore({
       });
     },
     add(type) {
-      const { setup, catalog, nextObjectId, selectedId } = get();
+      const { setup, catalog, nextObjectId, selectedId, automaticIds } = get();
       if (!setup || !catalog || !nextObjectId) return "invalid";
       if (setup.objects.length >= MAX_OBJECTS) return "limit";
       let id: string;
@@ -124,9 +132,14 @@ export function createSetupDocumentStore({
       } catch {
         return "invalid";
       }
-      const result = addObject(setup, catalog, type, id, now(), selectedId);
+      const result = addObject(setup, catalog, type, id, now(), selectedId, automaticIds);
       if (!result.ok) return result.error;
-      set({ setup: result.value, selectedId: id, preview: null });
+      set({
+        setup: result.value,
+        selectedId: id,
+        preview: null,
+        automaticIds: new Set(automaticIds).add(id),
+      });
       return "added";
     },
     chooseDesk(choiceId) {

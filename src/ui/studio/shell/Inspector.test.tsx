@@ -46,6 +46,107 @@ function type(input: HTMLInputElement, value: string) {
   fireEvent.change(input, { target: { value } });
 }
 
+it.each([
+  [
+    "speakers",
+    "150 × 200 × 260 mm",
+    [
+      ["Spacing mm", 400, 1600],
+      ["Toe-in °", 0, 30],
+      ["Width mm", 90, 250],
+      ["Height mm", 150, 400],
+      ["Depth mm", 110, 300],
+    ],
+  ],
+  [
+    "lamp",
+    "160 × 160 × 450 mm",
+    [
+      ["Height mm", 300, 650],
+      ["Reach mm", 0, 500],
+      ["Base diameter mm", 100, 220],
+      ["Head diameter mm", 80, 220],
+    ],
+  ],
+  [
+    "controller-stand",
+    "110 × 100 × 150 mm",
+    [
+      ["Width mm", 80, 200],
+      ["Height mm", 100, 260],
+      ["Depth mm", 80, 180],
+    ],
+  ],
+] as const)(
+  "shows %s dimensions, field order and inclusive catalog limits",
+  (kind, summary, expected) => {
+    open(kind);
+    expect(panel().getByText(summary)).toBeTruthy();
+    const inputs = panel().getAllByRole("spinbutton").slice(3);
+    expect(inputs).toHaveLength(expected.length);
+    expected.forEach(([label, min, max], i) => {
+      const input = field(label);
+      expect(inputs[i]).toBe(input);
+      expect(input.getAttribute("aria-valuemin")).toBe(String(min));
+      expect(input.getAttribute("aria-valuemax")).toBe(String(max));
+      for (const n of [min, max]) {
+        type(input, String(n));
+        fireEvent.keyDown(input, { key: "Enter" });
+        expect(input.value).toBe(String(n));
+        expect(input.getAttribute("aria-invalid")).toBe("false");
+      }
+      const saved = state().setup;
+      type(input, String(max + 1));
+      fireEvent.keyDown(input, { key: "Enter" });
+      expect(input.getAttribute("aria-invalid")).toBe("true");
+      expect(state().setup).toBe(saved);
+      fireEvent.keyDown(input, { key: "Escape" });
+    });
+  },
+);
+
+it("updates both cabinet parameters while summarizing just one cabinet", async () => {
+  const { user } = open("speakers");
+  type(field("Spacing mm"), "905");
+  await user.keyboard("{Enter}");
+  expect(panel().getByRole("alert").textContent).toBe("Use increments of 10 mm.");
+  await user.keyboard("{Escape}");
+  type(field("Spacing mm"), "900");
+  await user.tab();
+  await user.keyboard("{ArrowDown}");
+  expect(scene.getState().objects[0]!.spec).toMatchObject({ spacingMm: 900, toeInDeg: 11 });
+  expect(panel().getByText("150 × 200 × 260 mm")).toBeTruthy();
+});
+
+it.each([
+  ["lamp", "Light", "on", "Off", "On", true],
+  ["controller-stand", "Show controller", "showController", "Yes", "No", false],
+] as const)(
+  "writes the %s choice as a boolean and exposes only rendered settings",
+  async (kind, label, key, initialLabel, next, value) => {
+    const { user, container } = open(kind);
+    const choice = list(label);
+    expect(choice.selectedOptions[0]!.text).toBe(initialLabel);
+    expect(panel().queryByText(/color temperature/i)).toBeNull();
+    await user.selectOptions(choice, next);
+    expect(state().setup!.objects[0]!.params[key]).toBe(value);
+    expect(scene.getState().objects[0]!.spec).toMatchObject({ [key]: value });
+    expect(panel().queryByText(/color temperature/i)).toBeNull();
+    expect(await axeViolations(container)).toEqual([]);
+  },
+);
+
+it("Escape cancels a placement preview without protecting the monitor from automatic layout", async () => {
+  const { user } = open("monitor");
+  type(field("X mm"), "703");
+  expect(scene.getState().objects[0]!.transform.x).toBe(3);
+  await user.keyboard("{Escape}");
+  act(() => {
+    expect(initial.add("monitor")).toBe("added");
+  });
+  expect(state().setup!.objects.map((o) => Math.round(o.transform.x))).toEqual([-266, 356]);
+});
+
 it("UX-1 shows only the model and summary until the first addition", () => {
   open();
   expect(panel().getByText("Standard desk")).toBeTruthy();

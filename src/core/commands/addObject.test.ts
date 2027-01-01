@@ -230,6 +230,18 @@ describe("addObject (US-010)", () => {
       let setup = empty;
       for (const type of order) {
         const next = append(setup, type);
+        const automaticIds = new Set(setup.objects.map((item) => item.id));
+        expect(
+          addObject(
+            setup,
+            catalog,
+            type,
+            uuid(setup.objects.length + 1),
+            later,
+            null,
+            automaticIds,
+          ),
+        ).toEqual({ ok: true, value: next });
         expect(next.desk).toBe(empty.desk);
         expect(next.updatedAt).toBe(later);
         expect(next.objects).not.toBe(setup.objects);

@@ -8,6 +8,7 @@ import {
   type MonitorSpec,
   type ObjectEdit,
   type ObjectSpec,
+  type ParamValue,
   type SetupObject,
   type SetupV1,
 } from "../../../core";
@@ -24,7 +25,10 @@ const fields = {
   mouse: ["length", "width", "height"],
   mousepad: ["width", "depth", "thickness", "corner"],
   "pc-case": ["width", "height", "depth", "glassSide", "frontPanel", "fans"],
-} as const satisfies Partial<Record<ObjectSpec["type"], readonly string[]>>;
+  speakers: ["spacing", "toeIn", "width", "height", "depth"],
+  lamp: ["height", "reach", "baseDiameter", "headDiameter", "on"],
+  "controller-stand": ["width", "height", "depth", "showController"],
+} as const satisfies Record<ObjectSpec["type"], readonly string[]>;
 const baseFields = ["standBaseW", "standBaseD"] as const;
 type Key = (typeof fields)[keyof typeof fields][number] | (typeof baseFields)[number];
 
@@ -142,13 +146,16 @@ export function PropertyFields(props: Props) {
       onApply: (n: number) => edit(change(n)),
     };
   }
-  function option(key: Key, value: string) {
+  function option(key: Key, value: ParamValue) {
+    if (typeof value === "boolean") {
+      if (key === "on") return t(value ? "properties.options.on" : "properties.options.off");
+      return t(value ? "properties.options.yes" : "properties.options.no");
+    }
+    if (typeof value === "number") return value === 0 ? t("properties.flat") : mm(value);
     if (key === "format") {
       if (value === "full" || value === "tkl") return t(`properties.${value}`);
       return t("properties.percent", { value });
     }
-    if (key === "curveRadius" || key === "vesa")
-      return value === "0" ? t("properties.flat") : mm(Number(value));
     if (
       value === "left" ||
       value === "right" ||
@@ -179,7 +186,7 @@ export function PropertyFields(props: Props) {
         >
           {def.enum.map((entry) => (
             <option key={String(entry)} value={String(entry)}>
-              {option(key, String(entry))}
+              {option(key, entry)}
             </option>
           ))}
         </Choice>
@@ -206,21 +213,26 @@ export function PropertyFields(props: Props) {
   }
 
   const { x, z, rotationY } = item.transform;
+  function axis(kind: "x" | "y", value: number, max: number) {
+    return (
+      <NumberField
+        label={t(`properties.${kind}`)}
+        axis
+        hint={t(kind === "x" ? "properties.left" : "properties.front")}
+        unit="mm"
+        step={1}
+        min={0}
+        max={max}
+        value={Math.round(value)}
+        {...handlers((value) => ({ kind, value }))}
+      />
+    );
+  }
   return (
     <>
       {!item.mount && (
         <Group title={t("properties.position")}>
-          <NumberField
-            label={t("properties.x")}
-            axis
-            hint={t("properties.left")}
-            unit="mm"
-            step={1}
-            min={0}
-            max={desk.widthMm}
-            value={Math.round(x + desk.widthMm / 2)}
-            {...handlers((value) => ({ kind: "x", value }))}
-          />
+          {axis("x", x + desk.widthMm / 2, desk.widthMm)}
           {spec.type === "monitor-arm" ? (
             <div className={cx(styles.following)}>
               <div className={cx(styles.fixed)}>
@@ -231,17 +243,7 @@ export function PropertyFields(props: Props) {
             </div>
           ) : (
             <>
-              <NumberField
-                label={t("properties.y")}
-                axis
-                hint={t("properties.front")}
-                unit="mm"
-                step={1}
-                min={0}
-                max={desk.depthMm}
-                value={Math.round(desk.depthMm / 2 - z)}
-                {...handlers((value) => ({ kind: "y", value }))}
-              />
+              {axis("y", desk.depthMm / 2 - z, desk.depthMm)}
               <NumberField
                 label={t("properties.rotation")}
                 rotation
@@ -257,13 +259,9 @@ export function PropertyFields(props: Props) {
         </Group>
       )}
       {spec.type === "monitor" && <Mount {...props} spec={spec} />}
-      {hasFields(spec.type) && (
-        <Group
-          title={spec.type === "monitor" ? t("properties.display") : t(`objects.${spec.type}`)}
-        >
-          {fields[spec.type].map(parameter)}
-        </Group>
-      )}
+      <Group title={spec.type === "monitor" ? t("properties.display") : t(`objects.${spec.type}`)}>
+        {fields[spec.type].map(parameter)}
+      </Group>
       {spec.type === "monitor" && !item.mount && (
         <Group title={t("properties.stand")}>{baseFields.map(parameter)}</Group>
       )}
