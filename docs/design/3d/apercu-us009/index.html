@@ -351,7 +351,8 @@ function redraw() {
   $('#bar').setAttribute('aria-pressed',String(bar));
   $('.sheet').classList.toggle('overview',all);
   $('.sheet').innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="name description">
-    <title id="name">${title.replaceAll('&','&amp;')}</title><desc id="description">${$('#caption').textContent}</desc>${defs}${drawing}</svg>`;
+    <title id="name">${title.replaceAll('&','&amp;')}</title><desc id="description"></desc>${defs}${drawing}</svg>`;
+  $('#description').textContent=$('#caption').textContent;
   $('.sheet').scrollLeft=0;
 }
 function chooseView(id) {

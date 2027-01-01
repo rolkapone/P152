@@ -474,7 +474,7 @@ function reject(el){
  if(id==='rotation')msg='Enter a rotation between 0° and 359°.';
  if(!el.value.trim())msg='Enter a value.';
  else if(Number(el.value.replace(',','.'))>=+min&&Number(el.value.replace(',','.'))<=+max)msg='Use increments of '+el.dataset.step+' '+$(id+'Unit').textContent+'.';
- err.innerHTML=icon('circle-alert')+'<span>'+msg+'</span>';err.hidden=false;
+ const text=document.createElement('span');text.textContent=msg;err.innerHTML=icon('circle-alert');err.append(text);err.hidden=false;
  el.parentElement.classList.add('invalid');el.setAttribute('aria-invalid','true');el.setAttribute('aria-describedby',id+'Hint '+id+'Error')
 }
 function wire(el){
