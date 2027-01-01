@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { MAX_OBJECTS, objectSpecOf } from "../../../core";
 import { useSceneView, useSetupDocument, type SceneStatus, type ViewEvent } from "../../../state";
 import { formatCentimetres } from "../../i18n/format";
 import { cx } from "../../components/cx";
@@ -89,6 +90,31 @@ export function SceneAnnouncer() {
     // Desk: once, 400 ms after the last change of a burst (UX-7), with the desk shown then.
     let deskTimer: ReturnType<typeof setTimeout> | undefined;
     const unsubscribeDesk = useSetupDocument.subscribe((state, previous) => {
+      const { setup, catalog, selectedId } = state;
+      if (
+        setup &&
+        catalog &&
+        previous.setup &&
+        selectedId !== previous.selectedId &&
+        setup.objects.length === previous.setup.objects.length + 1
+      ) {
+        const added = setup.objects.at(-1);
+        const spec = added && added.id === selectedId ? objectSpecOf(catalog, added) : null;
+        if (!spec) return;
+        clearTimeout(deskTimer);
+        clearTimeout(timer);
+        pending = [];
+        const count = setup.objects.length;
+        const name = t(`objects.${spec.type}`);
+        say(
+          t(count === MAX_OBJECTS ? "objects.announceLimit" : "objects.announce", {
+            confirmation: t("objects.added", { name }),
+            total: t("objects.count", { count }),
+            limit: t("objects.limit", { max: MAX_OBJECTS }),
+          }),
+        );
+        return;
+      }
       if (previous.setup === null || state.setup?.desk === previous.setup.desk) return;
       clearTimeout(deskTimer);
       deskTimer = setTimeout(() => {

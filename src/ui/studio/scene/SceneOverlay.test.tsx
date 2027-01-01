@@ -2,14 +2,21 @@ import { act, cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, renderWithI18n } from "../../../../tests/unit/helpers/ui";
-import type { PreferencesRepository } from "../../../core";
+import { bundledCatalog } from "../../../../tests/unit/helpers/bundledCatalog";
+import { createSetup, type PreferencesRepository } from "../../../core";
 import common from "../../../locales/en/common.json";
-import { usePreferences, useSceneView, type ViewController } from "../../../state";
+import {
+  usePreferences,
+  useSceneView,
+  useSetupDocument,
+  type ViewController,
+} from "../../../state";
 import { TOOLTIP_DELAY_MS } from "../../components/Tooltip";
 import { SceneError } from "./SceneError";
 import { SceneOverlay } from "./SceneOverlay";
 
 const initialView = useSceneView.getState();
+const initialDocument = useSetupDocument.getState();
 const initialPreferences = usePreferences.getState();
 let controller: ViewController & { run: ReturnType<typeof vi.fn> };
 let detach: () => void;
@@ -23,6 +30,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  useSetupDocument.setState(initialDocument, true);
   detach();
   vi.useRealTimers();
 });
@@ -49,6 +57,41 @@ async function renderReady() {
 
 const toolbar = () => screen.getByRole("toolbar", { name: "View" });
 const button = (name: string) => screen.getByRole("button", { name });
+
+it("announces each accepted addition once, including the final limit, and never replays it", async () => {
+  vi.useFakeTimers();
+  const catalog = bundledCatalog();
+  const prefix = "00000000-0000-4000-8000-";
+  let serial = 0;
+  const { open, add } = useSetupDocument.getState();
+  open(
+    catalog,
+    createSetup(catalog, {
+      id: prefix + "000000000000",
+      name: "My desk",
+      now: "2027-01-01T10:00:00.000Z",
+    })!,
+    () => prefix + String(++serial).padStart(12, "0"),
+  );
+  await renderReady();
+  act(() => void add("mouse"));
+  expect(liveRegion().textContent).toBe("Mouse added. 1 object on desk.");
+  act(() => void add("mouse"));
+  expect(liveRegion().textContent).toBe("Mouse added. 2 objects on desk.");
+  act(() => {
+    for (let i = 2; i < 50; i++) add("mouse");
+  });
+  expect(liveRegion().textContent).toBe(
+    "Mouse added. 50 objects on desk. Limit of 50 objects reached.",
+  );
+  const last = liveRegion().firstChild;
+  act(() => void add("monitor"));
+  expect(liveRegion().firstChild).toBe(last);
+  act(() => useSceneView.getState().setStatus("loading"));
+  act(() => useSceneView.getState().setStatus("ready"));
+  expect(liveRegion().textContent).not.toMatch(/added/);
+  expect(useSetupDocument.getState().setup?.objects).toHaveLength(50);
+});
 
 describe("loading (UX-1)", () => {
   it("shows the message and a progress bar, no view bar, and announces it", async () => {

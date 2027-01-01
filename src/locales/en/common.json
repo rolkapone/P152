@@ -82,6 +82,30 @@
     "errorBody": "Reload the page to try again.",
     "reload": "Reload page"
   },
+  "objects": {
+    "first": "Add your first object",
+    "title": "Add an object",
+    "essentials": "Essentials",
+    "computer": "Computer",
+    "accessories": "Accessories",
+    "monitor": "Monitor",
+    "keyboard": "Keyboard",
+    "mouse": "Mouse",
+    "pc-case": "PC case",
+    "mousepad": "Desk mat",
+    "add": "Add {{name}}",
+    "added": "{{name}} added",
+    "selected": "Selected",
+    "count_one": "{{count}} object on desk",
+    "count_other": "{{count}} objects on desk",
+    "announce": "{{confirmation}}. {{total}}.",
+    "announceLimit": "{{confirmation}}. {{total}}. {{limit}}",
+    "diagonal": "{{inches}}\u00a0in ({{mm}}\u00a0mm)",
+    "size": "{{width}} × {{depth}} × {{height}}\u00a0mm",
+    "limit": "Limit of {{max}} objects reached.",
+    "unchecked": "Fit not checked",
+    "error": "Couldn’t add {{name}}. Try again."
+  },
   "shell": {
     "skip": {
       "scene": "Skip to 3D view",
