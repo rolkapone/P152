@@ -6,6 +6,8 @@
 /** Per object, ADR-3D-03. */
 export const MAX_TRIS_PER_OBJECT = 10_000;
 export const MAX_DRAW_CALLS_PER_OBJECT = 8;
+/** A fourth front fan would exceed the 3,000-triangle budget of the glazed PC case. */
+export const MAX_CASE_FANS = 3;
 /** Curve tessellation of the studio cyclorama. */
 export const MAX_CYCLORAMA_SEGMENTS = 64;
 export const ALLOWED_SHADOW_MAP_SIZES = [256, 512, 1024, 2048, 4096] as const;

@@ -1,7 +1,7 @@
 /** Render-independent catalog projections. Distances are millimetres, relative to the support. */
 import { deepFreeze } from "../json/freeze";
 import type { ParamValue, SetupObject } from "../schema/setupV1";
-import { defaultParams, isValidParamValue } from "./params";
+import { defaultParams, isCaseFanCount, isValidParamValue } from "./params";
 import type { Catalog } from "./validate";
 
 interface Dimensions {
@@ -177,8 +177,7 @@ export function objectSpec(
         typeof width !== "number" ||
         typeof height !== "number" ||
         typeof depth !== "number" ||
-        typeof fans !== "number" ||
-        !Number.isInteger(fans) ||
+        !isCaseFanCount(fans) ||
         (frontPanel !== "mesh" && frontPanel !== "solid") ||
         (glassSide !== "none" && glassSide !== "left" && glassSide !== "right")
       )

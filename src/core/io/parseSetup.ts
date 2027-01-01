@@ -14,7 +14,7 @@
  */
 import type { Catalog } from "../catalog/validate";
 import { DESK_TYPE } from "../catalog/validate";
-import { isValidParamValue } from "../catalog/params";
+import { isCaseFanCount, isValidParamValue } from "../catalog/params";
 import type { ObjectType } from "../catalog/schema";
 import { deepFreeze } from "../json/freeze";
 import { inspectJsonTree, isPlainRecord } from "../json/guard";
@@ -68,6 +68,11 @@ function checkParams(
     const path = formatJsonPath([...base, "params", key]);
     if (def === undefined) return importError("unknownParam", path);
     if (!isValidParamValue(def, value)) return importError("invalidParam", path);
+  }
+  if (entry.id === "pc-case.generic") {
+    const fans = Object.hasOwn(params, "fans") ? params["fans"] : entry.params["fans"]?.default;
+    if (!isCaseFanCount(fans))
+      return importError("invalidParam", formatJsonPath([...base, "params", "fans"]));
   }
   return null;
 }

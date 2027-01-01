@@ -1,6 +1,6 @@
 export * from "./limits";
 export * from "./schema";
-export { defaultParams, isValidParamValue } from "./params";
+export { defaultParams, isCaseFanCount, isValidParamValue } from "./params";
 export {
   monitorArcPoint,
   objectSpec,

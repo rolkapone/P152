@@ -1,6 +1,6 @@
 /** PC enclosure. The fans, vents and board share a single procedural atlas. */
 import { CircleGeometry, PlaneGeometry, type BufferGeometry } from "three";
-import type { CaseSpec } from "../../core";
+import { isCaseFanCount, type CaseSpec } from "../../core";
 import { box, slotGeometry, type SlotGeometry } from "./parts";
 
 type Motif = "vent" | "fan" | "board" | "light";
@@ -22,6 +22,8 @@ function facing(geometry: BufferGeometry, sign: number, x: number, y: number, z:
 
 export function caseGeometries(spec: CaseSpec): SlotGeometry[] {
   const { widthMm: w, heightMm: h, depthMm: d, fans, glassSide, frontPanel } = spec;
+  // Guard even a manually constructed spec before allocating any geometry.
+  if (!isCaseFanCount(fans)) throw new RangeError("Invalid PC fan count");
   const side = w / 2;
   const front = d / 2;
   const sign = glassSide === "left" ? -1 : 1;

@@ -1,11 +1,106 @@
 import { describe, expect, it } from "vitest";
-import { objectFootprint, objectSpec, validateCatalog, type ParamValue } from "../../src/core";
+import {
+  objectFootprint,
+  objectSpec,
+  objectSpecOf,
+  parseSetup,
+  validateCatalog,
+  type ParamValue,
+  type SetupV1,
+} from "../../src/core";
 import { monitorGeometries } from "../../src/render/generators/monitor";
 import { caseGeometries } from "../../src/render/generators/pcCase";
-import { readCatalogFiles, testCatalog } from "./helpers/fixtures";
+import { fixture, readCatalogFiles, testCatalog } from "./helpers/fixtures";
 import { boundsOf, expectBounds, expectSlots } from "./helpers/objectGeometry";
 
 const catalog = testCatalog();
+
+function fiveObjects(fans: number) {
+  const setup = JSON.parse(fixture("valid", "full")) as SetupV1;
+  setup.objects = setup.objects.filter((item) =>
+    ["monitor", "pc-case", "keyboard", "mouse", "mousepad"].includes(item.type),
+  );
+  for (const item of setup.objects) {
+    item.mount = null;
+    if (item.type === "pc-case") item.params = { fans, width: 205.5 };
+    if (item.type === "monitor") item.params = { diagonalIn: 27.5 };
+    if (item.type === "mouse") item.params = { length: 118.25 };
+  }
+  return JSON.stringify(setup);
+}
+
+describe("PC fan limits on both sides of the render boundary", () => {
+  it("rejects fractional counts at import instead of losing one visible object", () => {
+    expect(parseSetup(fiveObjects(1.5), catalog)).toEqual({
+      ok: false,
+      error: { code: "invalidParam", path: "objects[4].params.fans" },
+    });
+    for (const fans of [0, 1, 2, 3]) {
+      const result = parseSetup(fiveObjects(fans), catalog);
+      if (!result.ok) throw new Error("Valid fan count rejected");
+      const models = result.value.objects.map((item) => objectSpecOf(catalog, item));
+      expect(models.filter(Boolean)).toHaveLength(5);
+      expect(models).toContainEqual(
+        expect.objectContaining({ type: "pc-case", fans, widthMm: 205.5 }),
+      );
+      expect(models).toContainEqual(expect.objectContaining({ type: "monitor", diagonalIn: 27.5 }));
+      expect(models).toContainEqual(expect.objectContaining({ type: "mouse", depthMm: 118.25 }));
+    }
+  });
+
+  it("rejects a catalog advertising four fans and enforces the limit even if validation is bypassed", () => {
+    const files = readCatalogFiles();
+    const raw = files.objectTypes["pc-case.json"] as { params: { fans: { max: number } } };
+    raw.params.fans.max = 4;
+    const result = validateCatalog(files);
+    expect(result.ok ? [] : result.error).toContainEqual(
+      expect.objectContaining({ source: "pc-case.json", path: "params.fans", code: "bounds" }),
+    );
+    const entry = catalog.objectTypes.get("pc-case.generic")!;
+    const bad = { ...catalog, objectTypes: new Map(catalog.objectTypes) };
+    bad.objectTypes.set(entry.id, {
+      ...entry,
+      params: { ...entry.params, fans: { min: 0, max: 4, default: 3 } },
+    });
+    expect(parseSetup(fiveObjects(4), bad)).toMatchObject({
+      ok: false,
+      error: { code: "invalidParam" },
+    });
+    expect(objectSpec(bad, entry.id, { fans: 4 })).toBeNull();
+    const tower = objectSpec(bad, entry.id, { fans: 3 });
+    if (tower?.type !== "pc-case") throw new Error("Missing tower");
+    for (const fans of [4, 1.5, -1, NaN])
+      expect(() => caseGeometries({ ...tower, fans })).toThrow(RangeError);
+  });
+
+  it("checks defaults and presets even when the document omits the fan count", () => {
+    const files = readCatalogFiles();
+    const raw = files.objectTypes["pc-case.json"] as {
+      params: { fans: { default: number } };
+      presets: { params: Record<string, number> }[];
+    };
+    raw.params.fans.default = 1.5;
+    raw.presets[0]!.params.fans = 2.5;
+    const result = validateCatalog(files);
+    expect(result.ok ? [] : result.error).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ path: "params.fans", code: "bounds" }),
+        expect.objectContaining({ path: "presets[0].params.fans", code: "invalidPreset" }),
+      ]),
+    );
+    const entry = catalog.objectTypes.get("pc-case.generic")!;
+    const bad = { ...catalog, objectTypes: new Map(catalog.objectTypes) };
+    bad.objectTypes.set(entry.id, {
+      ...entry,
+      params: { ...entry.params, fans: { min: 0, max: 3, default: 1.5 } },
+    });
+    expect(parseSetup(fixture("valid", "full"), bad)).toMatchObject({
+      ok: false,
+      error: { code: "invalidParam" },
+    });
+    expect(objectSpec(bad, entry.id)).toBeNull();
+  });
+});
 
 function checkMonitor(params: Record<string, ParamValue>) {
   const spec = objectSpec(catalog, "monitor.generic", params);
