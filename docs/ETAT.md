@@ -6,7 +6,7 @@ Mis à jour le 2027-01-01 après la fusion de la PR #60. Lire ce fichier en prem
 
 **[Sprint 4](sprints/sprint-4.md) · 16 / 16 pts livrés.** [US-008](archive/stories/US-008.md) a livré cinq modèles 3D (8 pts). [US-010](archive/stories/US-010.md) permet de les ajouter depuis la bibliothèque (3 pts). [SEC-13](archive/stories/SEC-13.md) a mis à jour les cinq familles d’outils (5 pts hors MVP). Le MVP atteint **46 / 99 pts** (53 restants).
 
-**Prochaine étape** — terminer le contrôle de sécurité du lot EXPRESS et soumettre la [revue du sprint](sprints/sprint-4.md#revue) au PO. L’[ordre du backlog fonctionnel](backlog.md#ordre-du-backlog-fonctionnel) suit la [décision 64](decisions.md).
+**Prochaine étape** — validation du [bilan et de la rétro](sprints/sprint-4.md#revue) par le PO. Le [contrôle de sécurité du lot EXPRESS](security/scans/sprint-4-express.md) a reçu le verdict **PASS**. L’[ordre du backlog fonctionnel](backlog.md#ordre-du-backlog-fonctionnel) suit la [décision 64](decisions.md).
 
 ## Stories
 | Story | Statut | Voie | Prochain agent | PR |
@@ -47,7 +47,7 @@ Le [backlog](backlog.md) recense aussi les 16 points du Sprint 1 (US-001 à US-0
 ## Points de vigilance
 - Les essais mobiles d’[US-007](qa/US-007.md), d’[US-008](qa/US-008.md) et d’[US-010](qa/US-010.md) ont eu lieu en émulation. Seule la mesure des 30 FPS sur smartphone réel reste reportée pour ces stories ([décisions 60 et 63](decisions.md)).
 - [Aucune exception de sécurité active](security/exceptions.md) au 31 décembre 2026. La garde CodeQL ≥ High est active. Voir les [preuves de SEC-06a](archive/stories/SEC-06a.md) et le [suivi des campagnes de test](dette.md).
-- [SEC-13](archive/stories/SEC-13.md#pr-dependabot) a repris six PR Dependabot. La PR #9 concerne TypeScript 7 et reste distincte. La CI de chaque PR de livraison a réussi. Le résultat de la CI de `main` après fusion reste à vérifier.
+- [SEC-13](archive/stories/SEC-13.md#pr-dependabot) a repris six PR Dependabot. La PR #9 concerne TypeScript 7 et reste distincte. La CI a réussi sur les cinq PR et sur [`main` après chaque fusion](archive/stories/SEC-13.md#ci-après-fusion).
 - Les [questions à long terme](backlog.md#questions-pour-le-po) sur l'affiliation, l'âge minimum et l'hébergement ne bloquent pas le MVP.
 
 ## Où trouver quoi

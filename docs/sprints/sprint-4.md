@@ -39,10 +39,10 @@ Les trois stories ont été livrées dans l’ordre prévu. La bibliothèque ajo
 2. Sur le bureau de 140 × 70 cm, ouvrir « Objects ». Ajouter Monitor, Keyboard, Mouse, PC case puis Desk mat. Vérifier le [résultat](../qa/US-010/light-1366.jpg), le compteur et la sélection du tapis.
 3. Vérifier que le clavier et la souris reposent sur le tapis. Recharger la page, choisir un bureau d’angle et refaire le parcours. La [vue du bureau en L](../qa/US-010/corner-1600.jpg) montre les cinq objets hors de la découpe.
 
-**Limites de la revue**
+**Contrôles et limites de la revue**
 
 - La [QA des cinq modèles](../qa/US-008.md) et celle de [l’ajout](../qa/US-010.md) ont contrôlé 20 objets sur RTX 5070 et le rendu mobile en émulation. La [décision 63](../decisions.md) limite le report aux 30 FPS sur smartphone réel pour ces deux stories.
-- Le contrôle de sécurité du lot EXPRESS reste à réaliser. Pour SEC-13, les signatures Sigstore n’ont pas été vérifiées indépendamment et la CI de `main` après fusion reste non vérifiée.
+- Le [contrôle de sécurité du lot EXPRESS](../security/scans/sprint-4-express.md) a reçu le verdict **PASS**. Pour SEC-13, les [cinq exécutions sur `main` après fusion](../archive/stories/SEC-13.md#ci-après-fusion) ont réussi. Les signatures Sigstore n’ont pas été vérifiées indépendamment.
 
 ## Rétro
 

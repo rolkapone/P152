@@ -37,4 +37,8 @@ La marge minimale sur ces cinq PR atteint 4 min 05 s sur la PR #59. La suite est
 
 La [PR #9](https://github.com/rolkapone/P152/pull/9) cible TypeScript 7 et reste distincte de la mise à jour vers TypeScript 6. [#10](https://github.com/rolkapone/P152/pull/10), [#45](https://github.com/rolkapone/P152/pull/45) et [#48](https://github.com/rolkapone/P152/pull/48) restent hors périmètre.
 
-**Limites.** Les signatures Sigstore n’ont pas été vérifiées indépendamment. Les résultats de CI ci-dessus concernent les PR. La CI de `main` après fusion n’a pas été vérifiée.
+## CI après fusion
+
+Sur `main`, les 14 contrôles sur 14 et les 150 tests E2E sur 150 ont réussi après chacune des cinq fusions. Voir les exécutions GitHub Actions de [#56](https://github.com/rolkapone/P152/actions/runs/53161954226), [#57](https://github.com/rolkapone/P152/actions/runs/53167060630), [#58](https://github.com/rolkapone/P152/actions/runs/53170454740), [#59](https://github.com/rolkapone/P152/actions/runs/53176098261) et [#60](https://github.com/rolkapone/P152/actions/runs/53180926058).
+
+**Limite.** Les signatures Sigstore n’ont pas été vérifiées indépendamment.
