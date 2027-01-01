@@ -1,6 +1,6 @@
 # Sprint 3 — Licence, dépendances à jour, garde CI et bureau sur mesure
 
-Le PO a validé le plan du sprint le 1er novembre 2026 ([décisions 52 à 58](../decisions.md)). **Au 1er janvier 2027, les 12 points engagés sont livrés. La validation du sprint par le PO reste en attente.**
+Le PO a validé le plan du sprint le 1er novembre 2026 ([décisions 52 à 58](../decisions.md)). **12 / 12 pts livrés. Sprint validé le 1er janvier 2027** ([décision 61](../decisions.md)).
 L’objectif initial était de protéger le dépôt avant le 30 novembre, puis de livrer les dimensions personnalisées du bureau. La garde CodeQL est entrée en service le 31 décembre, après l’échéance prévue.
 
 ## Plan initial du 1er novembre
@@ -102,4 +102,4 @@ Les 9 autres points couvrent la licence (1), la maintenance des dépendances (2)
 | Vérifier dès la première revue que les erreurs restent visibles aux petites hauteurs d’écran. | QA et design UI |
 | Identifier au planning les mesures de consommation attribuables au projet et signaler celles qui manquent. | Orchestrateur |
 
-**À valider par le PO** — bilan et rétro du Sprint 3. Le Sprint 4 n’est pas planifié. Les modèles procéduraux (US-008 et US-009), l’ajout d’objets à la scène (US-010) et la maintenance reportée (SEC-13) restent des pistes à arbitrer.
+La suite figure dans le [plan du Sprint 4](sprint-4.md).

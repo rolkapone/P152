@@ -1,12 +1,14 @@
 # ETAT — P152 « Deskfit » (point d'entrée unique)
 
-Mis à jour le 2027-01-01 après la fusion de la PR #49. Lire ce fichier en premier, puis uniquement les fichiers de la story.
+Mis à jour le 2027-01-01 après la présentation du design. Lire ce fichier en premier, puis uniquement les fichiers de la story.
 
-## Sprint 3 en attente de validation
+## Sprint 4 en cours — US-008
 
-**12 / 12 pts livrés.** [US-007](archive/stories/US-007.md) ajoute les dimensions personnalisées des bureaux rectangulaires et porte le MVP à **35 / 99 pts**. Il reste 64 pts. Les 9 pts de licence, maintenance et sécurité du sprint sont hors total MVP.
+**[Sprint 4](sprints/sprint-4.md) · 0 / 16 pts livrés.** Modéliser cinq objets ([US-008](stories/US-008.md), 8 pts), permettre leur ajout à la scène ([US-010](stories/US-010.md), 3 pts), puis traiter les mises à jour majeures ([SEC-13](stories/SEC-13.md), 5 pts hors MVP).
 
-**Prochaine étape pour le PO** — examiner la [revue et la démo du Sprint 3](sprints/sprint-3.md#revue) avant de valider le sprint. Le Sprint 4 n’est pas planifié.
+**Prochaine étape** — l’ingénieur 3D prend en charge US-008 sur `feature/US-008-objects`. US-010 attend la livraison d’US-008. L’équipe a présenté au PO la [planche 3D et les vues de dessus](design/3d/US-008.md) avec la [maquette des cinq ajouts](design/ui/maquettes/US-010.html) avant le code. Les contrôles mobiles suivent la [décision 63](decisions.md).
+
+Le [Sprint 3](sprints/sprint-3.md#revue) a été validé avec 12 / 12 pts livrés. Le MVP reste à **35 / 99 pts** (64 restants). Les deux stories produit du Sprint 4 le porteraient à 46 / 99 pts.
 
 ## Stories
 | Story | Statut | Voie | Prochain agent | PR |
@@ -23,12 +25,15 @@ Mis à jour le 2027-01-01 après la fusion de la PR #49. Lire ce fichier en prem
 | SEC-09 ESLint 10 | DONE (S3) | RENFORCÉE | — | [#43](https://github.com/rolkapone/P152/pull/43) |
 | SEC-06a garde CodeQL, fuzz, Semgrep | DONE (S3) | RENFORCÉE | — | [#47](https://github.com/rolkapone/P152/pull/47) |
 | US-007 taille du bureau | DONE (S3) | STANDARD | — | [#49](https://github.com/rolkapone/P152/pull/49) |
-| SEC-13 (report, décision 54) | TODO | RENFORCÉE | — | — |
-| Autres ouvertes (SEC-03b, SEC-04, SEC-05, SEC-06 reste, US-008 à US-025) | TODO | à attribuer | Scrum Master | — |
+| US-008 cinq modèles 3D | IN PROGRESS (S4) | STANDARD | graphics-engineer | — |
+| US-010 ajout à la scène | TODO (S4) | STANDARD | graphics-engineer après US-008 | — |
+| SEC-13 maintenance | TODO (S4) | RENFORCÉE | developer après US-010 | — |
+| Autres ouvertes (SEC-03b, SEC-04, SEC-05, SEC-06 reste, US-009, US-011 à US-025) | TODO | à attribuer | Scrum Master | — |
 
 Le [backlog](backlog.md) recense aussi les 16 points du Sprint 1 (US-001 à US-004 et SEC-01) et renvoie à chaque fiche.
 
 ## Dernières décisions ([decisions.md](decisions.md))
+- [61 à 63](decisions.md) — validation du Sprint 3, engagement du Sprint 4 et contrôles mobiles.
 - [60](decisions.md) — modalités de test mobile propres à US-007.
 - [52 à 59](decisions.md) — planning du Sprint 3, report de SEC-13, CI, ergonomie d’US-007, licence et modélisation 3D.
 - [42 à 51](decisions.md) — revue du Sprint 2, budgets de performance et maintenance des dépendances.

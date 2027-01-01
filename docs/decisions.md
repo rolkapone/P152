@@ -101,6 +101,9 @@ Une ligne par décision, numérotation d'origine conservée (1 à 36 : ancien `b
 | 58 | 2026-11-01 | **Texte du `LICENSE`** : « Copyright © 2026 Carol MBONZIMA. All rights reserved. » suivi d'une mention interdisant toute réutilisation sans autorisation écrite. Précise 48. | SEC-07 |
 | 59 | 2026-12-31 | Le PO demande d’inscrire la modélisation des assets 3D au backlog. | [Backlog, Epic D](backlog.md#notes-par-epic) |
 | 60 | 2026-12-31 | Pour US-007 uniquement, tester le mobile en émulation et reporter la seule mesure des 30 FPS sur smartphone réel si tous les autres contrôles passent. | [US-007](archive/stories/US-007.md) |
+| 61 | 2027-01-01 | Le PO valide le Sprint 3 et demande de démarrer le Sprint 4 avec les cinq premiers objets et leur ajout à la scène. | [Revue du Sprint 3](sprints/sprint-3.md#revue) |
+| 62 | 2027-01-01 | Le PO valide 16 points sans achat, dans l’ordre US-008 (8), US-010 (3), puis SEC-13 (5). | [Sprint 4](sprints/sprint-4.md) |
+| 63 | 2027-01-01 | Pour US-008 et US-010, tester le mobile en émulation et reporter la seule mesure des 30 FPS sur smartphone réel si tous les autres contrôles passent. | [US-008](stories/US-008.md), [US-010](stories/US-010.md) |
 
 ## Questions ouvertes (long terme, non bloquantes)
 Voir [backlog.md](backlog.md).

@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deskfit · Five objects on a standard desk</title>
+<style>
+@font-face { font-family: Inter; font-weight: 100 900; src: url(../../../../public/fonts/inter-latin-wght-normal.woff2) format("woff2"); }
+* { box-sizing: border-box }
+body { --ink:#232429; --dim:#535660; --sheet:#ffffffd9; --active:white; --blue:#174eb7; --edge:#17191e12;
+  margin:0; color:var(--ink); background:#e8e8ea; font: 14px/1.35 Inter, system-ui, sans-serif; overflow:hidden }
+body[data-theme="dark"] { --ink:#f6f7fa; --dim:#c7c9d0; --sheet:#282a30db; --active:#484b53; --blue:#b9d5ff;
+  --edge:#ffffff1a; background:#1c1e22 }
+canvas { width:100vw; height:100dvh; display:block; touch-action:none }
+header, nav { position:fixed; z-index:2; display:flex; align-items:center; gap:8px }
+header { inset:22px 24px auto; justify-content:space-between; pointer-events:none }
+header div {pointer-events:auto}
+strong { font-size:17px; font-weight:650; letter-spacing:-.4px }
+strong::before { content:""; display:inline-block; background:#2675ed; border-radius:50%; width:10px; height:10px; margin-right:8px }
+small { display:block; font-size:14px; color:var(--dim); margin-top:4px }
+nav, .seg { padding:4px; background:var(--sheet); border:1px solid var(--edge);
+  border-radius:30px; box-shadow:0 6px 24px #12151c10; backdrop-filter:blur(16px); display:flex; gap:2px }
+nav { bottom:20px; left:50%; transform:translateX(-50%) }
+button { font:inherit; border:0; white-space:nowrap; padding:8px 15px; border-radius:24px;
+  background:transparent; color:inherit; cursor:pointer }
+button:hover { background:var(--edge) }
+button:focus-visible { outline:3px solid var(--blue); outline-offset:2px }
+button[aria-pressed="true"] { color:var(--blue); background:var(--active); font-weight:600; box-shadow:0 1px 5px #13171d24 }
+output { position:fixed; top:50%; width:100%; text-align:center; pointer-events:none }
+[data-ready="true"] output, .bare header, .bare nav { display:none }
+@media (max-width:680px) {
+  header { inset:12px 12px auto }
+  small { font-size:12px }
+  nav { width:max-content; max-width:96vw; flex-wrap:wrap; justify-content:center; border-radius:20px }
+  button { padding:8px 10px; min-height:44px }
+}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "../../../../node_modules/three/build/three.module.js",
+  "three/addons/": "../../../../node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas aria-label="A standard desk holding a monitor, PC case, keyboard, mouse and desk mat"></canvas>
+<header>
+  <div><strong>Deskfit</strong><small>Object study · 140 × 70 cm</small></div>
+  <div class="seg" role="group" aria-label="Studio lighting">
+    <button data-light="light">Light</button><button data-light="dark">Dark</button>
+  </div>
+</header>
+<nav aria-label="Camera">
+  <button data-view="studio">Studio</button><button data-view="detail">Desktop</button>
+  <button data-view="machine">PC case</button><button data-view="front">Front</button>
+  <button data-view="top">Top</button>
+</nav>
+<output>Loading the studio…</output>
+<script>
+const label = document.querySelector('output');
+if (location.protocol === 'file:') label.textContent = 'Open this study through the local server described in US-008.md.';
+const warn = () => {
+  if (location.protocol !== 'file:') label.textContent = 'Local preview unavailable. Check WebGL, the project root and the installed dependencies.';
+};
+window.addEventListener('error', warn);
+window.addEventListener('unhandledrejection', warn);
+</script>
+<script type="module">
+// Design fixture only. No imports from the application and no external images or services.
+import * as T from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const query = new URLSearchParams(location.search);
+if (query.get('bare') === '1') document.body.classList.add('bare');
+const catalog = async name => {
+  const response = await fetch('../../../../assets/catalog/' + name + '.json');
+  if (!response.ok) throw new Error('Missing local catalogue ' + name);
+  return response.json();
+};
+const types = ['desk', 'monitor', 'pc-case', 'keyboard', 'mouse', 'mousepad'];
+const [studio, library, ...specs] = await Promise.all([
+  catalog('scene/studio'), catalog('materials/materials'), ...types.map(t => catalog('object-types/' + t))
+]);
+const spec = Object.fromEntries(specs.map(s => [s.type, s]));
+const defaults = t => Object.fromEntries(Object.entries(spec[t].params).map(([k,v]) => [k, v.default]));
+const paint = new Map(library.materials.map(m => {
+  const p = { color:m.baseColor, metalness:m.metalness, roughness:m.roughness };
+  if (m.emissive) Object.assign(p, { emissive:m.emissive, emissiveIntensity:m.emissiveIntensity });
+  if (m.opacity !== undefined) Object.assign(p, { transparent:true, opacity:m.opacity, depthWrite:false });
+  return [m.id, new T.MeshStandardMaterial(p)];
+}));
+function slot(t, name) {
+  const key = spec[t].slots.find(s => s.id === name).default;
+  return paint.get(key);
+}
+const renderer = new T.WebGLRenderer({canvas:document.querySelector('canvas'), antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.toneMapping = T.NeutralToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = T.VSMShadowMap;
+renderer.shadowMap.autoUpdate = false;
+const scene = new T.Scene();
+const camera = new T.PerspectiveCamera(29, 1, .02, 35);
+const overhead = new T.OrthographicCamera(-1,1,1,-1,.1,25);
+overhead.position.set(0,4,0);
+overhead.up.set(0,0,-1);
+overhead.lookAt(0,0,0);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enablePan = false;
+controls.maxPolarAngle = Math.PI * .48;
+controls.minDistance = .45;
+controls.maxDistance = 8;
+const light = studio.lighting;
+const hemi = light.hemisphere;
+scene.add(new T.HemisphereLight(hemi.sky, hemi.ground, hemi.intensity));
+for (const setup of [light.key,light.fill,light.rim]) {
+  const lamp = new T.DirectionalLight(setup.color,setup.intensity);
+  lamp.position.set(...setup.position);
+  lamp.target.position.set(...(setup.target || [0,.7,0]));
+  if (setup.castShadow) {
+    lamp.castShadow = true;
+    const shadow = lamp.shadow;
+    Object.assign(shadow.camera,{left:-1.25, right:1.25, top:1.25, bottom:-1.25, near:.5, far:8});
+    shadow.camera.updateProjectionMatrix();
+    shadow.mapSize.set(2048,2048);
+    Object.assign(shadow,{bias:-.00025, normalBias:.0016, radius:7, blurSamples:12});
+  }
+  scene.add(lamp,lamp.target);
+}
+const env = new T.Scene();
+env.background = new T.Color(light.environment.room.color);
+for (const b of light.environment.softboxes) {
+  const plane = new T.Mesh(new T.PlaneGeometry(...b.size),
+    new T.MeshBasicMaterial({color:new T.Color().setScalar(b.emissive)}));
+  plane.position.set(...b.position);
+  plane.lookAt(...light.environment.lookAt);
+  env.add(plane);
+}
+const pmrem = new T.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(env,light.environment.sigma).texture;
+pmrem.dispose();
+env.children.forEach(o => {o.material.dispose(); o.geometry.dispose()});
+const floor = new T.Mesh(new T.PlaneGeometry(90,90), new T.MeshStandardMaterial({roughness:.96}));
+floor.rotation.x = -Math.PI/2;
+floor.receiveShadow = true;
+scene.add(floor);
+const world = new T.Group();
+world.scale.setScalar(.001); // All fixture dimensions below are millimetres.
+scene.add(world);
+function group(parent,x,y,z) {
+  const o = new T.Group(); o.position.set(x,y,z); parent.add(o); return o;
+}
+function mesh(parent,geo,mat,x,y,z) {
+  const o = new T.Mesh(geo,mat);
+  o.position.set(x,y,z);
+  o.castShadow = !mat.transparent;
+  o.receiveShadow = !mat.transparent;
+  parent.add(o);
+  return o;
+}
+function box(parent, mat, w,h,d, x,y,z, radius=0) {
+  return mesh(parent,radius ? new RoundedBoxGeometry(w,h,d,radius<=4?1:2,radius) : new T.BoxGeometry(w,h,d),mat,x,y,z);
+}
+function image(w,h,draw) {
+  const c = document.createElement('canvas');
+  c.width=w; c.height=h;
+  draw(c.getContext('2d'),w,h);
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  tex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(),8);
+  return tex;
+}
+const shade = image(256,256,(c,w,h)=>{
+  const gradient = c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
+  gradient.addColorStop(0,'#000');
+  gradient.addColorStop(.52,'#0009');
+  gradient.addColorStop(1,'#0000');
+  c.fillStyle=gradient; c.fillRect(0,0,w,h);
+});
+function contact(parent,x,y,z,w,d,opacity) {
+  const m = new T.MeshBasicMaterial({map:shade,transparent:true,opacity,depthWrite:false,toneMapped:false});
+  const o=mesh(parent,new T.PlaneGeometry(w,d),m,x,y+.18,z);
+  o.rotation.x=-Math.PI/2;
+}
+const desk=defaults('desk'), top=desk.height;
+const legs=slot('desk','legs');
+box(world,slot('desk','top'),desk.width,desk.thickness,desk.depth,0,top-desk.thickness/2,0,9);
+const legHeight=top-desk.thickness;
+for(const x of [-640,640]) for(const z of [-290,290]) {
+  mesh(world,new T.CylinderGeometry(22,18,legHeight,32),legs,x,legHeight/2,z);
+  contact(world,x,0,z,130,120,.58);
+}
+box(world,legs,1280,70,16,0,top-45,-290);
+contact(world,0,0,0,1840,960,.18);
+
+// The screen artwork is an original, deterministic procedural texture.
+const wall = image(1536,864,(c,w,h)=>{
+  const sky=c.createLinearGradient(0,0,w*.7,h);
+  ['#172947','#3168b4','#80c6d9','#f2dabe'].forEach((v,i)=>sky.addColorStop(i/3,v));
+  c.fillStyle=sky; c.fillRect(0,0,w,h);
+  for(const [a,b,x,y,u,v,p,q,k] of [
+    ['#dbfbf5','#3597bd',-120,520,510,1130,850,-280,156],
+    ['#55cddd','#24469c',-160,430,480,1270,980,-110,364],
+    ['#257097','#162854',-164,610,610,1040,1060,116,530],
+    ['#172848','#245a85',-188,467,470,1130,1120,330,792]]) {
+    const wave=c.createLinearGradient(980,k,1120,h);
+    wave.addColorStop(0,a); wave.addColorStop(1,b);
+    c.beginPath(); c.moveTo(x,y); c.bezierCurveTo(u,v,p,q,w,k);
+    c.lineTo(w,h); c.lineTo(0,h); c.closePath();
+    c.fillStyle=wave; c.fill();
+  }
+  for(const [x,y,a,b] of [[145,113,585,370],[565,265,730,452]]) {
+    const glass=c.createLinearGradient(x,y,x+a,y+b);
+    glass.addColorStop(0,'#ffffff3b'); glass.addColorStop(1,'#11285827');
+    c.beginPath(); c.roundRect(x,y,a,b,32); c.fillStyle=glass; c.fill();
+    c.strokeStyle='#ffffff45'; c.lineWidth=2; c.stroke();
+  }
+});
+const panel=defaults('monitor');
+const [rw,rh]=panel.ratio.split(':').map(Number);
+const unit=panel.diagonalIn*25.4/Math.hypot(rw,rh);
+const screenW=unit*rw, screenH=unit*rh;
+const screenMat=slot('monitor','screen').clone();
+screenMat.emissiveMap=wall;
+screenMat.emissiveIntensity=.95;
+const head=group(world,45,top,-220);
+const foot=slot('monitor','stand');
+const body=slot('monitor','body');
+contact(head,0,0,0,350,240,.42);
+box(head,foot,panel.standBaseW,9,panel.standBaseD,0,4.5,0,4);
+box(head,foot,48,284,28,0,149,-43,6);
+box(head,foot,90,90,24,0,282,-25,6);
+box(head,body,screenW+panel.bezel*2,screenH+panel.bezel*2,16,0,284,12,6);
+box(head,body,screenW*.72,screenH*.72,28,0,284,-6,12);
+mesh(head,new T.PlaneGeometry(screenW,screenH),screenMat,0,284,20.1).castShadow=false;
+
+// Mid tower, glazed on the viewer's right. The board and grille are drawn locally.
+const pc=defaults('pc-case');
+const tower=group(world,-535,top,-65);
+const shell=slot('pc-case','body'), trim=slot('pc-case','panel');
+const feet=slot('pc-case','feet'), led=slot('pc-case','led');
+const glass=slot('pc-case','glass');
+const {width:W, height:H, depth:D}=pc;
+const side=W/2, front=D/2;
+contact(tower,0,0,0,1.52*W,1.4*D,.35);
+for(const x of [-side+26,side-26]) for(const z of [-front+30,front-30]) {
+  box(tower,feet,36,8,35,x,4,z,3);
+  contact(tower,x,0,z,62,54,.9);
+}
+box(tower,shell,W,13,D,0,H-6.5,0,6);
+box(tower,shell,W,18,D,0,17,0,7);
+box(tower,shell,9,H-29,D-6,-side+4.5,(H+6)/2,0,4);
+box(tower,shell,W-3,H-29,9,0,(H+6)/2,-front+4.5,4);
+box(tower,shell,W-1,H-29,21,0,(H+6)/2,front-11,6);
+const ventMap=image(512,1024,(c,w,h)=>{
+  c.fillStyle='#41474c'; c.fillRect(0,0,w,h);
+  for(let y=6;y<h;y+=9) for(let x=6;x<w;x+=10){
+    c.beginPath(); c.arc(x+(y%2)*5,y,3.8,0,Math.PI*2); c.fillStyle='#11151a'; c.fill();
+  }
+});
+const vent=trim.clone(); vent.color.set(0xffffff); vent.map=ventMap;
+mesh(tower,new T.PlaneGeometry(W-22,H-66),vent,0,221,front-.3);
+const cool=paint.get('mat.light-grey');
+const grate = mesh(tower,new T.PlaneGeometry(155,284),vent,0,H+.05,-41);
+grate.rotation.x=-Math.PI/2;
+const fanInk = image(512,512,(c,w,h)=>{
+  c.translate(w/2,h/2);
+  c.fillStyle='#20262b'; c.beginPath(); c.arc(0,0,247,0,Math.PI*2); c.fill();
+  c.shadowBlur=22; c.shadowColor='#dbf6ffba'; c.strokeStyle='#c2d5d9'; c.lineWidth=7;
+  c.beginPath(); c.arc(0,0,227,0,Math.PI*2); c.stroke(); c.shadowBlur=0;
+  for(let i=0;i<9;i++){
+    const paint=c.createLinearGradient(0,0,66,-200);
+    paint.addColorStop(0,'#262d36'); paint.addColorStop(1,'#646d75');
+    c.fillStyle=paint; c.beginPath(); c.moveTo(-26,-55);
+    c.bezierCurveTo(-55,-147,-41,-195,24,-208);
+    c.quadraticCurveTo(87,-210,110,-181); c.quadraticCurveTo(21,-167,15,-52);
+    c.closePath(); c.fill(); c.rotate(Math.PI*2/9);
+  }
+  c.fillStyle='#171d22'; c.beginPath(); c.arc(0,0,58,0,Math.PI*2); c.fill();
+  c.lineWidth=4; c.strokeStyle='#727d87'; c.stroke();
+});
+const rotor=new T.MeshBasicMaterial({map:fanInk,transparent:true,opacity:.83});
+for(let i=0;i<pc.fans;i++) {
+  const y=96+i*125;
+  mesh(tower,new T.PlaneGeometry(120,120),rotor,0,y,front-.14);
+  box(tower,trim,W-35,115,23,0,y,front-33,4);
+}
+const circuits = image(1024,1024,(c,w,h)=>{
+  c.fillStyle='#212935'; c.fillRect(0,0,w,h);
+  for(let i=0;i<90;i++) {
+    const x=(i*127)%980, y=(i*49)%1000;
+    c.strokeStyle=i%4 ? '#424856':'#758292'; c.lineWidth=2;
+    c.beginPath(); c.moveTo(x,y); c.lineTo(x+66,y); c.lineTo(x+100,y-34); c.lineTo(x+100,y-96); c.stroke();
+    c.fillStyle='#a1a5ac'; c.fillRect(x-2,y-2,5,5);
+  }
+  for(let i=0;i<6;i++) {
+    const y=572+65*i;
+    c.fillStyle='#131b25'; c.fillRect(102,y,820,38);
+    c.fillStyle='#4d5b66'; c.fillRect(102,y,820,4);
+  }
+});
+const board=new T.MeshBasicMaterial({map:circuits});
+const facing = (mat,w,h,x,y,z) => {
+  const plane=mesh(tower,new T.PlaneGeometry(w,h),mat,x,y,z);
+  plane.rotation.y=Math.PI/2; return plane;
+};
+facing(board,337,322,-side+13,268,-20);
+box(tower,trim,W-18,74,D-55,0,62,-18,4);
+box(tower,shell,137,47,269,0,188,-52,5);
+box(tower,cool,2,2,227,69,199,-56);
+for (let i=0;i<3;i++) box(tower,trim,2,6,137,69,172+8*i,-92);
+for (let i=0;i<2;i++) {
+  box(tower,shell,43,134,12,-70,324,52+i*22,2);
+  box(tower,led,3,118,2,-48,324,52+i*22);
+}
+box(tower,shell,122,122,122,-30,317,-52,4);
+facing(rotor,116,116,32,317,-52);
+for(const z of [-front+10,front-28]) box(tower,trim,9,H-39,15,side-6,230,z,3);
+facing(glass,D-35,H-39,side,230,-8);
+for(const x of [-59,-33]) box(tower,trim,17,.4,6,x,H-.15,front-30);
+box(tower,led,24,2,2,60,H-17,front-1);
+
+// A 4 mm felt mat supports both input devices.
+const pad=defaults('mousepad');
+const mat=group(world,115,top,105);
+const outline=new T.Shape();
+const a=pad.width/2,b=pad.depth/2,r=pad.corner;
+outline.moveTo(-a+r,-b);
+outline.lineTo(a-r,-b); outline.quadraticCurveTo(a,-b,a,-b+r);
+outline.lineTo(a,b-r); outline.quadraticCurveTo(a,b,a-r,b);
+outline.lineTo(-a+r,b); outline.quadraticCurveTo(-a,b,-a,b-r);
+outline.lineTo(-a,-b+r); outline.quadraticCurveTo(-a,-b,-a+r,-b);
+const felt=slot('mousepad','surface');
+const matGeo=new T.ExtrudeGeometry(outline,{depth:pad.thickness-.8,curveSegments:4,
+  bevelEnabled:true,bevelSegments:1,bevelThickness:.4,bevelSize:0});
+mesh(mat,matGeo,felt,0,.4,0).rotation.x=-Math.PI/2;
+const support=top+pad.thickness;
+const kb=defaults('keyboard'), dims=spec.keyboard.formats[kb.format];
+const keyboard=group(world,45,support,120);
+const slope=Math.tan(T.MathUtils.degToRad(kb.tilt));
+const slopeY=z=>kb.height-(dims.depthMm/2+z)*slope;
+const plate=new RoundedBoxGeometry(dims.widthMm,12,dims.depthMm,2,4);
+const vertices=plate.attributes.position;
+for(let i=0;i<vertices.count;i++){
+  const t=(vertices.getY(i)+6)/12;
+  vertices.setY(i,t*(slopeY(vertices.getZ(i))-7));
+}
+plate.computeVertexNormals();
+mesh(keyboard,plate,slot('keyboard','body'),0,0,0);
+contact(keyboard,0,0,0,570,192,.65);
+// Rows for 104 keys. The main block, navigation island and number pad use the same pitch.
+const caps=[], step=(dims.widthMm-kb.caseMargin*2)/22.75;
+const ones=n=>Array(n).fill(1);
+function keys(row,start,widths) {
+  let x=start;
+  for(const entry of widths) {
+    const [w,d]=Array.isArray(entry) ? entry : [entry,1];
+    const accent=(row===0&&x===0)||w>1.3||d>1;
+    const z=-dims.depthMm/2+kb.caseMargin+9+row*20.8+(row?2:0)+(d-1)*10.4;
+    caps.push({x:-dims.widthMm/2+kb.caseMargin+(x+w/2)*step,z,w:w*step-1.6,d:d*20.8-3.1,accent});
+    x+=w;
+  }
+}
+keys(0,0,[1]); for (const x of [2,6.5,11]) keys(0,x,ones(4));
+keys(1,0,[...ones(13),2]); keys(2,0,[1.5,...ones(12),1.5]);
+keys(3,0,[1.75,...ones(11),2.25]); keys(4,0,[2.25,...ones(10),2.75]);
+keys(5,0,[1.25,1.25,1.25,6.25,1.25,1.25,1.25,1.25]);
+for(const row of [0,1,2,5]) keys(row,15.375,ones(3));
+keys(4,16.375,[1]);
+keys(1,18.75,ones(4));keys(2,18.75,[1,1,1,[1,2]]);
+keys(3,18.75,ones(3));keys(4,18.75,[1,1,1,[1,2]]);keys(5,18.75,[2,1]);
+if(caps.length!==dims.keys) throw new Error('Keyboard layout differs from the catalogue.');
+const cap=new T.BoxGeometry(1,1,1), corners=cap.attributes.position;
+for(let i=0;i<corners.count;i++) if(corners.getY(i)>0) {
+  corners.setX(i,corners.getX(i)*.83); corners.setZ(i,corners.getZ(i)*.82);
+}
+cap.computeVertexNormals();
+const inst=new T.InstancedMesh(cap,new T.MeshStandardMaterial({roughness:.58}),caps.length);
+const dummy=new T.Object3D();
+caps.forEach(({x,z,w,d,accent},i)=>{
+  dummy.position.set(x,slopeY(z)-3.4,z);
+  dummy.rotation.x=T.MathUtils.degToRad(kb.tilt);
+  dummy.scale.set(w,7.6,d); dummy.updateMatrix();
+  inst.setMatrixAt(i,dummy.matrix);
+  inst.setColorAt(i,slot('keyboard',accent?'accent':'keycaps').color);
+});
+inst.castShadow=inst.receiveShadow=true;
+keyboard.add(inst);
+
+// Shell built from asymmetric cross sections, with a split front and recessed scroll wheel.
+const mp=defaults('mouse'), mouse=group(world,395,support,110);
+const radii=[[0,.89,.92,0],[4,1,1,0],[10,.99,.99,0],[17,.96,.93,2],
+  [24,.89,.79,4],[31,.69,.58,9],[36,.42,.33,13],[mp.height,0,0,16]];
+const xyz=[],index=[],ring=28;
+radii.forEach(([height,rx,rz,offset],j)=>{
+  for(let i=0;i<ring;i++) {
+    const angle=i*Math.PI*2/ring;
+    xyz.push(rx*mp.width/2*Math.sin(angle),height,rz*mp.length/2*Math.cos(angle)+offset);
+    if(j){
+      const a=i+(j-1)*ring,b=(i+1)%ring+(j-1)*ring;
+      index.push(a,b,a+ring,b,b+ring,a+ring);
+    }
+  }
+});
+const mouseGeo=new T.BufferGeometry();
+mouseGeo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+mouseGeo.setIndex(index);mouseGeo.computeVertexNormals();
+const plastic=slot('mouse','body'), graphite=slot('mouse','accent');
+const mouseFinish=new T.MeshPhysicalMaterial({
+  color:plastic.color,roughness:.5,clearcoat:.34,clearcoatRoughness:.36,
+  sheen:.85,sheenColor:paint.get('mat.light-grey').color,sheenRoughness:.63
+});
+mesh(mouse,mouseGeo,mouseFinish,0,0,0);
+const wheel=graphite.clone();
+wheel.emissive.copy(graphite.color); wheel.emissiveIntensity=1.1; wheel.roughness=.45;
+const satin=wheel.clone(); satin.emissiveIntensity=2.1;
+const groove=plastic.clone(); groove.color.multiplyScalar(.13);
+mesh(mouse,new T.CylinderGeometry(11,11,9,24),wheel,0,26,-24).rotation.z=Math.PI/2;
+for(const x of [-4,4]){
+  const rail=new T.TorusGeometry(11,.55,4,14);
+  mesh(mouse,rail,satin,x,26,-24).rotation.y=Math.PI/2;
+}
+const seam=(pts,segments,thickness,material)=>{
+  const spline=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)));
+  mesh(mouse,new T.TubeGeometry(spline,segments,thickness,4,false),material,0,0,0);
+};
+seam([[0,9,-59.2],[0,17,-54],[0,24,-43],[0,27,-34]],7,1.08,satin);
+seam([[0,34.4,-15],[0,36.3,-7],[0,37.25,0]],4,1.12,groove);
+const arc=radii.slice(2,-1).map(([y,rx,rz,z])=>[
+  mp.width*.5*rx*Math.sqrt(1-(z/(rz*mp.length*.5))**2)-.58,y,0
+]);
+const mirrored=arc.map(([x,y,z])=>[-x,y,z]).reverse();
+seam([...arc,[0,36.4,0],...mirrored],16,.94,groove);
+contact(mouse,0,0,0,104,161,.52);
+
+// Keep the same subject centre when switching between light and dark.
+// Each shot describes its target, horizontal bearing, elevation and minimum frame in metres.
+const views = {
+  studio:  [[0,.55,0],24,18,2.1,1.86],
+  detail:  [[0,.932,0],20,27,1.93,1.05],
+  machine: [[-.51,.956,-.01],45,14,1.08,.75],
+  front:   [[0,.664,0],0,6,2.03,1.67],
+  top:     [[0,.74,0],0,90,1.96,1.14]
+};
+let current=Object.hasOwn(views,query.get('view')) ? query.get('view') : 'studio';
+function redraw() { renderer.render(scene,current==='top' ? overhead : camera); }
+function chooseView(id) {
+  current=id;
+  const [target,az,el,width,height]=views[id];
+  const half=Math.max(width/camera.aspect,height)/2;
+  controls.enabled=id!=='top';
+  if (id==='top') {
+    // Keep vertical surfaces aligned with the actual footprint, including the tall PC case.
+    Object.assign(overhead,{left:-half*camera.aspect,right:half*camera.aspect,top:half,bottom:-half});
+    overhead.updateProjectionMatrix();
+  } else {
+    const distance=half/Math.tan(T.MathUtils.degToRad(camera.fov/2));
+    controls.target.set(...target);
+    camera.position.setFromSphericalCoords(distance,T.MathUtils.degToRad(90-el),T.MathUtils.degToRad(az));
+    camera.position.add(controls.target);
+    controls.update();
+  }
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===id)));
+  redraw();
+}
+function setTheme(theme) {
+  const set=studio.backdrop[theme];
+  document.body.dataset.theme=theme;
+  scene.background=new T.Color(set.background);
+  floor.material.color.set(set.floor);
+  scene.fog=new T.Fog(set.fog.color,5,12);
+  scene.environmentIntensity=set.envIntensity;
+  renderer.toneMappingExposure=set.exposure;
+  document.querySelectorAll('[data-light]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.light===theme)));
+}
+function resize() {
+  renderer.setSize(innerWidth,innerHeight,false);
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix(); chooseView(current);
+}
+setTheme(query.get('theme')==='dark'?'dark':'light');
+renderer.shadowMap.needsUpdate=true;
+resize();
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>chooseView(b.dataset.view)));
+document.querySelectorAll('[data-light]').forEach(b=>b.addEventListener('click',()=>{setTheme(b.dataset.light);redraw()}));
+controls.addEventListener('change',redraw);
+addEventListener('resize',resize);
+await document.fonts.ready;
+document.body.dataset.ready='true';
+</script>
+</body>
+</html>
