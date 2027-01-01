@@ -8,18 +8,18 @@
 
 | Ordre | Story | Points | Dépendances et résultat vérifiable |
 |---|---|---:|---|
-| 1 | [US-008](../stories/US-008.md) [3D] | 8 | Socle US-003 et scène existante. Cinq modèles procéduraux vérifiables sans interface d’ajout. |
-| 2 | [US-010](../stories/US-010.md) [UI][3D] | 3 | Interface US-005 et modèles US-008. Ajout, placement initial et sélection automatique. |
-| 3 | [SEC-13](../stories/SEC-13.md) | 5 | Après les objets et SEC-09. Mises à jour majeures dans l’ordre de la fiche, une PR par famille. |
+| 1 | [US-008](../archive/stories/US-008.md) [3D] | 8 | Socle US-003 et scène existante. Cinq modèles procéduraux vérifiables sans interface d’ajout. |
+| 2 | [US-010](../archive/stories/US-010.md) [UI][3D] | 3 | Interface US-005 et modèles US-008. Ajout, placement initial et sélection automatique. |
+| 3 | [SEC-13](../archive/stories/SEC-13.md) | 5 | Après les objets et SEC-09. Mises à jour majeures dans l’ordre de la fiche, une PR par famille. |
 
 Les 11 pts produit portent le MVP à **46 / 99 pts** (53 restants). Les 5 pts de maintenance comptent dans la moyenne de **15 pts par sprint** sur quatre sprints. Aucune dépense. Les relevés globaux ne permettent ni d’attribuer la consommation à chaque story ni de la comparer aux estimations en points.
 
 ## Conception et réalisation
 
 1. Le [parcours UX](../design/ux/stories/US-010.md) fournit les dix critères d’ajout. Le 1er janvier 2027, avant le code, l’équipe a présenté au PO la [maquette des cinq ajouts](../design/ui/maquettes/US-010.html) avec la [planche 3D et les vues de dessus](../design/3d/US-008.md).
-2. US-008 — les [cinq modèles](../stories/US-008.md) ont été livrés le 1er janvier après un cycle de correction sur le nombre de ventilateurs de la tour. [Revue APPROVE](../reviews/US-008.md), [QA PASS](../qa/US-008.md) et [sécurité PASS](../security/scans/US-008.md).
-3. US-010 — la [bibliothèque et l’ajout](../stories/US-010.md) ont été livrés le 1er janvier après deux cycles de correction. La fiche réunit les liens vers la revue de code, le contrôle design, la QA et le scan de sécurité.
-4. SEC-13 — les [cinq familles d’outils](../stories/SEC-13.md#livraison-par-famille) ont été livrées en cinq PR, de Vite à lint-staged. Chacune a obtenu une revue APPROVE et un verdict de sécurité PASS, avec 884 tests locaux et 150 E2E réussis.
+2. US-008 — les [cinq modèles](../archive/stories/US-008.md) ont été livrés le 1er janvier après un cycle de correction sur le nombre de ventilateurs de la tour. [Revue APPROVE](../reviews/US-008.md), [QA PASS](../qa/US-008.md) et [sécurité PASS](../security/scans/US-008.md).
+3. US-010 — la [bibliothèque et l’ajout](../archive/stories/US-010.md) ont été livrés le 1er janvier après deux cycles de correction. La fiche réunit les liens vers la revue de code, le contrôle design, la QA et le scan de sécurité.
+4. SEC-13 — les [cinq familles d’outils](../archive/stories/SEC-13.md#livraison-par-famille) ont été livrées en cinq PR, de Vite à lint-staged. Chacune a obtenu une revue APPROVE et un verdict de sécurité PASS, avec 884 tests locaux et 150 E2E réussis.
 
 ## Board
 
@@ -27,7 +27,7 @@ Les 11 pts produit portent le MVP à **46 / 99 pts** (53 restants). Les 5 pts de
 |---|---|---|---|---|---|
 | US-008 | STANDARD | DONE | 1 / 3 | — | [#52](https://github.com/rolkapone/P152/pull/52) |
 | US-010 | STANDARD | DONE | 2 / 3 | — | [#54](https://github.com/rolkapone/P152/pull/54) |
-| SEC-13 | RENFORCÉE | DONE | 0 / 3 | — | [#56 à #60](../stories/SEC-13.md#livraison-par-famille) |
+| SEC-13 | RENFORCÉE | DONE | 0 / 3 | — | [#56 à #60](../archive/stories/SEC-13.md#livraison-par-famille) |
 
 ## Revue
 

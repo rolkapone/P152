@@ -25,6 +25,6 @@ Revue renforcée du 1er janvier 2027 sur le commit technique de `feature/SEC-13-
 - `pnpm audit` ne signale aucun avis à tous les niveaux de gravité, développement compris. OSV-Scanner 2.7.0 ne signale rien sur les 509 paquets sans exclusion. TLS vérifié avec les autorités système, certificat public approuvé par Windows monté temporairement en lecture seule pour OSV.
 - Gitleaks 8.30.0 sans fuite sur le commit technique et `dist`. Identités GitHub noreply conformes, aucun coautorat ni fichier privé. Semgrep 1.181.0 avec règles locales hors réseau sur 172 fichiers, aucune erreur ni alerte ERROR. Manifeste et verrou vérifiés séparément.
 - **Production, oui.** Les en-têtes de `dist` correspondent à `renderHeadersFile()`, sans `unsafe-inline` ni `unsafe-eval`. Les dix fichiers ne montrent ni compilateur, ni carte de sources, ni marqueur de test interdit. Les scripts conservent les poids de la [famille Vitest](SEC-13-vitest.md), soit 183 615 et 263 154 octets gzip.
-- La [PR #9](https://github.com/rolkapone/P152/pull/9) vise TypeScript 7.0.2 selon la [fiche](../../stories/SEC-13.md). Elle reste distincte de cette livraison.
+- La [PR #9](https://github.com/rolkapone/P152/pull/9) vise TypeScript 7.0.2 selon la [fiche](../../archive/stories/SEC-13.md). Elle reste distincte de cette livraison.
 
 **Non vérifié ici.** Aucun accès GitHub, build ou test navigateur relancé. E2E, CodeQL, Dependency Review, règles Semgrep distantes et CI de PR restent à confirmer.
