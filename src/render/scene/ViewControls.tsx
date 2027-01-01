@@ -6,7 +6,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { PerspectiveCamera } from "three";
-import type { DeskSpec, StudioConfig } from "../../core";
+import type { DeskSpec, PlacedObject, StudioConfig } from "../../core";
 import { useSceneView, useShellLayout } from "../../state";
 import { ViewRig } from "./viewRig";
 
@@ -14,17 +14,24 @@ interface ViewControlsProps {
   readonly config: StudioConfig;
   /** Desk shown now: a change reframes the view, keeping its orientation (US-006). */
   readonly desk: DeskSpec;
+  readonly objects: readonly PlacedObject[];
   readonly groupReframes: boolean;
   readonly reducedMotion: boolean;
 }
 
-export function ViewControls({ config, desk, groupReframes, reducedMotion }: ViewControlsProps) {
+export function ViewControls({
+  config,
+  desk,
+  objects,
+  groupReframes,
+  reducedMotion,
+}: ViewControlsProps) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const element = useThree((state) => state.gl.domElement);
   const invalidate = useThree((state) => state.invalidate);
   const rig = useRef<ViewRig | null>(null);
   const reduced = useRef(reducedMotion);
-  const deskRef = useRef(desk);
+  const scene = useRef({ desk, objects });
 
   useLayoutEffect(() => {
     reduced.current = reducedMotion;
@@ -41,7 +48,7 @@ export function ViewControls({ config, desk, groupReframes, reducedMotion }: Vie
       invalidate,
       onPointerViewChange: () => useSceneView.getState().notifyPointerViewChange(),
       freeZone: () => useShellLayout.getState().freeZone,
-      desk: deskRef.current,
+      ...scene.current,
     });
     rig.current = next;
     const detach = store.attachController(next);
@@ -59,9 +66,9 @@ export function ViewControls({ config, desk, groupReframes, reducedMotion }: Vie
   // The initial desk is read by the constructor. Later, install the new camera limits
   // before the next frame can render a taller desk.
   useLayoutEffect(() => {
-    deskRef.current = desk;
-    rig.current?.setDesk(desk, groupReframes);
-  }, [desk, groupReframes]);
+    scene.current = { desk, objects };
+    rig.current?.setDesk(desk, groupReframes, objects);
+  }, [desk, groupReframes, objects]);
 
   useFrame((_, delta) => rig.current?.frame(delta), -1);
 

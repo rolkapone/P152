@@ -4,7 +4,7 @@
  * view state (`useSceneView`) and the local preferences (`usePreferences`); never three.js.
  */
 import { useRef } from "react";
-import { usePreferences, useSceneView } from "../../../state";
+import { usePreferences, useSceneView, useShellLayout } from "../../../state";
 import { SceneAnnouncer } from "./SceneAnnouncer";
 import { SceneError } from "./SceneError";
 import { SceneLoading } from "./SceneLoading";
@@ -18,6 +18,7 @@ export function SceneOverlay() {
   const attempt = useSceneView((state) => state.attempt);
   const failures = useSceneView((state) => state.failures);
   const tipDismissed = usePreferences((state) => state.sceneTipDismissed);
+  const covered = useShellLayout((state) => state.narrow && (state.leftOpen || state.rightOpen));
   const resetButton = useRef<HTMLButtonElement>(null);
 
   const dismissTip = () => {
@@ -28,17 +29,19 @@ export function SceneOverlay() {
 
   return (
     <div className={cx(styles.overlay)}>
-      {status === "loading" && <SceneLoading />}
-      {status === "ready" && (
-        <div className={cx(styles.dock)}>
-          <ViewToolbar resetRef={resetButton} />
-          {!tipDismissed && <SceneTip onDismiss={dismissTip} />}
-        </div>
-      )}
-      {(status === "unsupported" || status === "failed" || status === "contextLost") && (
-        // A new screen per attempt: the focus goes to the title again after "Try again".
-        <SceneError key={attempt} kind={status} canReload={failures >= 2} />
-      )}
+      <div inert={covered} className={cx(covered && styles.covered)}>
+        {status === "loading" && <SceneLoading />}
+        {status === "ready" && (
+          <div className={cx(styles.dock)}>
+            <ViewToolbar resetRef={resetButton} />
+            {!tipDismissed && <SceneTip onDismiss={dismissTip} />}
+          </div>
+        )}
+        {(status === "unsupported" || status === "failed" || status === "contextLost") && (
+          // A new screen per attempt: the focus goes to the title again after "Try again".
+          <SceneError key={attempt} kind={status} canReload={failures >= 2} />
+        )}
+      </div>
       <SceneAnnouncer />
     </div>
   );

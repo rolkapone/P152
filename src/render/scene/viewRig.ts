@@ -29,7 +29,13 @@ import {
   Vector4,
   type PerspectiveCamera,
 } from "three";
-import { sameDesk, studioDeskSpec, type DeskSpec, type StudioConfig } from "../../core";
+import {
+  sameDesk,
+  studioDeskSpec,
+  type DeskSpec,
+  type PlacedObject,
+  type StudioConfig,
+} from "../../core";
 import {
   VIEW_STEPS,
   type ViewCommand,
@@ -139,6 +145,7 @@ export interface ViewRigOptions {
   readonly freeZone?: () => ScreenZone | null;
   /** Desk shown at the start (default: the studio desk). */
   readonly desk?: DeskSpec;
+  readonly objects?: readonly PlacedObject[];
 }
 
 type FramedView = "reset" | "top" | "front";
@@ -151,8 +158,9 @@ export class ViewRig implements ViewController {
   private currentLimits: CameraLimits;
   private desk: DeskVolume;
   private deskSpec: DeskSpec;
-  /** View whose target and distance a change of desk starts from (Reset once moved). */
-  private baseView: FramedView = "reset";
+  private objects: readonly PlacedObject[];
+  /** Null once the user has set their own angle, zoom or target. */
+  private baseView: FramedView | null = "reset";
   private readonly camera: PerspectiveCamera;
   private readonly element: HTMLElement;
   private readonly config: StudioConfig;
@@ -189,7 +197,8 @@ export class ViewRig implements ViewController {
     this.freeZone = options.freeZone ?? (() => null);
     this.deskSpec = options.desk ?? studioDeskSpec(options.config);
     this.deskWidth = mmToM(this.deskSpec.widthMm);
-    this.desk = deskVolumeOf(this.deskSpec);
+    this.objects = options.objects ?? [];
+    this.desk = deskVolumeOf(this.deskSpec, this.objects);
     this.deskLimits = cameraLimits(options.config, this.desk);
     this.currentLimits = this.deskLimits;
 
@@ -328,15 +337,34 @@ export class ViewRig implements ViewController {
   /**
    * Shows another desk (US-006): new limits (keep-out, target box, zoom-out limit), then the
    * view keeps its orientation and frames the whole desk in the free zone (UX-10), with the
-   * view transition (UX-11). The same desk again changes nothing.
+   * view transition (UX-11). Equipment alone only adjusts a preset view (US-010).
    */
-  setDesk(desk: DeskSpec, groupReframes = false): void {
-    if (sameDesk(desk, this.deskSpec)) return;
+  setDesk(
+    desk: DeskSpec,
+    groupReframes = false,
+    objects: readonly PlacedObject[] = this.objects,
+  ): void {
+    const same = sameDesk(desk, this.deskSpec);
+    if (same && objects === this.objects) return;
+    this.objects = objects;
+    this.desk = deskVolumeOf(desk, objects);
+    this.deskLimits = cameraLimits(this.config, this.desk);
+    if (same) {
+      // Leave manual poses and pending custom-size reframes alone. A running transition
+      // still finishes at its original time, with its requested orientation.
+      if (this.baseView === null || this.reframeTimer !== null) return;
+      const to = this.frameAtAngle(this.tween?.to ?? this.endPose());
+      if (this.tween !== null) this.tween = { ...this.tween, to };
+      else {
+        copyLensInto(this.lens, this.lensTo);
+        this.applyPose(to, false);
+      }
+      this.invalidate();
+      return;
+    }
     this.cancelReframe();
     this.deskSpec = desk;
     this.deskWidth = mmToM(desk.widthMm);
-    this.desk = deskVolumeOf(desk);
-    this.deskLimits = cameraLimits(this.config, this.desk);
     if (groupReframes && !this.reducedMotion && this.config.camera.transitionMs > 0) {
       // Geometry and limits change immediately. Only the glide waits for the last step.
       this.tween = null;
@@ -362,11 +390,14 @@ export class ViewRig implements ViewController {
   private reframeDesk(): void {
     const from = this.endPose();
     copyLensInto(this.lensFrom, this.lens);
-    const view = this.baseView;
-    const to = this.frameWith((free) =>
+    this.glideTo(from, this.frameAtAngle(from));
+  }
+
+  private frameAtAngle(from: Pose): Pose {
+    const view = this.baseView ?? "reset";
+    return this.frameWith((free) =>
       reframePose(this.config, from, view, this.camera.aspect, free, this.zone, this.desk),
     );
-    this.glideTo(from, to);
   }
 
   /** Transition to `to` (480 ms, or a jump under reduced motion), lens included. */
@@ -393,7 +424,7 @@ export class ViewRig implements ViewController {
       this.glideTo(from, this.frameView(command.view));
       return { limitReached: false };
     }
-    this.baseView = "reset";
+    this.baseView = null;
     this.tween = null;
     const { pose, limitReached } = stepPose(from, stepFor(command, this.deskWidth), this.limits);
     this.applyPose(pose, !this.reducedMotion);
@@ -485,7 +516,7 @@ export class ViewRig implements ViewController {
   private readonly onControlStart = () => {
     this.cancelReframe();
     this.touched = true;
-    this.baseView = "reset";
+    this.baseView = null;
     this.tween = null;
     this.onPointerViewChange();
     const action = this.controls.currentAction;
@@ -498,7 +529,7 @@ export class ViewRig implements ViewController {
   private readonly onControl = () => {
     this.cancelReframe();
     this.touched = true;
-    this.baseView = "reset";
+    this.baseView = null;
     this.tween = null;
     this.onPointerViewChange();
     this.invalidate();

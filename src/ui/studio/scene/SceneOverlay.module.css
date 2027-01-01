@@ -11,15 +11,30 @@
 }
 
 /* ---- Loading and error screens: plain studio floor, same size as the canvas ---- */
+.covered {
+  visibility: hidden;
+}
+
 .screen {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  padding: var(--space-4);
+  padding: var(--space-4) calc(var(--dr, 0px) + var(--space-4)) var(--space-4)
+    calc(var(--dl, 0px) + var(--space-4));
   background: var(--scene-floor);
   pointer-events: auto;
   cursor: default;
+}
+
+.screen:has(.card) {
+  overflow-y: auto;
+  align-items: safe center;
+  scroll-padding-block: var(--space-2);
+}
+
+.cardHeading {
+  display: contents;
 }
 
 .loading {
@@ -96,6 +111,39 @@
   }
 }
 
+/* Keep both actions in view below the two-row toolbar, with room for
+   the outer focus ring. Larger type may still scroll inside the screen. */
+@media (max-height: 550px) {
+  .screen:has(.card) {
+    padding-block: var(--space-1);
+  }
+  .card {
+    padding: var(--space-2);
+    gap: var(--space-1);
+  }
+  .cardHeading {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .badge {
+    flex: none;
+    width: var(--control-sm);
+    height: var(--control-sm);
+  }
+  .cardBody {
+    font: var(--font-subheadline);
+    letter-spacing: var(--tracking-subheadline);
+    font-feature-settings: var(--font-features);
+  }
+  .cardActions {
+    margin-top: 0;
+  }
+  .cardActions button {
+    min-height: var(--control-lg);
+  }
+}
+
 /* ---- Dock: view bar at the bottom centre, tip above it ---- */
 /* DOM order = Tab order (bar, then tip: UX-3); column-reverse draws the tip above the bar.
    Centred in the free zone between the docked panes (--dl / --dr, set by the Studio shell). */
@@ -113,6 +161,20 @@
 
 .dock > * {
   pointer-events: auto;
+}
+
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 400px) {
+  .dock {
+    bottom: var(--space-2);
+  }
+}
+
+@media (pointer: coarse) {
+  .dock button,
+  .card button {
+    min-width: var(--control-lg);
+    min-height: var(--control-lg);
+  }
 }
 
 @keyframes rise {

@@ -1,7 +1,17 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { testCatalog } from "../../../tests/unit/helpers/fixtures";
-import { deskChoices, toStudioConfig, type Vec3, type ViewName } from "../../core";
+import {
+  deskChoices,
+  deskSpec,
+  objectSpec,
+  placeObject,
+  studioDeskSpec,
+  toStudioConfig,
+  type PlacedObject,
+  type Vec3,
+  type ViewName,
+} from "../../core";
 import { boxCorners, cameraLimits, deskBox, screenAxes, viewPose, type Pose } from "./camera";
 import { deskVolumeOf } from "./deskLayout";
 import {
@@ -185,4 +195,60 @@ describe("every desk of the catalog in the free zone (US-006 UX-10, T3)", () => 
       }
     },
   );
+});
+
+describe("equipped desks in the free zone (US-010)", () => {
+  const catalog = testCatalog();
+  const rect = catalog.objectTypes.get("desk.rect")!;
+  const choices = [
+    ...deskChoices(catalog),
+    { id: "minimum", spec: deskSpec(rect, { width: 800, depth: 500, height: 600 })! },
+    { id: "maximum", spec: deskSpec(rect, { width: 2400, depth: 1000, height: 1300 })! },
+  ];
+
+  it.each(choices)("frames the five additions on $id in every view", ({ spec: desk }) => {
+    const objects: PlacedObject[] = [];
+    for (const kind of ["monitor", "keyboard", "mouse", "pc-case", "mousepad"]) {
+      const spec = objectSpec(catalog, kind + ".generic")!;
+      objects.push({ spec, transform: placeObject(desk, spec, objects) });
+    }
+    const volume = deskVolumeOf(desk, objects);
+    const bare = deskVolumeOf(desk);
+    expect(volume.box).toEqual(bare.box);
+    // Both the screen and its narrower support contribute eight corners.
+    expect(volume.points).toHaveLength(bare.points.length + 6 * 8);
+    const deskLimits = cameraLimits(config, volume);
+    for (const zone of [
+      STUDIO,
+      { ...STUDIO, width: 1024 },
+      { ...STUDIO, width: 1920, height: 1080 },
+    ]) {
+      for (const view of VIEWS) {
+        const pose = viewPose(config, view, zone.width / zone.height, deskLimits, zone, volume);
+        expectInFreeZone(pose, zone, volume.points);
+      }
+    }
+  });
+
+  it("includes the rotated overhang and its actual support above a pad", () => {
+    const desk = studioDeskSpec(config);
+    const monitor = objectSpec(catalog, "monitor.generic")!;
+    const pad = objectSpec(catalog, "mousepad.generic")!;
+    const transform = { x: 25, z: 50, rotationY: 90 };
+    const volume = deskVolumeOf(desk, [
+      { spec: monitor, transform },
+      { spec: pad, transform },
+    ]);
+    const y = (desk.heightMm + pad.heightMm + monitor.heightMm) / 1000;
+    expect(Math.max(...volume.points.map((point) => point[1]))).toBeCloseTo(y, 8);
+    expect(Math.max(...volume.points.map((point) => point[2]))).toBeCloseTo(
+      (50 + pad.widthMm / 2) / 1000,
+      8,
+    );
+    const screen = volume.points.filter((point) => Math.abs(point[1] - y) < 1e-8);
+    expect(Math.min(...screen.map((point) => point[2]))).toBeCloseTo(
+      (50 - monitor.widthMm / 2) / 1000,
+      8,
+    );
+  });
 });

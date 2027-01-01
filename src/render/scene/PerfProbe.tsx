@@ -7,9 +7,8 @@
  *   pass included (renderer.info, reset at each frame);
  * - `measure(ms)`: renders continuously for `ms` (shadow pass included once) and returns the
  *   frame rate and the worst counters, because the scene is otherwise rendered on demand;
- * - `deskRect()`: screen rectangle of the desk (CSS px of the canvas) as the camera draws it
- *   now, for the framing test in the free zone (US-005 UX-8), from the vertices of the desk
- *   (an L-shaped desk is not its bounding box);
+ * - `deskRect(includeObjects)`: screen rectangle of the desk and optionally the equipment,
+ *   from the actual mesh vertices and instance transforms in CSS px (US-005, US-010);
  * - `geometries`, `textures`: GPU memory counted after the last rendered frame;
  * - `deskSize()`: size of the desk drawn (mm, bounding box of top and legs, US-006 UX-10);
  * - `viewDirection()`: unit direction of the camera (orientation kept after a change of desk).
@@ -17,7 +16,7 @@
  */
 import { addAfterEffect, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
-import { Box3, Vector3, type Mesh, type PerspectiveCamera } from "three";
+import { Box3, InstancedMesh, Matrix4, Vector3, type Mesh, type PerspectiveCamera } from "three";
 import { requestShadowUpdate } from "./imperative";
 import { ObjectProbe, type ObjectControls } from "./objectProbe";
 
@@ -46,7 +45,7 @@ export interface P152Perf {
   readonly textures: number;
   readonly dpr: number;
   measure(durationMs?: number): Promise<PerfMeasure>;
-  deskRect(): ScreenRect | null;
+  deskRect(includeObjects?: boolean): ScreenRect | null;
   deskSize(): { width: number; depth: number; height: number } | null;
   viewDirection(): [number, number, number];
 }
@@ -128,24 +127,37 @@ export default function PerfProbe() {
       return parts.every((part) => part !== undefined) ? (parts as Mesh[]) : null;
     };
 
-    const deskRect = (): ScreenRect | null => {
+    const deskRect = (includeObjects = false): ScreenRect | null => {
       const parts = deskParts();
       if (parts === null) return null;
+      if (includeObjects) {
+        for (const mesh of scene.getObjectByName("objects")?.children ?? []) {
+          if (mesh instanceof InstancedMesh && mesh.name !== "object-contacts") parts.push(mesh);
+        }
+      }
       camera.updateMatrixWorld();
       const { clientWidth: width, clientHeight: height } = gl.domElement;
       const rect = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
       const point = new Vector3();
+      const world = new Matrix4();
       for (const part of parts) {
-        part.updateMatrixWorld();
+        part.updateWorldMatrix(true, false);
         const position = part.geometry.getAttribute("position");
-        for (let i = 0; i < position.count; i++) {
-          point.fromBufferAttribute(position, i).applyMatrix4(part.matrixWorld).project(camera);
-          const px = ((point.x + 1) / 2) * width;
-          const py = ((1 - point.y) / 2) * height;
-          rect.left = Math.min(rect.left, px);
-          rect.right = Math.max(rect.right, px);
-          rect.top = Math.min(rect.top, py);
-          rect.bottom = Math.max(rect.bottom, py);
+        const instances = part instanceof InstancedMesh ? part.count : 1;
+        for (let instance = 0; instance < instances; instance++) {
+          if (part instanceof InstancedMesh) {
+            part.getMatrixAt(instance, world);
+            world.premultiply(part.matrixWorld);
+          } else world.copy(part.matrixWorld);
+          for (let i = 0; i < position.count; i++) {
+            point.fromBufferAttribute(position, i).applyMatrix4(world).project(camera);
+            const px = ((point.x + 1) / 2) * width;
+            const py = ((1 - point.y) / 2) * height;
+            rect.left = Math.min(rect.left, px);
+            rect.right = Math.max(rect.right, px);
+            rect.top = Math.min(rect.top, py);
+            rect.bottom = Math.max(rect.bottom, py);
+          }
         }
       }
       return rect;

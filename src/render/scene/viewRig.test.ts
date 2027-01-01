@@ -3,12 +3,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import deskCorner from "../../../assets/catalog/object-types/desk-corner.json";
 import deskRectType from "../../../assets/catalog/object-types/desk.json";
 import studio from "../../../assets/catalog/scene/studio.json";
+import { bundledCatalog } from "../../../tests/unit/helpers/bundledCatalog";
 import {
   deskSpec,
+  objectSpec,
   ObjectTypeSchema,
   StudioSceneSchema,
+  studioDeskSpec,
   toStudioConfig,
   type DeskSpec,
+  type PlacedObject,
 } from "../../core";
 import {
   cameraLimits,
@@ -33,7 +37,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function makeRig(reducedMotion = false, freeZone: () => ScreenZone | null = () => null) {
+function makeRig(
+  reducedMotion = false,
+  freeZone: () => ScreenZone | null = () => null,
+  objects: readonly PlacedObject[] = [],
+) {
   let now = 0;
   const camera = new PerspectiveCamera(config.camera.fovDeg, ASPECT, 0.1, 40);
   const element = document.createElement("div");
@@ -48,6 +56,7 @@ function makeRig(reducedMotion = false, freeZone: () => ScreenZone | null = () =
     onPointerViewChange,
     now: () => now,
     freeZone,
+    objects,
   });
   rigs.push(rig);
   const advance = (ms: number) => {
@@ -366,10 +375,14 @@ describe("ViewRig: change of desk (US-006 UX-10, UX-11)", () => {
   const COMPACT = deskSpec(rect, { width: 1000, depth: 600 })!;
 
   /** Screen rectangle of the corners of a desk outline (floor and top), CSS px of STUDIO. */
-  function outlineRect(camera: PerspectiveCamera, desk: DeskSpec) {
+  function outlineRect(
+    camera: PerspectiveCamera,
+    desk: DeskSpec,
+    objects: readonly PlacedObject[] = [],
+  ) {
     camera.updateMatrixWorld();
     const rect = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
-    for (const [x, y, z] of deskVolumeOf(desk).points) {
+    for (const [x, y, z] of deskVolumeOf(desk, objects).points) {
       const point = new Vector3(x, y, z).project(camera);
       const px = ((point.x + 1) / 2) * STUDIO.width;
       const py = ((1 - point.y) / 2) * STUDIO.height;
@@ -382,6 +395,74 @@ describe("ViewRig: change of desk (US-006 UX-10, UX-11)", () => {
   }
 
   const { width, depth, height } = deskRectType.params;
+  const standard = studioDeskSpec(config);
+  const objects = [
+    {
+      spec: objectSpec(bundledCatalog(), "monitor.generic", { diagonalIn: 49, ratio: "16:10" })!,
+      transform: { x: 0, z: -200, rotationY: 0 },
+    },
+  ];
+
+  it("frames an existing or newly added tall monitor without changing the preset angle (US-010)", () => {
+    const restored = makeRig(true, () => STUDIO, objects);
+    const { rig, camera, advance, invalidate } = makeRig(true, () => STUDIO);
+    const before = rig.endPose();
+    expect(outlineRect(camera, standard, objects).top).toBeLessThan(STUDIO.top + 24);
+    rig.setDesk(standard, false, objects);
+    advance(16);
+    expect(posesEqual(rig.endPose(), restored.rig.endPose())).toBe(true);
+    expect(rig.endPose().polar).toBeCloseTo(before.polar, 8);
+    expect(rig.endPose().azimuth).toBeCloseTo(before.azimuth, 8);
+    expect(outlineRect(camera, standard, objects).top).toBeGreaterThanOrEqual(STUDIO.top + 24);
+    expect(rig.transitioning).toBe(false);
+    invalidate.mockClear();
+    rig.setDesk(standard, false, objects);
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+
+  it("retains manual keyboard and pointer poses until a preset is requested (US-010)", () => {
+    const { rig, camera, advance } = makeRig(true, () => STUDIO);
+    rig.run({ type: "turn", direction: "left" });
+    rig.run({ type: "zoom", direction: "in" });
+    rig.run({ type: "move", direction: "right" });
+    const manual = rig.endPose();
+    rig.setDesk(standard, false, objects);
+    advance(16);
+    expect(posesEqual(rig.endPose(), manual)).toBe(true);
+    rig.run({ type: "view", view: "front" });
+    advance(16);
+    expect(outlineRect(camera, standard, objects).top).toBeGreaterThanOrEqual(STUDIO.top + 24);
+    const front = rig.endPose();
+    rig.controls.dispatchEvent({ type: "control" });
+    rig.setDesk(standard, false, []);
+    advance(16);
+    expect(posesEqual(rig.endPose(), front)).toBe(true);
+  });
+
+  it("includes an addition mid-transition without restarting the 480 ms glide (US-010)", () => {
+    const { rig, camera, advance } = makeRig(false, () => STUDIO);
+    rig.run({ type: "view", view: "front" });
+    advance(240);
+    rig.setDesk(standard, false, objects);
+    expect(rig.transitioning).toBe(true);
+    advance(240);
+    expect(rig.transitioning).toBe(false);
+    expect(posesEqual(rig.endPose(), rig.viewPose("front"))).toBe(true);
+    expect(outlineRect(camera, standard, objects).top).toBeGreaterThanOrEqual(STUDIO.top + 24);
+  });
+
+  it("includes the latest equipment in the pending custom-size reframe (US-010)", () => {
+    vi.useFakeTimers();
+    const { rig, camera, advance } = makeRig(false, () => STUDIO);
+    rig.setDesk(COMPACT, true);
+    vi.advanceTimersByTime(250);
+    rig.setDesk(COMPACT, true, objects);
+    expect(rig.transitioning).toBe(false);
+    vi.advanceTimersByTime(150);
+    expect(rig.transitioning).toBe(true);
+    advance(480);
+    expect(outlineRect(camera, COMPACT, objects).top).toBeGreaterThanOrEqual(STUDIO.top + 24);
+  });
   const extremes = [width.min, width.max].flatMap((w) =>
     [depth.min, depth.max].flatMap((d) =>
       [height.min, height.max].map((h) => ({ width: w, depth: d, height: h })),

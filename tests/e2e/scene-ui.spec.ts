@@ -283,6 +283,10 @@ test.describe("without WebGL 2 (UX-13)", () => {
 
 test("context lost: 'The 3D view stopped', then Try again restores the scene", async ({ page }) => {
   await open(page);
+  await page.getByRole("tab", { name: "Objects" }).click();
+  await page.getByRole("button", { name: "Add Monitor" }).click();
+  const monitor = () => page.evaluate(() => window.__p152perf!.objects.originsMm("monitor:stand"));
+  await expect.poll(monitor).toEqual([[45, 740, -220]]);
   await page.evaluate(() => {
     const canvas = document.querySelector("canvas");
     const gl = canvas?.getContext("webgl2");
@@ -295,4 +299,7 @@ test("context lost: 'The 3D view stopped', then Try again restores the scene", a
   await page.getByRole("button", { name: "Try again" }).click();
   await waitForScene(page);
   await expect(toolbar(page)).toBeVisible();
+  await expect.poll(monitor).toEqual([[45, 740, -220]]);
+  await expect(page.getByText("1 object on desk", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Properties" })).toContainText("Monitor");
 });

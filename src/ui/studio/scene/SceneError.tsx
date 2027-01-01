@@ -38,17 +38,19 @@ export function SceneError({ kind, canReload = false, reload = reloadDocument }:
   const { t } = useTranslation();
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    title.current?.focus();
+    if (!title.current?.closest("[inert]")) title.current?.focus();
   }, []);
   return (
     <div className={cx(styles.screen)}>
       <div role="alert" className={cx(styles.card)}>
-        <span className={cx(styles.badge)}>
-          <Icon name="alert-triangle" size="xl" />
-        </span>
-        <h2 ref={title} tabIndex={-1} className={cx(styles.cardTitle)}>
-          {t(TEXT[kind].title)}
-        </h2>
+        <div className={cx(styles.cardHeading)}>
+          <span className={cx(styles.badge)}>
+            <Icon name="alert-triangle" size="xl" />
+          </span>
+          <h2 ref={title} tabIndex={-1} className={cx(styles.cardTitle)}>
+            {t(TEXT[kind].title)}
+          </h2>
+        </div>
         <p className={cx(styles.cardBody)}>{t(TEXT[kind].body)}</p>
         <div className={cx(styles.cardActions)}>
           <Button variant="primary" onPress={() => useSceneView.getState().retry()}>

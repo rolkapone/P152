@@ -57,9 +57,9 @@ export interface CameraLimits {
 }
 
 /**
- * What the view frames and avoids (US-006): the volume of the desk shown now, in metres,
- * origin on the floor. `points` span the desk (corners of its outline at the floor and at the
- * top): their convex hull is what must fit on screen, tighter than the box for an L-shaped desk.
+ * In metres, origin on the floor. The physical desk box defines the camera constraints.
+ * The convex hull of `points` spans the desk outline at the floor and top plus all equipment
+ * (US-010). Only this hull must fit on screen, tighter than a box for an L-shaped desk.
  */
 export interface DeskVolume {
   readonly box: Box;

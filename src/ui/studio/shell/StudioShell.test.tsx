@@ -185,10 +185,20 @@ describe("StudioShell (W2, design v0.4)", () => {
     await user.keyboard("{ArrowRight}");
     expect(screen.getByRole("tab", { name: "Objects" }).getAttribute("aria-selected")).toBe("true");
     const panel = screen.getByRole("tabpanel");
-    expect(within(panel).getByRole("heading", { level: 2 }).textContent).toBe("Objects");
-    expect(panel.textContent).toContain("No objects to add yet");
-    expect(panel.textContent).toContain("The object library will appear here.");
-    expect(panel.querySelector("a, button")).toBeNull();
+    expect(within(panel).getByRole("heading", { level: 2 }).textContent).toBe(
+      "Add your first object",
+    );
+    expect(panel.textContent).toContain("0 objects on desk");
+    expect(
+      within(panel)
+        .getAllByRole("heading", { level: 3 })
+        .map((h) => h.textContent),
+    ).toEqual(["Essentials", "Computer", "Accessories"]);
+    expect(
+      within(panel)
+        .getAllByRole("button")
+        .map((b) => b.getAttribute("aria-label")),
+    ).toEqual(["Add Monitor", "Add Keyboard", "Add Mouse", "Add PC case", "Add Desk mat"]);
 
     await user.keyboard("{ArrowLeft}");
     expect(screen.getByRole("tab", { name: "Desk" }).getAttribute("aria-selected")).toBe("true");

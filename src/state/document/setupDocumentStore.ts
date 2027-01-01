@@ -14,6 +14,10 @@
  */
 import { create } from "zustand";
 import {
+  addObject,
+  MAX_OBJECTS,
+  type AddObjectError,
+  type ObjectSpec,
   deskForChoice,
   deskSpecOf,
   setDesk,
@@ -25,12 +29,16 @@ import {
 export interface SetupDocumentState {
   readonly catalog: Catalog | null;
   readonly setup: SetupV1 | null;
+  /** Session-only. Commit it with the document so observers see one coherent change. */
+  readonly selectedId: string | null;
+  readonly nextObjectId: (() => string) | null;
   /** Session-only: a custom desk may have exactly the dimensions of a preset. */
   readonly customActive: boolean;
   readonly customDesk: Desk | null;
   /** The catalog could not load (no desk can be chosen). */
   readonly failed: boolean;
-  open(catalog: Catalog, setup: SetupV1): void;
+  open(catalog: Catalog, setup: SetupV1, nextObjectId?: () => string): void;
+  add(type: ObjectSpec["type"]): "added" | AddObjectError;
   fail(): void;
   chooseDesk(choiceId: string): boolean;
   resizeDesk(axis: "width" | "depth" | "height", mm: number): boolean;
@@ -47,23 +55,50 @@ export function createSetupDocumentStore({
   return create<SetupDocumentState>()((set, get) => ({
     catalog: null,
     setup: null,
+    selectedId: null,
+    nextObjectId: null,
     customActive: false,
     customDesk: null,
     failed: false,
-    open(catalog, setup) {
+    open(catalog, setup, nextObjectId) {
       if (get().setup !== null) return;
       const spec = deskSpecOf(catalog, setup.desk);
       const customActive = spec?.shape === "rect" && spec.presetId === null;
       set({
         catalog,
         setup,
+        selectedId: null,
+        nextObjectId: nextObjectId ?? null,
         failed: false,
         customActive,
         customDesk: customActive ? setup.desk : null,
       });
     },
     fail() {
-      set({ catalog: null, setup: null, failed: true, customActive: false, customDesk: null });
+      set({
+        catalog: null,
+        setup: null,
+        failed: true,
+        customActive: false,
+        customDesk: null,
+        selectedId: null,
+        nextObjectId: null,
+      });
+    },
+    add(type) {
+      const { setup, catalog, nextObjectId } = get();
+      if (!setup || !catalog || !nextObjectId) return "invalid";
+      if (setup.objects.length >= MAX_OBJECTS) return "limit";
+      let id: string;
+      try {
+        id = nextObjectId();
+      } catch {
+        return "invalid";
+      }
+      const result = addObject(setup, catalog, type, id, now());
+      if (!result.ok) return result.error;
+      set({ setup: result.value, selectedId: id });
+      return "added";
     },
     chooseDesk(choiceId) {
       const { catalog, setup, customDesk, customActive } = get();

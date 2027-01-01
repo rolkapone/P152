@@ -46,7 +46,7 @@ export function App() {
     });
     const desk = defaultDesk(catalog.value);
     if (setup !== null && desk !== null) {
-      useSetupDocument.getState().open(catalog.value, { ...setup, desk });
+      useSetupDocument.getState().open(catalog.value, { ...setup, desk }, randomUuid);
     }
   }, [t]);
   useEffect(() => {

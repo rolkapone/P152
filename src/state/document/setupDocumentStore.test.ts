@@ -24,6 +24,51 @@ function openStore() {
 }
 
 describe("setupDocumentStore (US-006)", () => {
+  it("adds and selects atomically, retaining both across desk changes (US-010)", () => {
+    const store = createSetupDocumentStore({ now: () => LATER });
+    const scene = createSceneDeskStore();
+    const disconnect = connectSceneDesk(store, scene);
+    const id = "00000000-0000-4000-8000-000000000002";
+    const { add, open, chooseDesk } = store.getState();
+    expect(add("monitor")).toBe("invalid");
+    const setup = newSetup();
+    open(catalog, setup, () => id);
+    const changes = vi.fn();
+    store.subscribe(changes);
+    expect(add("monitor")).toBe("added");
+    const after = store.getState();
+    expect(after.selectedId).toBe(id);
+    expect(after.setup).not.toHaveProperty("selectedId");
+    expect(after.setup?.desk).toBe(setup.desk);
+    expect(after.setup?.updatedAt).toBe(LATER);
+    expect(scene.getState().objects).toMatchObject([{ id, spec: { type: "monitor" } }]);
+    expect(add("keyboard")).toBe("invalid");
+    expect(store.getState()).toBe(after);
+    expect(changes).toHaveBeenCalledTimes(1);
+    chooseDesk("desk.corner/standard");
+    expect(store.getState().selectedId).toBe(id);
+    expect(store.getState().setup?.objects).toBe(after.setup?.objects);
+    disconnect();
+  });
+
+  it("leaves the document and selection alone on failure or at capacity", () => {
+    const store = createSetupDocumentStore();
+    const id = vi.fn(() => {
+      if (id.mock.calls.length === 1) throw new Error("unavailable");
+      return "00000000-0000-4000-8000-" + String(id.mock.calls.length).padStart(12, "0");
+    });
+    store.getState().open(catalog, newSetup(), id);
+    const before = store.getState();
+    expect(before.add("mouse")).toBe("invalid");
+    expect(store.getState()).toBe(before);
+    for (let i = 0; i < 50; i++) expect(before.add("mouse")).toBe("added");
+    const full = store.getState();
+    expect(full.setup?.objects).toHaveLength(50);
+    expect(full.add("mouse")).toBe("limit");
+    expect(store.getState()).toBe(full);
+    expect(id).toHaveBeenCalledTimes(51);
+  });
+
   it("starts empty, then holds the catalog and the setup of the session", () => {
     const store = createSetupDocumentStore();
     expect(store.getState()).toMatchObject({ catalog: null, setup: null, failed: false });
