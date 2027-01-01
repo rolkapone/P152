@@ -33,3 +33,11 @@ Le 1er janvier 2027, le reviewer confirme la compatibilité des 37 paquets du gr
 - Les 16 nouvelles empreintes concordent avec npm. Toutes les versions dépassent les 72 heures et relèvent des licences MIT, MIT-0 ou BlueOak-1.0.0. Aucun nouveau script d’installation.
 - Sous Node 24.24.0, les 884 tests de `pnpm check` réussissent. Les 297 tests de composants rejoués séparément passent également. Les rapports LCOV sont identiques sur les 129 fichiers, les seuils et le poids des scripts restent inchangés.
 - L’avertissement de `getContext()` en l’absence du module facultatif `canvas` persiste sans échec associé. La revue n’a pas exécuté les tests sous Node 24.15.0. Les tests navigateur sont confiés à la CI.
+
+## lint-staged 17 et contrôle des messages de commit — APPROVE
+
+Le 1er janvier 2027, le reviewer valide la mise à jour vers lint-staged 17.7.1 et le correctif du hook `commit-msg`. Les trois nouvelles empreintes concordent avec npm. Toutes les versions dépassent douze jours, relèvent de la licence MIT et n’ajoutent aucun script d’installation.
+
+- L’ancien chemin échouait dans une copie de travail liée. Le [hook](../../package.json) passe désormais entre guillemets le [chemin fourni par Git](https://git-scm.com/docs/githooks#_commit_msg). Le [script](../../scripts/commit-msg.mjs) refuse un argument absent.
+- Neuf contrôles indépendants des messages valides, invalides et manquants ont réussi. Les journaux des essais confirment les commits à vide et le formatage de fichiers dont le nom contient des espaces dans le dépôt isolé et sa copie liée. L’index du projet est intact.
+- Les 884 tests de `pnpm check` réussissent. Les neuf tests génératifs passent avec la graine `-1518004969` de [l’échec de la PR #4](https://github.com/rolkapone/P152/actions/runs/40268757872/job/121396798143). Les dix fichiers du site compilé restent identiques. Les tests navigateur sont confiés à la CI.
