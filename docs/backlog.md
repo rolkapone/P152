@@ -40,13 +40,13 @@ Aucune question ouverte pour le Sprint 2 : la question 1 (bornes du bureau) est 
 
 **Le placement à la main fait partie du cœur du MVP.** Le bras à pince de base reste dans [US-009](stories/US-009.md). Les variantes de bras et de positions d’écran seront estimées à part, plus tard, avec les assets ([US-125](backlog-plus-tard.md#us-125)). Le périmètre et les points restent inchangés.
 
-L’ordre suit les [décisions 64 et 67](decisions.md). Seul le Sprint 5 est engagé, le reste est une projection.
+L’ordre suit les [décisions 64, 67 et 73](decisions.md). Seul le Sprint 5 est engagé, le reste est une projection.
 
 | Sprint | Stories | Pts |
 |---|---|---:|
 | S5 (engagé) | US-009, US-011, US-012 | 15 |
-| S6 | US-013, US-014, US-015, US-018 | 14 |
-| S7 | US-016, US-017, US-024, US-019 | 13 |
+| S6 | US-014, US-015, US-017 | 13 |
+| S7 | US-013, US-016, US-018, US-024, US-019 | 14 |
 | S8 | US-025, US-020, US-022, SEC-04, SEC-03b, SEC-05 | 11 |
 
 US-025 précède US-020, qui en dépend. Tout saut ou changement d’ordre requiert l’accord du PO.

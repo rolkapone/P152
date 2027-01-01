@@ -29,6 +29,6 @@
 
 | Story | Statut | Cycles | PR |
 |---|---|---|---|
-| US-009 | IN PROGRESS (lot 1) | 0 / 3 | — |
-| US-011 | TODO | 0 / 3 | — |
+| US-009 | IN PROGRESS (lot 1 fusionné, lot 2 en CI) | 3 / 3 | [#64](https://github.com/rolkapone/P152/pull/64), [#67](https://github.com/rolkapone/P152/pull/67) |
+| US-011 | IN PROGRESS (lot 2) | 0 / 3 | — |
 | US-012 | TODO | 0 / 3 | — |
