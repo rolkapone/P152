@@ -6,7 +6,6 @@ Regroupe les anciennes sections « Dette et suivi » du backlog (issues de US-00
 - (issu de US-005) Timeouts de 5 s des tests unitaires lourds sous charge (SEC-06, developer).
 
 ## Suivi ouvert (constats du Sprint 3, 2026-11-01)
-- Hook `commit-msg` en panne dans un worktree git. Le secdevops a dû le contourner avec `SKIP_SIMPLE_GIT_HOOKS` après avoir lancé les vérifications à la main (SEC-08). Rattachement proposé : devops (outillage).
 - `shell.spec.ts:76` « follows the system theme » a échoué une fois. À surveiller ; si récidive, ouvrir une story de correction (SEC-06 : tests dépendants de l'état, pas du temps réel).
 - Alerte Scorecard #7 (License) : acceptée comme choix du PO, dépôt public avec `LICENSE` propriétaire (décisions 47 et 48, [SEC-07](archive/stories/SEC-07.md)). Aucun paiement. Scorecard #6 (SecurityPolicy) corrigée le 2026-11-02 ; d’après l’audit du 23 novembre, #5 (BranchProtection) et #9 (Maintained) restaient ouvertes. Vérifier leur état actuel avant intervention.
 - L’audit du 23 novembre a relevé des échecs de Dependabot pour `docker-compose`. Le suivi des images Playwright et Semgrep reste dans [SEC-06](stories/SEC-06.md).
@@ -15,7 +14,6 @@ Regroupe les anciennes sections « Dette et suivi » du backlog (issues de US-00
 ## Suivi ouvert (SEC-09, 2026-11-24)
 - `eslint-plugin-jsx-a11y` 6.10.2 ne déclare pas ESLint 10 dans ses pairs (avertissement « unmet peer » à l'installation). Il fonctionne et des tests de lint le prouvent ([ADR-OPS-08](architecture/ADR-OPS-08.md)). À monter dès qu'une version déclare ESLint 10 ; à remplacer si un test « third-party rules » de `tests/unit/lint-rules.test.ts` échoue (story en voie RENFORCÉE). Il tire aussi minimatch 3.1.5, hors de la plage de l'avis GHSA-g3hv-75wg-m249. Rattachement proposé : prochain lot de maintenance (developer).
 - `typescript-eslint` 8.74.0 (moins de 3 jours le 2026-11-23, refusé par `minimumReleaseAge`) et `globals` 17.14.0 (hors périmètre de SEC-09) non montés : prochain lot de maintenance ou Dependabot.
-- (revue de SEC-09) `pnpm-workspace.yaml` garde l'override `rollup: 4.64.7`, dont le rappel de retrait date du 2026-10-23 : à retirer (`pnpm install`, `pnpm check`) au prochain lot de maintenance (developer).
 
 ## SEC-06
 Fiche : [stories/SEC-06.md](stories/SEC-06.md).
@@ -55,7 +53,9 @@ Fiche : [stories/SEC-06.md](stories/SEC-06.md).
 - INFO (R4) : le `Text` du catalogue accepte les caractères de contrôle ; à durcir avant tout catalogue ouvert.
 
 ## Traité (pour mémoire)
-- [US-010](stories/US-010.md), PR #54. En mouvement réduit, `animation-duration` vaut désormais `0s` dans les [tokens de conception](design/ui/tokens.css) et ceux de [l’application](../src/ui/styles/tokens.css). Voir le [contrôle UX-10](qa/US-010.md).
+- [SEC-13](archive/stories/SEC-13.md), PR #56. Vite 8 utilise Rolldown. L’ancienne version imposée de Rollup a été retirée et Rollup est absent du verrou et du graphe installé ([vérification](security/scans/SEC-13-vite.md)).
+- [SEC-13](archive/stories/SEC-13.md), PR #60. Le hook `commit-msg` utilise le chemin fourni par Git. Les [essais](reviews/SEC-13.md) ont réussi dans un dépôt isolé et une copie de travail liée, y compris avec des noms de fichiers contenant des espaces.
+- [US-010](archive/stories/US-010.md), PR #54. En mouvement réduit, `animation-duration` vaut désormais `0s` dans les [tokens de conception](design/ui/tokens.css) et ceux de [l’application](../src/ui/styles/tokens.css). Voir le [contrôle UX-10](qa/US-010.md).
 - Après [l’échec suivant la PR #53](https://github.com/rolkapone/P152/actions/runs/53077336967/job/164364871476), seul le [test d’endurance des 100 cycles](../tests/unit/object-layer.test.ts) dispose de 10 s. Il a réussi en 3,157 s sur la [PR #54](https://github.com/rolkapone/P152/actions/runs/53152995157). Le suivi des autres tests sous charge reste ouvert dans [SEC-06](stories/SEC-06.md).
 - [US-007](archive/stories/US-007.md), PR #49. `deskSpec` tient compte de la hauteur. Les [tests du catalogue](../src/core/catalog/desk.test.ts) rejettent les noms de modèles vides, trop longs ou comportant une langue supplémentaire. Les [captures QA](qa/US-007.md) confirment que « cm » reste sur sa ligne à 1 024 et 1 366 px.
 - La règle de position du dock est précisée dans [US-005, UX-7](archive/annexes/US-005-ux-design.md#critères-ux). Les [seuils de couverture](../vite.config.ts) de `src/state` sont fixés à 90 %. Le budget des bundles est acté dans la [décision 43](decisions.md).

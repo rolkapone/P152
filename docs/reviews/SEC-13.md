@@ -1,6 +1,6 @@
 # SEC-13 — Revues des cinq familles d’outils
 
-Chaque verdict porte sur la famille indiquée dans la [fiche de maintenance](../stories/SEC-13.md). Les contrôles de sécurité et les résultats GitHub complètent ces revues indépendantes.
+Chaque verdict porte sur la famille indiquée dans la [fiche de maintenance](../archive/stories/SEC-13.md). Les contrôles de sécurité et les résultats GitHub complètent ces revues indépendantes.
 
 ## Vite 8 et plugin React 6 — APPROVE
 

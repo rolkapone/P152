@@ -18,7 +18,7 @@ L'équipe a engagé **12 pts** sur une vitesse de référence de 16 pts. Les pha
 | Après le 6/11 | 6 | [US-007](../archive/stories/US-007.md) taille du bureau | STANDARD | 3 | moyen-élevé | seule story MVP du sprint |
 | **Engagé** | | SEC-07 1 + SEC-08 2 + SEC-09 3 + SEC-06a 3 + US-007 3 | | **12** | | MVP : seulement 3 pts sur 12 |
 
-Le plan réservait 3 pts à US-007 et 9 pts aux travaux hors MVP. [SEC-13](../stories/SEC-13.md) a été reportée (décision 54).
+Le plan réservait 3 pts à US-007 et 9 pts aux travaux hors MVP. [SEC-13](../archive/stories/SEC-13.md) a été reportée (décision 54).
 
 ## Décisions applicables
 Voir les [décisions 43 à 50](../decisions.md) pour les budgets des bundles, les essais de répétabilité, la maintenance et la licence. L’exception minimatch est [clôturée](../security/exceptions.md).
