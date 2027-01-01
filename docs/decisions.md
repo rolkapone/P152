@@ -112,6 +112,7 @@ Une ligne par décision, numérotation d'origine conservée (1 à 36 : ancien `b
 | 69 | 2027-01-01 | US-009 : **formes des quatre accessoires validées**. La lampe barre est reportée avec les variantes de bras (US-125). | [Fiche 3D](design/3d/US-009.md) |
 | 70 | 2027-01-01 | Les modèles 3D actuels sont **provisoires**, justes en dimensions. Les modèles détaillés viendront plus tard, en priorité d’après les produits les plus achetés. | [US-124](backlog-plus-tard.md#us-124) |
 | 71 | 2027-01-01 | **Maquette d’US-011 et US-012 validée**, rotation éditable comprise. | [Maquette](design/ui/maquettes/US-011-012.html) |
+| 72 | 2027-01-01 | **Découvrir que la table est trop petite est la raison d’être de l’app.** L’utilisateur doit voir ce qui coince, de combien, et ce qu’il peut faire. Un manque de place est un résultat, pas une erreur. Dès que les alertes existent, un objet trop grand est posé et signalé au lieu d’être refusé. | [US-014](stories/US-014.md), [US-015](stories/US-015.md), [US-017](stories/US-017.md) |
 
 ## Questions ouvertes (long terme, non bloquantes)
 Voir [backlog.md](backlog.md).
