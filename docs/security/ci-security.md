@@ -89,7 +89,7 @@ Une vulnérabilité se corrige de préférence par montée de version, pas par e
 - OSV-Scanner sur `pnpm-lock.yaml` : seconde base de données, **non bloquant** au départ (rapport SARIF) ; à rendre bloquant après un sprint d'observation si le bruit est faible.
 - `dependency-review-action` (PR seulement) : bloque l'**introduction** d'une dépendance HIGH/CRITICAL ou sous licence non autorisée, affiche le score OpenSSF.
 - Licences : liste blanche MIT, MIT-0, ISC, 0BSD, BSD-2/3-Clause, Apache-2.0, Zlib, CC0-1.0, Unlicense, BlueOak-1.0.0, Python-2.0. À revoir (avertissement) : MPL-2.0, CC-BY-3.0/4.0. Tout le reste (GPL, AGPL, LGPL, SSPL, BUSL, CC-BY-NC, inconnu) bloque. Format JSON de `pnpm licenses list` en pnpm 10.34.7 : vérifié au scan US-001.
-- Garde-fous d'installation (ADR-OPS-01, [`pnpm-workspace.yaml`](../../pnpm-workspace.yaml)) : `onlyBuiltDependencies: [esbuild, simple-git-hooks]`, `minimumReleaseAge: 4320` (3 jours). Override temporaire `rollup: 4.64.7` à retirer à partir du 2026-10-23, puis `pnpm install`, `pnpm audit`, `pnpm check`.
+- Les garde-fous d’installation de l’ADR-OPS-01 restent définis dans [`pnpm-workspace.yaml`](../../pnpm-workspace.yaml). Seuls `esbuild` et `simple-git-hooks` sont autorisés par `onlyBuiltDependencies`. Le délai `minimumReleaseAge` reste de 4 320 minutes (3 jours). La version temporairement imposée de Rollup a été retirée avec [SEC-13, famille Vite](scans/SEC-13-vite.md).
 - **Revue humaine de toute nouvelle dépendance directe** (secdevops, à chaque story) : le paquet existe et correspond au dépôt source attendu, âge et activité, nombre de mainteneurs, scripts d'installation, poids, alternative sans dépendance. C'est la principale parade au typosquatting et aux noms inventés par un agent (M-16, acteur T-A).
 
 ### 3.4 Contrôle du build (`sec-build-hardening`)
@@ -208,7 +208,7 @@ Points restant à confirmer au premier passage sur GitHub (confiance moyenne) : 
 | `cooldown` Dependabot 3 jours (INFO) | Accepté (threat model §11) |
 | Agrégateur `security` et `skipped` (INFO) | **Corrigé (SEC-01)** |
 | En-tête « Brouillon » obsolète dans `.gitleaks.toml` et `scripts/check-licenses.mjs` (INFO) | `.gitleaks.toml` corrigé par secdevops (US-002) ; `scripts/check-licenses.mjs` : en-tête déjà à jour, brouillons de `docs/security/ci/` bannérisés (SEC-01) |
-| Override `rollup: 4.64.7` (INFO) | Retrait à partir du 2026-10-23 (risque R8 du sprint) |
+| Override `rollup: 4.64.7` (INFO) | Suivi historique du risque R8, retrait prévu à partir du 2026-10-23. Retrait vérifié le 2027-01-01 dans [SEC-13, famille Vite](scans/SEC-13-vite.md). |
 
 ## 9. Historique des versions
 
