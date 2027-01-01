@@ -526,6 +526,18 @@
   }
 }
 
+/* Below a two-row toolbar, reclaim the drawer insets before clipping a 44px
+   keyboard target. Keep the two-line feedback area outside the scrollport. */
+@media (max-height: 360px) {
+  @container app (max-width: 639px) {
+    .paneLeft:has(.objects) {
+      top: var(--space-1);
+      bottom: var(--space-1);
+      padding-block: var(--space-2);
+    }
+  }
+}
+
 /* ---- Inspector ---- */
 .property,
 .unchecked {

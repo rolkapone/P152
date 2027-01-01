@@ -8,16 +8,23 @@ const toggle = (page: Page) =>
   page.getByRole("button", { name: "Desk and objects panel", exact: true });
 const origins = (page: Page, mesh: string) =>
   page.evaluate((name) => window.__p152perf!.objects.originsMm(name), mesh);
+const names = ["Monitor", "Keyboard", "Mouse", "PC case", "Desk mat"];
+
+async function openDrawer(page: Page) {
+  await expect(page.locator("[data-layout]")).toHaveAttribute("data-layout", "narrow");
+  const left = toggle(page);
+  if ((await left.getAttribute("aria-expanded")) === "false") await left.click();
+  await expect(left).toHaveAttribute("aria-expanded", "true");
+}
 
 // One scene startup per desktop configuration, checking both placement orders across the suite.
 test("library buttons place all five models, including mat supports, then fall back at the centre", async ({
   page,
 }, info) => {
   const reverse = info.project.name === "chromium-1920";
-  const names = ["Monitor", "Keyboard", "Mouse", "PC case", "Desk mat"];
   await page.goto("/");
   await waitForScene(page);
-  if ((page.viewportSize()?.width ?? 1366) < 1024) await toggle(page).click();
+  if ((page.viewportSize()?.width ?? 1366) < 1024) await openDrawer(page);
   await page.getByRole("tab", { name: "Desk", exact: true }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("heading", { name: "Add your first object" })).toBeVisible();
@@ -64,7 +71,7 @@ test("library buttons place all five models, including mat supports, then fall b
     ]);
   await expect(page.getByText("6 objects on desk", { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 683, height: 384 });
-  await toggle(page).click();
+  await openDrawer(page);
   await expect(page.getByRole("toolbar", { name: "View" })).toHaveCount(0);
   const mouse = button(page, "Mouse");
   // Exercise the real handler without paying for 43 intermediate software renders.
@@ -83,6 +90,10 @@ test("library buttons place all five models, including mat supports, then fall b
   await page.keyboard.press("Enter");
   await expect(page.getByText("50 objects on desk", { exact: true })).toBeVisible();
   await expect.poll(async () => (await origins(page, "mouse:body")).length).toBe(45);
+  await page.setViewportSize({ width: reverse ? 390 : 568, height: 320 });
+  await expect(page.getByText(limit, { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText("50 objects on desk", { exact: true })).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 683, height: 384 });
   await page.keyboard.press("Escape");
   await expect(toggle(page)).toBeFocused();
   await expect(page.getByRole("toolbar", { name: "View" })).toBeVisible();
@@ -94,7 +105,8 @@ test.describe("touch library", () => {
     page,
   }, info) => {
     const narrow = info.project.name === "chromium-1366";
-    await page.setViewportSize(narrow ? { width: 320, height: 568 } : { width: 390, height: 844 });
+    const portrait = narrow ? { width: 320, height: 568 } : { width: 390, height: 844 };
+    await page.setViewportSize(portrait);
     await page.route("**/assets/SceneCanvas-*.js", (route) => route.abort());
     await page.goto("/");
     const retry = page.getByRole("button", { name: "Try again" });
@@ -115,10 +127,24 @@ test.describe("touch library", () => {
     await expect(error).toHaveText("Couldn’t add Desk mat. Try again.");
     await expect(error).toBeInViewport({ ratio: 1 });
     await expect(mat).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: narrow ? 568 : 390, height: 320 });
+    await page.getByRole("tab", { name: "Objects" }).focus();
+    for (const name of names) {
+      await page.keyboard.press("Tab");
+      const row = button(page, name);
+      await expect(row).toBeFocused();
+      // IntersectionObserver clips against every scroll container, not just the viewport.
+      await expect(row).toBeInViewport({ ratio: 1 });
+      expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await expect(error).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText("0 objects on desk", { exact: true })).toBeInViewport({ ratio: 1 });
     await mat.tap();
     await expect(error).toHaveCount(0);
     await expect(page.getByText("Desk mat added", { exact: true })).toBeInViewport({ ratio: 1 });
     await expect(toggle(page)).toHaveAttribute("aria-expanded", "true");
+    await page.setViewportSize(portrait);
+    await expect(page.getByText("Desk mat added", { exact: true })).toBeInViewport({ ratio: 1 });
     await page.keyboard.press("Escape");
     await expect(toggle(page)).toBeFocused();
     await expect(retry).toBeInViewport({ ratio: 1 });
