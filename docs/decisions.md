@@ -115,6 +115,7 @@ Une ligne par décision, numérotation d'origine conservée (1 à 36 : ancien `b
 | 72 | 2027-01-01 | **Découvrir que la table est trop petite est la raison d’être de l’app.** L’utilisateur doit voir ce qui coince, de combien, et ce qu’il peut faire. Un manque de place est un résultat, pas une erreur. Dès que les alertes existent, un objet trop grand est posé et signalé au lieu d’être refusé. | [US-014](stories/US-014.md), [US-015](stories/US-015.md), [US-017](stories/US-017.md) |
 | 73 | 2027-01-01 | **Alertes visibles dès le Sprint 6** : US-017 avancée avec US-014 et US-015. US-013 et US-018 passent au Sprint 7. Modifie l’ordre des décisions 64 et 67. Seul le Sprint 5 est engagé. | [Backlog fonctionnel](backlog.md#ordre-du-backlog-fonctionnel) |
 | 74 | 2027-01-01 | **Le poids ne bloque plus le travail.** Les plafonds de 195 et 295 kB gz (décision 43) sont relevés quand une fonction en a besoin. Le poids réel reste mesuré et annoncé. L’objectif de 60 images/s ne change pas. | [ADR-APP-11](architecture/ADR-APP-11.md) |
+| 75 | 2027-01-02 | **Sprint 5 validé** : US-009, US-011 et US-012, soit 15 / 15 pts. Le MVP atteint 61 / 99 pts. | [Sprint 5](sprints/sprint-5.md#revue) |
 
 ## Questions ouvertes (long terme, non bloquantes)
 Voir [backlog.md](backlog.md).

@@ -1,12 +1,12 @@
 # ETAT — P152 « Deskfit » (point d'entrée unique)
 
-Mis à jour le 2027-01-01 au lancement du Sprint 5. Lire ce fichier en premier, puis uniquement les fichiers de la story.
+Mis à jour le 2027-01-02, Sprint 5 validé. Lire ce fichier en premier, puis uniquement les fichiers de la story.
 
-## Sprint 5 en cours
+## Sprint 6 en préparation
 
-**[Sprint 5](sprints/sprint-5.md) · 15 pts engagés** : US-009 (5), US-011 (5), US-012 (5). Le MVP est à **46 / 99 pts** (53 restants). Le [Sprint 4](sprints/sprint-4.md) est validé (16 / 16 pts).
+**[Sprint 6](sprints/sprint-6.md) · 13 pts** : US-014 (3), US-015 (5), US-017 (5). Le MVP est à **61 / 99 pts** (38 restants). Le [Sprint 5](sprints/sprint-5.md) est validé (15 / 15 pts).
 
-**Prochaine étape** — fusionner [US-012](stories/US-012.md) (PR #70 et #71), puis [revue du sprint](sprints/sprint-5.md#démo-pour-la-revue) avec le PO. L’[ordre du backlog fonctionnel](backlog.md#ordre-du-backlog-fonctionnel) suit les [décisions 64, 67 et 73](decisions.md).
+**Prochaine étape** — faire valider la [maquette des alertes](design/ui/maquettes/US-017.html) par le PO, puis coder US-014. L’[ordre du backlog fonctionnel](backlog.md#ordre-du-backlog-fonctionnel) suit les [décisions 64, 67 et 73](decisions.md).
 
 ## Stories
 | Story | Statut | Voie | Prochain agent | PR |
@@ -27,14 +27,16 @@ Mis à jour le 2027-01-01 au lancement du Sprint 5. Lire ce fichier en premier, 
 | US-010 ajout à la scène | DONE (S4) | STANDARD | — | [#54](https://github.com/rolkapone/P152/pull/54) |
 | SEC-13 maintenance | DONE (S4) | RENFORCÉE | — | [#56 à #60](archive/stories/SEC-13.md#livraison-par-famille) |
 | Correctif deux écrans et tour (mode direct) | DONE (S4) | direct | — | [#61](https://github.com/rolkapone/P152/pull/61) |
-| US-009 quatre accessoires 3D | IN REVIEW (S5) | STANDARD | revue du PO | [#64](https://github.com/rolkapone/P152/pull/64), [#67](https://github.com/rolkapone/P152/pull/67) |
-| US-011 panneau de propriétés | IN REVIEW (S5) | STANDARD | revue du PO | [#69](https://github.com/rolkapone/P152/pull/69) |
-| US-012 déplacement à la souris | IN REVIEW (S5) | STANDARD | CI, puis fusion | [#70](https://github.com/rolkapone/P152/pull/70) |
-| Autres ouvertes (SEC-03b, SEC-04, SEC-05, SEC-06 reste, US-013 à US-025) | TODO | à attribuer | Scrum Master | — |
+| US-009 quatre accessoires 3D | DONE (S5) | STANDARD | — | [#64](https://github.com/rolkapone/P152/pull/64), [#67](https://github.com/rolkapone/P152/pull/67) |
+| US-011 panneau de propriétés | DONE (S5) | STANDARD | — | [#69](https://github.com/rolkapone/P152/pull/69) |
+| US-012 déplacement à la souris | DONE (S5) | STANDARD | — | [#70](https://github.com/rolkapone/P152/pull/70), [#71](https://github.com/rolkapone/P152/pull/71) |
+| US-014, US-015, US-017 alertes | TODO (S6) | STANDARD | accord du PO sur la maquette | — |
+| Autres ouvertes (SEC-03b, SEC-04, SEC-05, SEC-06 reste, US-013, US-016, US-018 à US-025) | TODO | à attribuer | Scrum Master | — |
 
 Le [backlog](backlog.md) recense aussi les 16 points du Sprint 1 (US-001 à US-004 et SEC-01) et renvoie à chaque fiche.
 
 ## Dernières décisions ([decisions.md](decisions.md))
+- [75](decisions.md) — Sprint 5 validé.
 - [74](decisions.md) — les plafonds de poids ne bloquent plus.
 - [72 et 73](decisions.md) — montrer ce qui ne rentre pas et quoi faire, alertes visibles dès le Sprint 6.
 - [65 à 71](decisions.md) — validation du Sprint 4, engagement du Sprint 5, navigateur de bureau uniquement, modèles provisoires.
