@@ -7,6 +7,7 @@
 
 **Décision.**
 - **Node.js 24 (LTS active)**, fixé dans `.nvmrc`, `package.json#engines` (`>=24 <25`) et `actions/setup-node` (`node-version-file: .nvmrc`). Changement de LTS = ADR court + PR dédiée.
+- **SEC-13** — jsdom 30 impose Node.js 24.15.0 au minimum dans cette LTS. La plage de `package.json#engines` devient `>=24.15.0 <25`, sans changement de `.nvmrc`.
 - **pnpm 10**, version exacte dans `package.json#packageManager`. Installation : `npm i -g pnpm@<version>` (Corepack n'est plus livré avec les Node récents, ne pas en dépendre) ; en CI `pnpm/action-setup`.
 - `pnpm-lock.yaml` commité ; CI en `pnpm install --frozen-lockfile`. `.npmrc` : `engine-strict=true`. Config pnpm : **`onlyBuiltDependencies`** en liste blanche (aucun script d'installation de dépendance n'est exécuté sauf ceux validés, ex. `esbuild`), et **`minimumReleaseAge`** (ex. 3 jours) pour ne pas installer une version publiée la veille.
 - Dépendances en versions **exactes** pour les outils de build/test (`save-exact=true`), mises à jour par PR groupées via **Dependabot** (npm + github-actions, hebdomadaire).

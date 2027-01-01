@@ -4,7 +4,7 @@
 
 ## Prerequisites (Windows: PowerShell or Git Bash)
 
-- Node.js 24 LTS (`.nvmrc`)
+- Node.js 24 LTS, version 24.15.0 or later within 24.x (`.nvmrc`)
 - pnpm 10: `npm i -g pnpm@10.34.7`
 - Git with Git LFS (`git lfs install`, bundled with Git for Windows)
 
