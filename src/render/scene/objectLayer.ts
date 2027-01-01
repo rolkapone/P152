@@ -19,6 +19,7 @@ import {
 import { createArtwork } from "../generators/artwork";
 import { keyboardGeometries } from "../generators/keyboard";
 import { monitorGeometries } from "../generators/monitor";
+import { monitorArmGeometries } from "../generators/monitorArm";
 import { mouseGeometries } from "../generators/mouse";
 import { matGeometries } from "../generators/mousepad";
 import { caseGeometries } from "../generators/pcCase";
@@ -54,6 +55,8 @@ function geometries(spec: ObjectSpec): SlotGeometry[] {
   switch (spec.type) {
     case "monitor":
       return monitorGeometries(spec);
+    case "monitor-arm":
+      return monitorArmGeometries(spec);
     case "pc-case":
       return caseGeometries(spec);
     case "keyboard":
@@ -116,7 +119,7 @@ function batches(objects: readonly PlacedObject[], deskHeightMm: number): Batch[
 
 function addContacts(batch: Batch, planes: Matrix4[], lift: number) {
   const { spec, poses } = batch;
-  if (spec.type === "mousepad") return;
+  if (spec.type === "mousepad" || spec.type === "monitor-arm") return;
   const base = spec.type === "monitor" ? spec.base : spec;
   if (!base) return;
   const { widthMm: w, depthMm: d } = base;

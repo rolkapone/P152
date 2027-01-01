@@ -10,7 +10,7 @@ type Type = ObjectSpec["type"];
 const groups = [
   ["essentials", ["monitor", "keyboard", "mouse"]],
   ["computer", ["pc-case"]],
-  ["accessories", ["mousepad"]],
+  ["accessories", ["mousepad", "monitor-arm"]],
 ] as const satisfies readonly [string, readonly Type[]][];
 
 const messages = {
@@ -18,6 +18,7 @@ const messages = {
   invalid: "objects.error",
   noRoom: "objects.noRoom",
   noRoomCase: "objects.noRoomCase",
+  noRoomArm: "objects.noRoomArm",
 } as const;
 
 interface Feedback {
@@ -39,7 +40,9 @@ export function ObjectLibrary() {
   function activate(type: Type) {
     const outcome = add(type);
     if (outcome === "limit") return;
-    const result = outcome === "noRoom" && type === "pc-case" ? "noRoomCase" : outcome;
+    let result: Feedback["result"] = outcome;
+    if (outcome === "noRoom" && type === "pc-case") result = "noRoomCase";
+    if (outcome === "noRoom" && type === "monitor-arm") result = "noRoomArm";
     setLast((prev) => ({ type, result, attempt: (prev?.attempt ?? 0) + 1 }));
   }
 

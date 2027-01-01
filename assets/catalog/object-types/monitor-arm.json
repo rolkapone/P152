@@ -35,7 +35,7 @@
     "canSupport": ["monitor.vesa"],
     "footprintParts": [
       "clamp (clamp, at the edge)",
-      "pole (tiny base)",
+      "pole (overhang, raised)",
       "arm+plate (overhang, raised)"
     ]
   }

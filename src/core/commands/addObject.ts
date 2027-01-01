@@ -1,7 +1,7 @@
-import { objectSpec, objectSpecOf, type ObjectSpec } from "../catalog/object";
+import { objectSpec, type ObjectSpec } from "../catalog/object";
 import { defaultParams } from "../catalog/params";
 import type { Catalog } from "../catalog/validate";
-import type { PlacedObject } from "../geometry/objectFootprint";
+import { resolveSceneObjects } from "../geometry/resolveSceneObjects";
 import { planAddition } from "../geometry/placeObject";
 import { err, ok, type Result } from "../result";
 import { MAX_OBJECTS } from "../schema/limits";
@@ -22,6 +22,7 @@ export function addObject(
   type: ObjectSpec["type"],
   id: string,
   now: string,
+  selectedId: string | null = null,
 ): Result<SetupV1, AddObjectError> {
   if (setup.objects.length >= MAX_OBJECTS) return err("limit");
   if (
@@ -33,17 +34,40 @@ export function addObject(
   const entry = catalog.objectTypes.get(type + ".generic");
   const desk = deskSpecOf(catalog, setup.desk);
   if (!entry || !desk) return err("invalid");
-  const spec = objectSpec(catalog, entry.id);
-  if (!spec || spec.type !== type || !spec.restsOn.includes("desk")) return err("invalid");
-  const scene: PlacedObject[] = [];
-  for (const item of setup.objects) {
-    const resolved = objectSpecOf(catalog, item);
-    if (!resolved) return err("invalid");
-    scene.push({ spec: resolved, transform: item.transform });
+  const params = defaultParams(entry.params);
+  if (type === "monitor-arm") params["clampDeskThickness"] = desk.thicknessMm;
+  const spec = objectSpec(catalog, entry.id, params);
+  if (
+    !spec ||
+    spec.type !== type ||
+    !spec.restsOn.includes(type === "monitor-arm" ? "desk-edge" : "desk")
+  )
+    return err("invalid");
+  const scene = resolveSceneObjects(catalog, setup.objects);
+  if (scene.length !== setup.objects.length) return err("invalid");
+  let mountIndex: number | undefined;
+  if (spec.type === "monitor-arm" && selectedId && spec.canSupport.includes("monitor.vesa")) {
+    const index = scene.findIndex((item) => item.id === selectedId);
+    const screen = scene[index]?.spec;
+    if (
+      screen?.type === "monitor" &&
+      screen.stand === "stand" &&
+      !setup.objects[index]!.mount &&
+      screen.vesaMm.includes(spec.vesaMm)
+    )
+      mountIndex = index;
   }
-  const plan = planAddition(desk, spec, scene);
+  const plan = planAddition(desk, spec, scene, mountIndex);
   if (!plan) return err("noRoom");
   const objects = [...setup.objects];
+  if (mountIndex !== undefined) {
+    const screen = objects[mountIndex]!;
+    objects[mountIndex] = {
+      ...screen,
+      params: { ...screen.params, stand: "vesa" },
+      mount: { parentId: id, socket: "vesa" },
+    };
+  }
   for (const [index, x] of plan.shifts) {
     const item = objects[index]!;
     if (item.transform.x !== x) objects[index] = { ...item, transform: { ...item.transform, x } };
@@ -53,7 +77,7 @@ export function addObject(
     type,
     catalogId: entry.id,
     catalogVersion: entry.version,
-    params: defaultParams(entry.params),
+    params,
     materials: {},
     transform: plan.transform,
     mount: null,

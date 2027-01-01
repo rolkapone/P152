@@ -198,7 +198,14 @@ describe("StudioShell (W2, design v0.4)", () => {
       within(panel)
         .getAllByRole("button")
         .map((b) => b.getAttribute("aria-label")),
-    ).toEqual(["Add Monitor", "Add Keyboard", "Add Mouse", "Add PC case", "Add Desk mat"]);
+    ).toEqual([
+      "Add Monitor",
+      "Add Keyboard",
+      "Add Mouse",
+      "Add PC case",
+      "Add Desk mat",
+      "Add Monitor arm",
+    ]);
 
     await user.keyboard("{ArrowLeft}");
     expect(screen.getByRole("tab", { name: "Desk" }).getAttribute("aria-selected")).toBe("true");

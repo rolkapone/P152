@@ -9,6 +9,7 @@ export {
   type KeyboardSpec,
   type MatSpec,
   type MonitorSpec,
+  type MonitorArmSpec,
   type MouseSpec,
   type ObjectSpec,
 } from "./object";

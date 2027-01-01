@@ -5,7 +5,7 @@
  * returns the unsubscribe function.
  */
 import type { StoreApi } from "zustand";
-import { deskSpecOf, objectSpecOf } from "../../core";
+import { deskSpecOf, resolveSceneObjects } from "../../core";
 import type { SceneDeskState } from "./sceneDeskStore";
 import { useSceneDesk } from "./sceneDeskStore";
 import { useSetupDocument, type SetupDocumentState } from "../document/setupDocumentStore";
@@ -18,20 +18,21 @@ export function connectSceneDesk(
     { catalog, setup, customActive }: SetupDocumentState,
     previous?: SetupDocumentState,
   ) => {
-    if (catalog !== previous?.catalog || setup?.objects !== previous?.setup?.objects) {
-      const objects =
-        catalog && setup
-          ? setup.objects.flatMap((item) => {
-              const spec = objectSpecOf(catalog, item);
-              return spec ? [{ id: item.id, spec, transform: item.transform }] : [];
-            })
-          : [];
+    const catalogChanged = catalog !== previous?.catalog;
+    const desk =
+      catalog && setup && (catalogChanged || setup.desk !== previous?.setup?.desk)
+        ? deskSpecOf(catalog, setup.desk)
+        : null;
+    if (catalogChanged || setup?.objects !== previous?.setup?.objects) {
+      const objects = catalog && setup ? resolveSceneObjects(catalog, setup.objects) : [];
+      // On resize, never publish realigned clamps against the previous top.
+      if (desk && previous?.setup) {
+        if (!scene.getState().setDesk(desk, customActive, objects)) scene.setState({ objects });
+        return;
+      }
       scene.setState({ objects });
     }
-    if (catalog === null || setup === null) return;
-    if (catalog === previous?.catalog && setup.desk === previous.setup?.desk) return;
-    const desk = deskSpecOf(catalog, setup.desk);
-    if (desk !== null) scene.getState().setDesk(desk, customActive);
+    if (desk) scene.getState().setDesk(desk, customActive);
   };
   apply(document.getState());
   return document.subscribe(apply);

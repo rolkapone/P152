@@ -27,7 +27,7 @@ export interface SceneDeskState {
   readonly objects: readonly SceneObject[];
   readonly groupReframes: boolean;
   readonly revision: number;
-  setDesk(desk: DeskSpec, groupReframes?: boolean): boolean;
+  setDesk(desk: DeskSpec, groupReframes?: boolean, objects?: readonly SceneObject[]): boolean;
 }
 
 export function createSceneDeskStore() {
@@ -36,10 +36,10 @@ export function createSceneDeskStore() {
     objects: [],
     groupReframes: false,
     revision: 0,
-    setDesk(desk, groupReframes = false) {
+    setDesk(desk, groupReframes = false, objects = get().objects) {
       const current = get().desk;
       if (current !== null && sameDesk(current, desk)) return false;
-      set((state) => ({ desk, groupReframes, revision: state.revision + 1 }));
+      set((state) => ({ desk, objects, groupReframes, revision: state.revision + 1 }));
       return true;
     },
   }));

@@ -76,6 +76,42 @@ it("adds once per click, Enter or Space and keeps the selected item across panel
   expect(await axeViolations(container)).toEqual([]);
 });
 
+it("distinguishes the monitor arm from a standing monitor by its glyph", async () => {
+  await library();
+  const screenIcon = button("Monitor").querySelector("svg")!;
+  const armIcon = button("Monitor arm").querySelector("svg")!;
+  expect(armIcon.getAttribute("class")).not.toBe(screenIcon.getAttribute("class"));
+});
+
+it("adds the arm and mounts the selected monitor in one document change", async () => {
+  const { user } = await library();
+  await user.click(button("Monitor"));
+  const updates: string[] = [];
+  const stop = useSetupDocument.subscribe(({ setup }) => {
+    updates.push(setup!.objects[0]!.mount?.parentId ?? "empty");
+  });
+  await user.click(button("Monitor arm"));
+  stop();
+  expect(updates).toEqual([uuid(2)]);
+  expect(useSetupDocument.getState().selectedId).toBe(uuid(2));
+  expect(live().textContent).toBe("Monitor arm added. 2 objects on desk.");
+});
+
+it("reports a blocked arm without changing the setup, selection or live announcement", async () => {
+  const { user } = await library();
+  await user.click(button("Monitor"));
+  await user.click(button("Monitor"));
+  act(() => useSetupDocument.setState({ selectedId: uuid(1) }));
+  const before = useSetupDocument.getState();
+  const message = live().firstChild;
+  await user.click(button("Monitor arm"));
+  expect(screen.getByRole("alert").textContent).toBe(
+    "Not enough room for the monitor arm. Clear the back edge or try a wider desk.",
+  );
+  expect(useSetupDocument.getState()).toBe(before);
+  expect(live().firstChild).toBe(message);
+});
+
 it("reports a full monitor row without changing the selection or announcing an addition", async () => {
   const { user } = await library();
   for (const name of ["Monitor", "Keyboard", "Mouse", "PC case", "Desk mat"])
@@ -129,7 +165,7 @@ it("replaces the confirmation by one local alert, then retries from the same but
   expect(live().textContent).toBe("Keyboard added. 2 objects on desk.");
 });
 
-it("keeps all five buttons focusable with a shared explanation and refuses any 51st action", async () => {
+it("keeps all six buttons focusable with a shared explanation and refuses any 51st action", async () => {
   const { user } = await library({ existing: 49 });
   const mouse = button("Mouse");
   await user.click(mouse);

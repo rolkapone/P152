@@ -1,8 +1,9 @@
 /** Deterministic placement in the desk frame, in mm (US-010, ADR-3D-06). */
 import type { DeskSpec } from "../catalog/desk";
-import type { ObjectSpec } from "../catalog/object";
+import type { MonitorArmSpec, ObjectSpec } from "../catalog/object";
 import type { Transform } from "../schema/setupV1";
 import { deskFootprint, type PointMm, type RectMm } from "./deskFootprint";
+import { mountedMonitor } from "./monitorArm";
 import {
   objectFootprint,
   objectSupportHeightMm,
@@ -13,6 +14,7 @@ import {
 // Centres on the 1400 × 700 study. Scale on the main arm.
 const STUDY: Record<ObjectSpec["type"], PointMm> = {
   monitor: [45, -220],
+  "monitor-arm": [-355, -320],
   keyboard: [45, 120],
   mouse: [395, 110],
   "pc-case": [-535, -65],
@@ -36,6 +38,19 @@ interface Obstacle {
   axes: readonly PointMm[];
 }
 
+// Unlike the other parts, the traverse is angled even with an unrotated clamp.
+function armAxes(part: FootprintPart): PointMm[] {
+  const [x, z] = part.corners[0]!;
+  const dx = part.corners[1]![0] - x;
+  const dz = part.corners[1]![1] - z;
+  if (Math.abs(dx) < ROUND_OFF || Math.abs(dz) < ROUND_OFF) return [];
+  const length = Math.hypot(dx, dz);
+  return [
+    [dx / length, dz / length],
+    [-dz / length, dx / length],
+  ];
+}
+
 function obstacles(scene: readonly PlacedObject[]): Obstacle[] {
   return scene.flatMap((owner) => {
     const { spec, transform } = owner;
@@ -52,7 +67,7 @@ function obstacles(scene: readonly PlacedObject[]): Obstacle[] {
     return objectFootprint(spec, transform, objectSupportHeightMm(owner, scene)).map((part) => ({
       owner,
       part,
-      axes,
+      axes: spec.type === "monitor-arm" ? axes.concat(armAxes(part)) : axes,
     }));
   });
 }
@@ -103,8 +118,9 @@ function placementSpace(
   fixed: readonly Obstacle[],
   pads: readonly PlacedObject[],
   panelGap = 0,
+  origin: Transform = { x: 0, z: 0, rotationY: preferred.rotationY },
 ) {
-  const moving = objectFootprint(spec, { x: 0, z: 0, rotationY: preferred.rotationY });
+  const moving = objectFootprint(spec, origin);
   const lines = new Map<string, Line>();
   const line = (nx: number, nz: number, offset: number) =>
     lines.set([nx, nz, offset.toFixed(7)].join(), [nx, nz, offset]);
@@ -125,8 +141,8 @@ function placementSpace(
   const blocked: ((x: number, z: number) => boolean)[] = [];
   const conflicts = moving.flatMap((part) =>
     fixed.map(({ owner, part: other, axes }) => {
-      const panel = part.role === "overhang";
-      const fixedPanel = other.role === "overhang";
+      const panel = spec.type === "monitor" && part.role === "overhang";
+      const fixedPanel = owner.spec.type === "monitor" && other.role === "overhang";
       if (panel && fixedPanel) {
         const angles = new Set([preferred.rotationY, owner.transform.rotationY]);
         for (const angle of angles)
@@ -136,7 +152,8 @@ function placementSpace(
       } else if (fixedPanel && spec.type === "pc-case") {
         blocked.push(blockedView(part, other, owner.transform.rotationY, 0, line));
       }
-      const strips: Strip[] = axes.map(([nx, nz]) => {
+      const separating = spec.type === "monitor-arm" ? axes.concat(armAxes(part)) : axes;
+      const strips: Strip[] = separating.map(([nx, nz]) => {
         const [a, b] = range(part, nx, nz);
         const [c, d] = range(other, nx, nz);
         line(nx, nz, c - b);
@@ -158,9 +175,10 @@ function placementSpace(
   );
   const fits = (x: number, z: number) => {
     if (blocked.some((test) => test(x, z))) return false;
-    // Both proposed orientations have axis-aligned edges. Each corner must be in the
-    // union, not necessarily on the same arm. The removed corner reaches the outer edges.
-    for (const part of moving)
+    // Only the shoe needs support. Raised arm hardware still participates in SAT below.
+    // The panel has its own placement space and must stay inside the desk outline.
+    for (const part of moving) {
+      if (spec.type === "monitor-arm" && part.role === "overhang") continue;
       for (const [dx, dz] of part.corners) {
         if (
           !zones.some(
@@ -173,6 +191,7 @@ function placementSpace(
         )
           return false;
       }
+    }
     const candidate = { spec, transform: { x, z, rotationY: preferred.rotationY } };
     const lift = pads.length ? objectSupportHeightMm(candidate, pads) : 0;
     for (const { part, other, owner, strips } of conflicts) {
@@ -368,18 +387,52 @@ function makeRoomForCase(
   return best;
 }
 
+/** Intersect the clamp and panel constraints along the same rear-edge line. */
+function fitArm(
+  main: RectMm,
+  arm: MonitorArmSpec,
+  scene: readonly PlacedObject[],
+  mountIndex?: number,
+): PlacementPlan | null {
+  const chosen = mountIndex === undefined ? undefined : scene[mountIndex];
+  const fixed = obstacles(scene.filter((_, i) => i !== mountIndex));
+  const z = main.minZ + arm.base.depthMm / 2;
+  const x = chosen
+    ? chosen.transform.x - arm.contact.x
+    : (STUDY["monitor-arm"][0] * (main.maxX - main.minX)) / 1400;
+  const target = { x, z, rotationY: 0 };
+  const slots = [{ offset: 0, ...placementSpace([main], arm, target, fixed, []) }];
+  if (chosen) {
+    if (chosen.spec.type !== "monitor") return null;
+    const panel = mountedMonitor(arm, { x: 0, z: 0, rotationY: 0 }, chosen.spec);
+    if (panel.spec.heightMm <= panel.spec.panel.heightMm) return null;
+    slots.push({
+      offset: 0,
+      ...placementSpace([main], panel.spec, target, fixed, [], 0, panel.transform),
+    });
+  }
+  const center = fitRow(slots, x, z);
+  return center === null ? null : { transform: { ...target, x: center }, shifts: new Map() };
+}
+
 /** Plan the addition and any horizontal moves before committing a document change. */
 export function planAddition(
   desk: DeskSpec,
   spec: ObjectSpec,
   scene: readonly PlacedObject[],
+  mountIndex?: number,
 ): PlacementPlan | null {
+  if (spec.type === "monitor-arm") return fitArm(deskFootprint(desk)[0]!, spec, scene, mountIndex);
   const hasMonitor = scene.some((item) => item.spec.type === "monitor");
-  const addingCase = spec.type === "pc-case" && hasMonitor;
+  const hasArm = scene.some((item) => item.spec.type === "monitor-arm");
+  const addingCase = spec.type === "pc-case" && (hasMonitor || hasArm);
   const addingScreen =
-    spec.type === "monitor" && (hasMonitor || scene.some((item) => item.spec.type === "pc-case"));
-  if (!addingCase && !addingScreen)
-    return { transform: placeObject(desk, spec, scene), shifts: new Map() };
+    spec.type === "monitor" &&
+    (hasMonitor || hasArm || scene.some((item) => item.spec.type === "pc-case"));
+  if (!addingCase && !addingScreen) {
+    const transform = placeObject(desk, spec, scene);
+    return transform && { transform, shifts: new Map() };
+  }
 
   const zones = deskFootprint(desk);
   const main = zones[0]!;
@@ -404,7 +457,10 @@ export function planAddition(
   }
   const facing = scene
     .map(({ spec, transform }, index) => ({ index, spec, transform }))
-    .filter(({ spec, transform }) => spec.type === "monitor" && transform.rotationY === 0);
+    .filter(
+      ({ spec, transform }) =>
+        spec.type === "monitor" && spec.stand !== "vesa" && transform.rotationY === 0,
+    );
   const z = Math.min(...facing.map((item) => item.transform.z));
   const row = facing
     .filter((item) => item.transform.z === z)
@@ -424,6 +480,11 @@ export function planAddition(
     const grouped = insertMonitor(main, target, row, spec, others, pads);
     if (grouped) return grouped;
   }
+  // A fixed plate may block the stand on the row but leave space farther forward.
+  if (hasArm) {
+    const transform = search([main], spec, preferred, fixed, pads);
+    if (transform) return { transform, shifts: new Map() };
+  }
   if (desk.shape !== "corner" || !wing) return null;
   const transform = search([wing], spec, { ...turned, z: wing.minZ }, fixed, pads);
   return transform && { transform, shifts: new Map() };
@@ -442,14 +503,15 @@ function studyPosition(desk: DeskSpec, main: RectMm, spec: ObjectSpec): Transfor
   };
 }
 
-/** Single-object placement, including the original centre fallback. */
+/** Single-object placement. Only desk-supported objects allow the legacy centre fallback. */
 export function placeObject(
   desk: DeskSpec,
   spec: ObjectSpec,
   scene: readonly PlacedObject[],
-): Transform {
+): Transform | null {
   const zones = deskFootprint(desk);
   const main = zones[0]!;
+  if (spec.type === "monitor-arm") return fitArm(main, spec, scene)?.transform ?? null;
   const preferred = studyPosition(desk, main, spec);
   const fixed = obstacles(scene);
   const pads = scene.filter((item) => item.spec.type === "mousepad");

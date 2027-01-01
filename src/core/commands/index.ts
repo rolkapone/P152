@@ -8,3 +8,4 @@ export {
   type SetDeskError,
 } from "./desk";
 export { addObject, type AddObjectError } from "./addObject";
+export { unmountMonitor } from "./unmountMonitor";

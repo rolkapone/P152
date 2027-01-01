@@ -92,6 +92,10 @@ const PlacementSchema = z.strictObject({
   restsOn: z.array(Slug).min(1).max(8),
   canSupport: z.array(Reference).max(16).optional(),
   mountable: z.array(Reference).max(16).optional(),
+  vesaMm: z
+    .array(z.union([z.literal(75), z.literal(100)]))
+    .max(2)
+    .optional(),
   edgeClamp: z.boolean().optional(),
   footprintParts: z.array(Text(120)).max(8).optional(),
   clearanceFrontMm: z.number().min(0).max(1000).optional(),

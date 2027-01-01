@@ -60,6 +60,7 @@
   "placement": {
     "restsOn": ["desk", "mousepad"],
     "mountable": ["monitor-arm.vesa"],
+    "vesaMm": [75, 100],
     "footprintParts": ["standBase (floor-level, base)", "panel (overhang, raised)"]
   }
 }

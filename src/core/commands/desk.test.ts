@@ -107,16 +107,21 @@ describe("setDesk command (US-006, ADR-APP-02)", () => {
     expect(setDesk(setup, huge, catalog, LATER)).toEqual({ ok: false, error: "unknownDesk" });
   });
 
-  it("keeps every object where it is, relative to the centre of the desk (UX-16)", () => {
+  it("keeps all non-arm objects by reference when resizing an existing setup (UX-16)", () => {
     const setup = fullSetup();
     expect(setup.objects.length).toBeGreaterThan(0);
     const result = setDesk(setup, desk("desk.rect/compact"), catalog, LATER);
     if (!result.ok) throw new Error("setDesk failed");
-    // Same objects, same transforms: none removed, moved nor asked about.
-    expect(result.value.objects).toBe(setup.objects);
-    expect(result.value.objects.map((object) => object.transform)).toEqual(
-      setup.objects.map((object) => object.transform),
-    );
+    expect(result.value.objects).toHaveLength(setup.objects.length);
+    for (const [i, object] of setup.objects.entries()) {
+      if (object.type === "monitor-arm") {
+        expect(result.value.objects[i]).toMatchObject({
+          id: object.id,
+          transform: { x: object.transform.x, z: -270 },
+          params: { clampDeskThickness: 25 },
+        });
+      } else expect(result.value.objects[i]).toBe(object);
+    }
   });
 
   it("leaves an object off a smaller desk where it is: the alert rules will report it", () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { testCatalog } from "../../../tests/unit/helpers/fixtures";
 import { deskSpec, type DeskSpec } from "../catalog/desk";
 import { objectSpec, type ObjectSpec } from "../catalog/object";
@@ -127,6 +127,15 @@ describe("tower visibility (US-010)", () => {
   });
 });
 
+it("fits an 80 mm clamp in the last gap, never falling back to the centre", () => {
+  const arm = model("monitor-arm");
+  const pad = (width: number) =>
+    at(model("mousepad", { width, depth: 400, corner: 0 }), width / 2 - 700, -150);
+  expect(placeObject(rect(), arm, [pad(1320)])).toEqual({ x: 660, z: -320, rotationY: 0 });
+  expect(placeObject(rect(), arm, [pad(1321)])).toBeNull();
+  expect(planAddition(rect(), arm, [pad(1321)])).toBeNull();
+});
+
 describe("free positions and support (US-010)", () => {
   it.each(["left", "right"])("uses the actual L with the wing on the %s", (side) => {
     const desk = corner(side);
@@ -135,6 +144,7 @@ describe("free positions and support (US-010)", () => {
       const placed: PlacedObject[] = [];
       for (const spec of order) {
         const transform = placeObject(desk, spec, placed);
+        assert.isNotNull(transform);
         expectOnSurface(desk, { spec, transform });
         placed.push({ spec, transform });
       }
@@ -151,10 +161,11 @@ describe("free positions and support (US-010)", () => {
       const desk = corner(side, 1500);
       const filledArm = at(model("mousepad", { width: 1600, depth: 600, corner: 0 }), 0, -450);
       const transform = placeObject(desk, mat, [filledArm]);
+      assert.isNotNull(transform);
       expect(transform.rotationY).toBe(side === "left" ? 90 : -90);
       expect(transform.z).toBeCloseTo(300);
       expectOnSurface(desk, { spec: mat, transform });
-      expect(placeObject(desk, mat, []).rotationY).toBe(0);
+      expect(placeObject(desk, mat, [])?.rotationY).toBe(0);
     },
   );
 
@@ -165,6 +176,7 @@ describe("free positions and support (US-010)", () => {
       mouse,
       [-277.5, -32.5, 277.5].map((x) => at(tower, x, 0)),
     );
+    assert.isNotNull(transform);
     expect(transform.x).toBeCloseTo(122.5);
     expect(transform.rotationY).toBe(0);
   });
@@ -175,6 +187,7 @@ describe("free positions and support (US-010)", () => {
     expect(placeObject(rect(), mouse, [at(keyboard, 270, -15, 45)])).toEqual(wanted);
     const closer = at(keyboard, 305, 20, 45);
     const chosen = placeObject(rect(), mouse, [closer]);
+    assert.isNotNull(chosen);
     expect(chosen).not.toEqual(wanted);
     expect((chosen.x - 305 + chosen.z - 20) / Math.SQRT2).toBeCloseTo(70 + 92.5 / Math.SQRT2);
   });
@@ -213,7 +226,7 @@ describe("free positions and support (US-010)", () => {
       expect(placeObject(corner(side), mat, [full])).toEqual({ x: 0, z: -400, rotationY: 0 });
     }
     expect(placeObject(rect(800, 500), mat, [])).toEqual({ x: 0, z: 0, rotationY: 0 });
-    expect(placeObject(rect(800, 1000), mat, []).rotationY).toBe(-90);
+    expect(placeObject(rect(800, 1000), mat, [])?.rotationY).toBe(-90);
     expect(placeObject(rect(), mat, [at(mat, 115, 105)])).toEqual({ x: 0, z: 0, rotationY: 0 });
   });
 });

@@ -29,7 +29,7 @@ test("loading: the shell stays visible and usable while the 3D view loads (UX-13
   await left.click();
   await page.getByRole("tab", { name: "Objects" }).click();
   await expect(page.getByText("Add your first object")).toBeVisible();
-  await page.getByRole("button", { name: "Add Monitor" }).click();
+  await page.getByRole("button", { name: "Add Monitor", exact: true }).click();
   await expect(page.getByText("1 object on desk", { exact: true })).toBeVisible();
 
   await (await held).continue();

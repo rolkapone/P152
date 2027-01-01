@@ -2,6 +2,7 @@
 import type { ObjectSpec } from "../catalog/object";
 import type { Transform } from "../schema/setupV1";
 import type { PointMm } from "./deskFootprint";
+import { armVolumes } from "./monitorArm";
 
 export interface FootprintPart {
   readonly role: "base" | "overhang";
@@ -46,7 +47,7 @@ export function objectFootprint(
       maxY: supportHeightMm + top,
     };
   };
-  const base = spec.type === "monitor" ? spec.base : spec;
+  const base = spec.type === "monitor" || spec.type === "monitor-arm" ? spec.base : spec;
   const out: FootprintPart[] = [];
   if (base) {
     const d = base.depthMm / 2;
@@ -55,6 +56,21 @@ export function objectFootprint(
   if (spec.type === "monitor") {
     const { minZ, maxZ, heightMm } = spec.panel;
     out.push(part("overhang", spec.widthMm, minZ, maxZ, spec.heightMm - heightMm, spec.heightMm));
+  }
+  if (spec.type === "monitor-arm") {
+    for (const { width, depth, x, z, bottom, top, angle } of armVolumes(spec)) {
+      const u = Math.cos(angle);
+      const v = Math.sin(angle);
+      const corner = (dx: number, dz: number) => at(x + u * dx - v * dz, z + v * dx + u * dz);
+      const w = width / 2;
+      const d = depth / 2;
+      out.push({
+        role: "overhang",
+        corners: [corner(-w, -d), corner(w, -d), corner(w, d), corner(-w, d)],
+        minY: supportHeightMm + bottom,
+        maxY: supportHeightMm + top,
+      });
+    }
   }
   return out;
 }

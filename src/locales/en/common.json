@@ -93,6 +93,7 @@
     "mouse": "Mouse",
     "pc-case": "PC case",
     "mousepad": "Desk mat",
+    "monitor-arm": "Monitor arm",
     "add": "Add {{name}}",
     "added": "{{name}} added",
     "selected": "Selected",
@@ -106,7 +107,8 @@
     "unchecked": "Fit not checked",
     "error": "Couldn’t add {{name}}. Try again.",
     "noRoom": "Not enough room for another monitor. Try a wider desk.",
-    "noRoomCase": "Not enough room for the PC case. Try a wider desk."
+    "noRoomCase": "Not enough room for the PC case. Try a wider desk.",
+    "noRoomArm": "Not enough room for the monitor arm. Clear the back edge or try a wider desk."
   },
   "shell": {
     "skip": {
