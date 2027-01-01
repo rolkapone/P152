@@ -10,10 +10,10 @@
 | Maintenance et licence hors total MVP (ajoutées le 2026-11-01) | SEC-07 1, SEC-08 2, SEC-09 3, SEC-13 5, SEC-06a 3 (extrait de SEC-06 : SEC-06 passe à 2) = 14 pts, comptés dans la vitesse mais pas dans les 99 |
 | Points livrés | **46 / 99 = 46,5 %**. Les deux premiers sprints ont livré 16 pts MVP chacun. Le Sprint 3 en a ajouté 3 et le Sprint 4 en ajoute 11. |
 | Vitesse moyenne | **15 pts par sprint**, maintenance incluse (16 + 16 + 12 + 16 sur quatre sprints). |
-| Dernier sprint validé | [Sprint 3](sprints/sprint-3.md#revue) validé le 1er janvier 2027, **12 / 12 pts livrés** (#24, #26, #43, #47, #49). |
-| Sprint en revue | [Sprint 4](sprints/sprint-4.md#revue) · **16 / 16 pts livrés** dans l’ordre US-008 (8), US-010 (3), SEC-13 (5 hors MVP). Validation du PO en attente. |
+| Dernier sprint validé | [Sprint 4](sprints/sprint-4.md#revue) validé le 1er janvier 2027, **16 / 16 pts livrés** : US-008 (8), US-010 (3), SEC-13 (5 hors MVP). |
+| Sprint en cours | [Sprint 5](sprints/sprint-5.md) · **15 pts engagés** : US-009 (5), US-011 (5), US-012 (5). |
 | Projection MVP | 53 pts restants, soit environ 4 sprints à la vitesse moyenne observée si toute la capacité va au MVP. L’estimation dépendra de la part de maintenance. |
-| Dernière mise à jour | 2027-01-01 après la fusion de la [PR #60](https://github.com/rolkapone/P152/pull/60). |
+| Dernière mise à jour | 2027-01-01 au lancement du Sprint 5. |
 
 Détail du recalcul : 83 pts (kickoff) + SEC-01 (3) + SEC-02 (1) + SEC-03a (2 depuis la fin du Sprint 1) + SEC-03b (1) + SEC-04 (1) + SEC-05 (1) + US-024 (2, réglages d'alertes) + US-025 (2, Help et préférences d'affichage) = 96, puis +3 (US-005 5 → 8, restylage natif v0.4) = **99**. Les autres éléments issus de US-004 (dette, mineurs QA) sont des critères ajoutés à des stories existantes ou à SEC-06 (Could), sans point supplémentaire.
 Hypothèse : le premier déploiement public n'a lieu qu'à la fin du MVP (SEC-03a avant le premier push, SEC-03b avant ce déploiement, SEC-05 juste avant la release).
@@ -38,9 +38,18 @@ Aucune question ouverte pour le Sprint 2 : la question 1 (bornes du bureau) est 
 
 ## Ordre du backlog fonctionnel
 
-**Le placement à la main fait partie du cœur du MVP.** Le bras à pince de base reste dans [US-009](stories/US-009.md). Les variantes de bras et de positions d’écran seront estimées à part, plus tard, avec les assets. Le périmètre et les points restent inchangés.
+**Le placement à la main fait partie du cœur du MVP.** Le bras à pince de base reste dans [US-009](stories/US-009.md). Les variantes de bras et de positions d’écran seront estimées à part, plus tard, avec les assets ([US-125](backlog-plus-tard.md#us-125)). Le périmètre et les points restent inchangés.
 
-La [décision 64](decisions.md) fixe l’ordre suivant. Après US-009 viennent les propriétés (US-011), le placement manuel (US-012), les autres manipulations (US-013), puis les alertes (US-014 → US-015 → US-016 → US-017 → US-024). Tout saut ou changement d’ordre requiert l’accord du PO.
+L’ordre suit les [décisions 64 et 67](decisions.md). Seul le Sprint 5 est engagé, le reste est une projection.
+
+| Sprint | Stories | Pts |
+|---|---|---:|
+| S5 (engagé) | US-009, US-011, US-012 | 15 |
+| S6 | US-013, US-014, US-015, US-018 | 14 |
+| S7 | US-016, US-017, US-024, US-019 | 13 |
+| S8 | US-025, US-020, US-022, SEC-04, SEC-03b, SEC-05 | 11 |
+
+US-025 précède US-020, qui en dépend. Tout saut ou changement d’ordre requiert l’accord du PO.
 
 ## Stories
 
@@ -68,10 +77,10 @@ Statuts au 1er janvier 2027. Chaque ligne renvoie à la fiche de la story. La vo
 | US-006 | Choisir un bureau dans un catalogue | [UI][3D] | STANDARD | 5 | DONE | S2 | [fiche](archive/stories/US-006.md) |
 | US-007 | Dimensions personnalisées du bureau | [UI] | STANDARD | 3 | DONE | S3 | [fiche](archive/stories/US-007.md) |
 | US-008 | Modéliser 5 objets 3D paramétrables (écran, boîtier PC, clavier, souris, tapis) | [3D] | STANDARD | 8 | DONE | S4 | [fiche](archive/stories/US-008.md) |
-| US-009 | Modéliser 4 objets 3D paramétrables (support manette, bras d’écran, paire d’enceintes, lampe) | [3D] | — | 5 | TODO | — | [fiche](stories/US-009.md) |
+| US-009 | Modéliser 4 objets 3D paramétrables (support manette, bras d’écran, paire d’enceintes, lampe) | [3D] | STANDARD | 5 | IN PROGRESS | S5 | [fiche](stories/US-009.md) |
 | US-010 | Ajouter un objet à la scène | [UI][3D] | STANDARD | 3 | DONE | S4 | [fiche](archive/stories/US-010.md) |
-| US-011 | Panneau de propriétés de l'objet | [UI] | — | 5 | TODO | — | [fiche](stories/US-011.md) |
-| US-012 | Déplacer un objet à la souris | [3D] | — | 5 | TODO | — | [fiche](stories/US-012.md) |
+| US-011 | Panneau de propriétés de l'objet | [UI] | STANDARD | 5 | TODO | S5 | [fiche](stories/US-011.md) |
+| US-012 | Déplacer un objet à la souris | [3D] | STANDARD | 5 | TODO | S5 | [fiche](stories/US-012.md) |
 | US-013 | Sélectionner, pivoter, dupliquer, supprimer | [UI][3D] | — | 3 | TODO | — | [fiche](stories/US-013.md) |
 | US-014 | Détection de débordement du bureau | [3D] | — | 3 | TODO | — | [fiche](stories/US-014.md) |
 | US-015 | Détection d'encombrement et collisions | [3D] | — | 5 | TODO | — | [fiche](stories/US-015.md) |
@@ -83,7 +92,7 @@ Statuts au 1er janvier 2027. Chaque ligne renvoie à la fiche de la story. La vo
 | US-020 | Écran d'accueil et démarrage guidé | [UI] | — | 3 | TODO | — | [fiche](stories/US-020.md) |
 | US-025 | Help, thème et préférences d'affichage | [UI] | — | 2 | TODO | — | [fiche](stories/US-025.md) |
 | US-022 | Budgets de performance et tests E2E de référence | — | — | 3 | TODO | — | [fiche](stories/US-022.md) |
-| US-021 | Utilisation tactile et mobile | [UI] | — | 5 | TODO | — | [fiche](stories/US-021.md) |
+| US-021 | Utilisation tactile sur tablette (à réétudier) | [UI] | — | 5 | TODO | — | [fiche](stories/US-021.md) |
 | US-023 | Capture d'écran du setup | [UI][3D] | — | 2 | TODO | — | [fiche](stories/US-023.md) |
 
 ## Notes par epic

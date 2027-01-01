@@ -40,10 +40,13 @@ Fiche : [stories/SEC-06.md](stories/SEC-06.md).
 
 ## US-021 et US-022 (mesures)
 - Palier de qualité : bascule automatique et fiabilité des E2E sous charge (US-022) ; le palier peut aussi être pris par US-021 si le tactile est engagé avant (issu de US-004).
-- Mesurer les 30 FPS sur smartphone réel avec US-021 ou avant la livraison du MVP. Les contrôles mobiles d’[US-007](qa/US-007.md), d’[US-008](qa/US-008.md) et d’[US-010](qa/US-010.md) ont eu lieu en émulation ([décisions 60 et 63](decisions.md)).
+- La mesure des 30 FPS sur smartphone réel est abandonnée ([décision 68](decisions.md)). Les contrôles mobiles d’[US-007](qa/US-007.md), d’[US-008](qa/US-008.md) et d’[US-010](qa/US-010.md) ont eu lieu en émulation ([décisions 60 et 63](decisions.md)).
 - Suivis distincts d’US-022 à conserver pour les contrastes des icônes, la suite complète Firefox et le pic isolé de 33,3 ms non reproduit sur le bureau 180 × 160. Le contrôle Firefox d’US-007 couvre un parcours clavier ciblé.
 - US-005 et US-006 ont eu respectivement cinq et deux répétitions locales. La [QA US-007](qa/US-007.md) a réussi 1 440 tests sur 1 440 avec `--repeat-each=10` sous Windows. La [campagne de référence en conteneur limité et le stress local](qa/ci-e2e-runner.md) restent à réaliser pour SEC-06.
 - `THREE.Clock` deprecated : créé par `@react-three/fiber` 9.8.2 ; non corrigeable sans R3F plus récent. Suivi à chaque mise à jour de R3F, rattaché à US-022.
+
+## CI
+- Répartir la suite Playwright en plusieurs lots exécutés en parallèle, sans retirer de test ni relever le délai de 30 min. Le job a pris de 15 à 25 min au Sprint 4.
 
 ## En attente du PO
 - Dépendance `dependency-review-action` en v5 (majeure) acceptée par secdevops, hors critère de [SEC-08](archive/stories/SEC-08.md) : à confirmer, puis décision.
