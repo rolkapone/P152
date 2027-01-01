@@ -1,4 +1,11 @@
-import { InstancedMesh, Matrix4, Texture, Vector3, type MeshStandardMaterial } from "three";
+import {
+  InstancedMesh,
+  Matrix4,
+  Texture,
+  Vector3,
+  type EventDispatcher,
+  type MeshStandardMaterial,
+} from "three";
 import { describe, expect, it, vi } from "vitest";
 import {
   createSetup,
@@ -171,11 +178,24 @@ describe("the object layer follows the document (US-008)", () => {
     b.release();
   });
 
+  // CI under V8 coverage took 5,631 ms for 100 real rebuilds (#53). Give only this
+  // endurance test a 10 s guard. Assertions are synchronous and independent of elapsed time.
   it("releases every shape, instance, texture and material on each of 100 remove cycles", () => {
     const f = fixture("empty");
-    for (let cycle = 0; cycle < 100; cycle++) {
+    const models = [
+      "monitor:screen",
+      "pc-case:feet",
+      "keyboard:body",
+      "mouse:body",
+      "mousepad:surface",
+    ];
+    for (let cycle = 1; cycle <= 100; cycle++) {
       f.load("reference");
-      const resources = new Set(
+      expect(
+        models.filter((name) => f.mesh(name)?.count !== 1),
+        `missing models on cycle ${cycle}`,
+      ).toEqual([]);
+      const resources = new Set<EventDispatcher<{ dispose: unknown }>>(
         f.layer.root.children
           .flatMap((object) => {
             const mesh = object as InstancedMesh;
@@ -184,14 +204,21 @@ describe("the object layer follows the document (US-008)", () => {
           })
           .filter((resource) => resource != null),
       );
-      const disposed = [...resources].map((resource: { dispose(): void }) =>
-        vi.spyOn(resource, "dispose"),
-      );
+      // Observe the same native events as the renderer, without wrapping thousands of methods.
+      const counts = new Map<object, number>();
+      const onDispose = ({ target }: { target: object }) => {
+        counts.set(target, (counts.get(target) ?? 0) + 1);
+      };
+      for (const resource of resources) resource.addEventListener("dispose", onDispose);
       f.load("empty");
-      expect(disposed.every((spy) => spy.mock.calls.length === 1)).toBe(true);
-      for (const spy of disposed) spy.mockRestore();
+      for (const resource of resources) resource.removeEventListener("dispose", onDispose);
+      const failures = [...resources].filter((resource) => counts.get(resource) !== 1);
+      expect(
+        failures.map((resource) => resource.constructor.name),
+        `dispose count on cycle ${cycle}`,
+      ).toEqual([]);
       expect(f.layer.root.children).toHaveLength(0);
     }
     f.release();
-  });
+  }, 10_000);
 });
