@@ -25,7 +25,8 @@ Fiche : [stories/SEC-06.md](stories/SEC-06.md).
 - `connectSceneDesk()` (`App.tsx:23`) abonné au niveau du module sans désabonnement (double abonnement HMR, dev seulement) ; SEC-06.
 
 ## US-008 et US-009
-- US-004, US-008, US-009 : `z.looseObject` dans `StudioSceneSchema` ; les générateurs ne doivent lire que des champs validés (test dédié).
+- **Traité pour US-008** ([PR #52](https://github.com/rolkapone/P152/pull/52)). Les [tests de rendu](../tests/unit/object-layer.test.ts) vérifient que les champs supplémentaires tolérés par `StudioSceneSchema` ne changent ni la forme ni les matériaux des cinq premiers modèles. Voir la [revue de sécurité](security/scans/US-008.md).
+- **Ouvert pour [US-009](stories/US-009.md)**. Se limiter aux champs validés dans les quatre générateurs suivants. Répéter les tests dédiés et compléter les contrôles M-04 et SR-05 du [modèle de menaces](security/threat-model.md).
 - Ombre de contact jugée lourde sous un bureau vide (mineur QA de US-004) : à l'origine rattachée à US-008 ; traitée par la décision 31 dans US-006.
 
 ## US-012 ou US-017
@@ -42,7 +43,7 @@ Fiche : [stories/SEC-06.md](stories/SEC-06.md).
 
 ## US-021 et US-022 (mesures)
 - Palier de qualité : bascule automatique et fiabilité des E2E sous charge (US-022) ; le palier peut aussi être pris par US-021 si le tactile est engagé avant (issu de US-004).
-- Mesurer les 30 FPS sur smartphone réel avec US-021 ou avant la livraison du MVP. Pour [US-007](qa/US-007.md), le tactile et la disposition ont été vérifiés en émulation et la mesure physique reportée selon la [décision 60](decisions.md).
+- Mesurer les 30 FPS sur smartphone réel avec US-021 ou avant la livraison du MVP. Les contrôles mobiles d’[US-007](qa/US-007.md) et d’[US-008](qa/US-008.md) ont eu lieu en émulation ([décisions 60 et 63](decisions.md)).
 - Suivis distincts d’US-022 à conserver pour les contrastes des icônes, la suite complète Firefox et le pic isolé de 33,3 ms non reproduit sur le bureau 180 × 160. Le contrôle Firefox d’US-007 couvre un parcours clavier ciblé.
 - US-005 et US-006 ont eu respectivement cinq et deux répétitions locales. La [QA US-007](qa/US-007.md) a réussi 1 440 tests sur 1 440 avec `--repeat-each=10` sous Windows. La [campagne de référence en conteneur limité et le stress local](qa/ci-e2e-runner.md) restent à réaliser pour SEC-06.
 - `THREE.Clock` deprecated : créé par `@react-three/fiber` 9.8.2 ; non corrigeable sans R3F plus récent. Suivi à chaque mise à jour de R3F, rattaché à US-022.

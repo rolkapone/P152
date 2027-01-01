@@ -8,12 +8,12 @@
 | Dont stories sécurité (SEC-01 à SEC-05) | 9 (Must 8, Should 1) |
 | Points « Could » MVP (hors total, bonus) | 9 (US-021, US-023, SEC-06) |
 | Maintenance et licence hors total MVP (ajoutées le 2026-11-01) | SEC-07 1, SEC-08 2, SEC-09 3, SEC-13 5, SEC-06a 3 (extrait de SEC-06 : SEC-06 passe à 2) = 14 pts, comptés dans la vitesse mais pas dans les 99 |
-| Points livrés | **35 / 99 = 35,4 %**. Les deux premiers sprints ont livré 16 pts MVP chacun. Le Sprint 3 en ajoute 3 avec US-007. |
+| Points livrés | **43 / 99 = 43,4 %**. Les deux premiers sprints ont livré 16 pts MVP chacun. US-007 a ajouté 3 pts au Sprint 3 et US-008 en ajoute 8 au Sprint 4. |
 | Vitesse moyenne | **14,7 pts par sprint**, maintenance incluse (16 + 16 + 12 sur trois sprints). |
 | Dernier sprint | [Sprint 3](sprints/sprint-3.md#revue) validé le 1er janvier 2027, **12 / 12 pts livrés** (#24, #26, #43, #47, #49). |
-| Sprint en cours | [Sprint 4](sprints/sprint-4.md) · **0 / 16 pts livrés**. US-008 en cours (8) puis US-010 (3) porteraient le MVP à 46 / 99 pts. SEC-13 (5) suit hors total MVP. |
-| Projection MVP | 64 pts restants. À la vitesse moyenne observée, environ 5 sprints si toute la capacité va au MVP. L’estimation dépendra de la part de maintenance. |
-| Dernière mise à jour | 2027-01-01 au lancement du Sprint 4 ([décisions 61 à 63](decisions.md)). |
+| Sprint en cours | [Sprint 4](sprints/sprint-4.md) · **8 / 16 pts livrés** avec US-008. US-010 en cours (3 pts) porterait le MVP à 46 / 99 pts. SEC-13 (5 pts) suit hors total MVP. |
+| Projection MVP | 56 pts restants, soit environ 4 sprints à la vitesse moyenne des trois sprints terminés si toute la capacité va au MVP. L’estimation dépendra de la part de maintenance. |
+| Dernière mise à jour | 2027-01-01 après la fusion de la [PR #52](https://github.com/rolkapone/P152/pull/52). |
 
 Détail du recalcul : 83 pts (kickoff) + SEC-01 (3) + SEC-02 (1) + SEC-03a (2 depuis la fin du Sprint 1) + SEC-03b (1) + SEC-04 (1) + SEC-05 (1) + US-024 (2, réglages d'alertes) + US-025 (2, Help et préférences d'affichage) = 96, puis +3 (US-005 5 → 8, restylage natif v0.4) = **99**. Les autres éléments issus de US-004 (dette, mineurs QA) sont des critères ajoutés à des stories existantes ou à SEC-06 (Could), sans point supplémentaire.
 Hypothèse : le premier déploiement public n'a lieu qu'à la fin du MVP (SEC-03a avant le premier push, SEC-03b avant ce déploiement, SEC-05 juste avant la release).
@@ -61,9 +61,9 @@ Statuts au 1er janvier 2027. Chaque ligne renvoie à la fiche de la story. La vo
 | US-005 | Shell de l'application en anglais | [UI] | RENFORCÉE | 8 | DONE | S2 | [fiche](archive/stories/US-005.md) |
 | US-006 | Choisir un bureau dans un catalogue | [UI][3D] | STANDARD | 5 | DONE | S2 | [fiche](archive/stories/US-006.md) |
 | US-007 | Dimensions personnalisées du bureau | [UI] | STANDARD | 3 | DONE | S3 | [fiche](archive/stories/US-007.md) |
-| US-008 | Modéliser 5 objets 3D paramétrables (écran, boîtier PC, clavier, souris, tapis) | [3D] | STANDARD | 8 | IN PROGRESS | S4 | [fiche](stories/US-008.md) |
+| US-008 | Modéliser 5 objets 3D paramétrables (écran, boîtier PC, clavier, souris, tapis) | [3D] | STANDARD | 8 | DONE | S4 | [fiche](stories/US-008.md) |
 | US-009 | Modéliser 4 objets 3D paramétrables (support manette, bras d’écran, paire d’enceintes, lampe) | [3D] | — | 5 | TODO | — | [fiche](stories/US-009.md) |
-| US-010 | Ajouter un objet à la scène | [UI][3D] | STANDARD | 3 | TODO | S4 | [fiche](stories/US-010.md) |
+| US-010 | Ajouter un objet à la scène | [UI][3D] | STANDARD | 3 | IN PROGRESS | S4 | [fiche](stories/US-010.md) |
 | US-011 | Panneau de propriétés de l'objet | [UI] | — | 5 | TODO | — | [fiche](stories/US-011.md) |
 | US-012 | Déplacer un objet à la souris | [3D] | — | 5 | TODO | — | [fiche](stories/US-012.md) |
 | US-013 | Sélectionner, pivoter, dupliquer, supprimer | [UI][3D] | — | 3 | TODO | — | [fiche](stories/US-013.md) |
