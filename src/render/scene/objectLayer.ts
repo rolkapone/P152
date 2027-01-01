@@ -11,12 +11,16 @@ import {
 } from "three";
 import {
   objectSupportHeightMm,
+  cabinetPoses,
   type Material,
   type ObjectSpec,
   type PlacedObject,
   type StudioConfig,
 } from "../../core";
 import { createArtwork } from "../generators/artwork";
+import { controllerStandGeometries } from "../generators/controllerStand";
+import { lampGeometries } from "../generators/lamp";
+import { speakersGeometries } from "../generators/speakers";
 import { keyboardGeometries } from "../generators/keyboard";
 import { monitorGeometries } from "../generators/monitor";
 import { monitorArmGeometries } from "../generators/monitorArm";
@@ -53,6 +57,12 @@ class Pool<T> {
 
 function geometries(spec: ObjectSpec): SlotGeometry[] {
   switch (spec.type) {
+    case "speakers":
+      return speakersGeometries(spec);
+    case "controller-stand":
+      return controllerStandGeometries(spec);
+    case "lamp":
+      return lampGeometries(spec);
     case "monitor":
       return monitorGeometries(spec);
     case "monitor-arm":
@@ -84,6 +94,10 @@ function finish(catalog: Materials, entry: Material, effect: string, image?: Tex
     paint.emissiveIntensity = 0.85;
   }
   if (effect === "keycaps") paint.color.setScalar(1); // Colours come from the instances.
+  if (effect === "bulb-off") {
+    paint.emissiveIntensity = 0;
+    paint.color.set("#fff1da");
+  }
   if (image) {
     if (entry.emissive) {
       paint.emissiveMap = image;
@@ -123,13 +137,18 @@ function addContacts(batch: Batch, planes: Matrix4[], lift: number) {
   const base = spec.type === "monitor" ? spec.base : spec;
   if (!base) return;
   const { widthMm: w, depthMm: d } = base;
-  const shadow = (pose: Matrix4, width: number, depth: number, x = 0, z = 0) => {
+  const shadow = (pose: Matrix4, width: number, depth: number, x = 0, z = 0, turn = 0) => {
     const local = new Matrix4()
-      .makeTranslation(mmToM(x), lift, mmToM(z))
+      .makeRotationY(turn)
+      .setPosition(mmToM(x), lift, mmToM(z))
       .scale(new Vector3(mmToM(width), 1, mmToM(depth)));
     planes.push(local.premultiply(pose));
   };
   for (const pose of poses) {
+    if (spec.type === "speakers") {
+      for (const { x, turn } of cabinetPoses(spec)) shadow(pose, w * 1.3, d * 1.3, x, 0, turn);
+      continue;
+    }
     shadow(pose, w * 1.3, d * 1.3);
     if (spec.type === "pc-case") {
       for (const x of [26 - w / 2, w / 2 - 26])
@@ -168,7 +187,9 @@ export class ObjectLayer {
       ? this.images.take(releases, artwork, () => createArtwork(artwork))
       : undefined;
     const effect =
-      artwork ?? (instances ? "keycaps" : spec.type === "mouse" ? "mouse-" + slot : "");
+      spec.type === "lamp" && slot === "bulb" && !spec.on
+        ? "bulb-off"
+        : (artwork ?? (instances ? "keycaps" : spec.type === "mouse" ? "mouse-" + slot : ""));
     const paint = this.paints.take(releases, entry.id + "/" + effect, () =>
       finish(this.catalog, entry, effect, image),
     );

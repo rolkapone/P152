@@ -91,6 +91,34 @@ describe("the object layer follows the document (US-008)", () => {
     f.release();
   });
 
+  it("uses separate cabinet contacts, an unlit diffuser and three stand slots", () => {
+    const f = fixture("empty");
+    let serial = 0;
+    f.document.setState({ nextObjectId: () => "00000000-0000-4000-8000-00000000000" + ++serial });
+    const { add } = f.document.getState();
+    for (const kind of ["speakers", "lamp", "controller-stand"] as const)
+      expect(add(kind)).toBe("added");
+    f.draw();
+    expect(origins(f.mesh("object-contacts"))).toEqual([
+      [-500, 740, -205],
+      [500, 740, -205],
+      [600, 740, 50],
+      [-515, 740, 100],
+    ]);
+    expect((f.mesh("lamp:bulb").material as MeshStandardMaterial).emissiveIntensity).toBe(0);
+    expect(f.layer.root.children).toHaveLength(4 + 3 + 3 + 1);
+    expect(f.layer.root.children.every((child) => child instanceof InstancedMesh)).toBe(true);
+    const setup = structuredClone(f.document.getState().setup!);
+    setup.objects[1]!.params["on"] = true;
+    setup.objects[2]!.params["showController"] = false;
+    f.replace(setup);
+    expect(
+      (f.mesh("lamp:bulb").material as MeshStandardMaterial).emissiveIntensity,
+    ).toBeGreaterThan(0);
+    expect(f.mesh("controller-stand:accent")).toBeUndefined();
+    f.release();
+  });
+
   it("draws one metal mesh and follows the arm even when the saved stand pose changes", () => {
     const f = fixture("monitor");
     const { setup, catalog } = f.document.getState();
