@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Deskfit · US-009 · Accessory study</title>
+<style>
+* { box-sizing:border-box }
+body {
+  --ink:#232429; --dim:#535660; --sheet:#ffffffd9; --active:white; --blue:#174eb7;
+  --edge:#17191e17; --bg:#e8e8ea; --light:#ffffff80; --guide:#66778d;
+  margin:0; color:var(--ink); background:var(--bg); font:14px/1.4 Inter,system-ui,sans-serif;
+  min-height:100dvh; display:flex; flex-direction:column
+}
+body[data-theme=dark] {
+  --ink:#f6f7fa; --dim:#c7c9d0; --sheet:#282a30db; --active:#484b53; --blue:#b9d5ff;
+  --edge:#ffffff23; --bg:#1c1e22; --light:#44495455; --guide:#abb9ce
+}
+header,footer,.seg,nav,.tools,.meta { display:flex; align-items:center; gap:8px }
+header,footer { justify-content:space-between; padding:20px 26px; flex-wrap:wrap }
+strong { font-size:17px; font-weight:650; letter-spacing:-.4px }
+strong::before { content:""; display:inline-block; background:#2675ed; border-radius:50%;
+  width:10px; height:10px; margin-right:8px }
+small { display:block; font-size:13px; color:var(--dim); margin-top:3px }
+nav,.seg { padding:4px; background:var(--sheet); border:1px solid var(--edge);
+  border-radius:30px; box-shadow:0 6px 24px #12151c10; gap:2px }
+nav { justify-content:center; flex-wrap:wrap; margin:0 auto 20px; max-width:96vw }
+button { font:inherit; border:0; white-space:nowrap; padding:8px 15px; border-radius:24px;
+  background:transparent; color:inherit; cursor:pointer }
+button:hover { background:var(--edge) }
+button:focus-visible { outline:3px solid var(--blue); outline-offset:2px }
+button[aria-pressed=true] { color:var(--blue); background:var(--active); font-weight:600; box-shadow:0 1px 5px #13171d24 }
+[hidden] { display:none !important }
+main { flex:1; display:grid; align-content:center; padding:0 2vw; background:radial-gradient(ellipse,var(--light),transparent 72%) }
+.meta { justify-content:space-between; border-bottom:1px solid var(--edge); padding:10px 0; color:var(--dim); font-size:13px }
+h1 { margin:0; color:var(--ink); font-size:clamp(18px,1.7vw,26px); font-weight:570; letter-spacing:-.035em }
+.sheet { overflow:auto }
+svg { display:block; width:100%; max-height:calc(100dvh - 268px); min-height:330px; font-variant-numeric:tabular-nums }
+svg .rule { stroke:var(--guide); opacity:.45 }
+svg .leader { stroke:var(--blue); opacity:.65; fill:none }
+svg .measure { fill:var(--blue); font-weight:550; paint-order:stroke; stroke:var(--bg); stroke-linejoin:round }
+svg .mark { stroke:var(--blue); fill:none }
+svg .label { fill:var(--ink); font-weight:600; letter-spacing:-.02em }
+svg .note { fill:var(--dim); font-weight:500; letter-spacing:.08em }
+svg .outline { stroke:#959da7; stroke-opacity:.66; stroke-width:.9 }
+svg .seat { stroke:var(--blue); fill:none; stroke-dasharray:4 4; stroke-width:1.35; vector-effect:non-scaling-stroke }
+svg .select { cursor:pointer }
+svg .select:hover .label { fill:var(--blue) }
+body.clean .dims { display:none }
+footer { border-top:1px solid var(--edge); padding:12px 0 16px; color:var(--dim); font-size:13px }
+#caption { max-width:78ch; margin:0 }
+.key { display:flex; align-items:center; gap:8px }
+.key::before { content:""; width:26px; border-top:2px dashed var(--blue) }
+body.clean .key { visibility:hidden }
+@media(max-width:1000px) {
+  .overview svg { min-width:1060px }
+  header { padding:14px 2vw }
+  button { padding:9px 11px }
+  .sheet { scrollbar-width:thin }
+}
+@media(max-width:720px) {
+  main { padding:0 14px }
+  header { padding:14px }
+  .tools { flex-wrap:wrap }
+  .meta { flex-wrap:wrap }
+  .meta span { font-size:12px }
+  small { font-size:12px }
+  nav { border-radius:22px; margin-bottom:10px }
+  button { min-height:44px }
+  .sheet:not(.overview) svg { max-height:none; min-height:0 }
+  .overview svg { min-height:390px }
+  footer { font-size:12px }
+}
+@media print {
+  @page { size:landscape; margin:10mm }
+  body { min-height:auto; print-color-adjust:exact }
+  nav,.tools { display:none }
+  .overview svg,svg { min-width:0; max-height:130mm }
+}
+</style>
+</head>
+<body>
+<header>
+  <div><strong>Deskfit</strong><small>US-009 · Design drawing · Not an app render</small></div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Drawing options">
+      <button id="bar" hidden>Light bar</button><button id="dims">Dimensions</button>
+    </div>
+    <div class="seg" role="group" aria-label="Backdrop">
+      <button data-light="light">Light</button><button data-light="dark">Dark</button>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="meta"><h1 id="title"></h1><span>Front &amp; top · Same scale · mm</span></div>
+  <div class="sheet" tabindex="0" aria-label="Orthographic drawings"></div>
+  <footer>
+    <p id="caption" aria-live="polite"></p>
+    <span class="key">Desktop footprint</span>
+  </footer>
+</main>
+<nav aria-label="Study">
+  <button data-view="overview">Overview</button>
+  <button data-view="stand">Stand</button>
+  <button data-view="arm">Arm</button>
+  <button data-view="speakers">Speakers</button>
+  <button data-view="lamp">Lamp</button>
+  <button data-view="mounted">Mounted</button>
+</nav>
+<script>
+// Only the drawing lives here. Geometry uses millimetres, with SVG y = -Y or +Z.
+const $ = s=>document.querySelector(s);
+const query = new URLSearchParams(location.search);
+const mobile = matchMedia('(max-width:720px)');
+let current, bar = query.get('bar')==='1', dimensions=true, u;
+const dx = Math.sqrt(450**2-90**2);
+const inch = 27*25.4/Math.hypot(16,9);
+const W = 16*inch+14, H = 9*inch+14, topY = -340-H/2;
+const info = {
+  overview:['Four accessories & a mounted display','Compare the front row with the plans below. Select a subject to enlarge both views. The clamp fits a 25 mm desktop.'],
+  stand:['Controller stand','110 × 100 × 150 mm · Matte cradle with a graphite controller. The backrest defines the height even when empty.'],
+  arm:['Single monitor arm','400 mm post · 450 mm reach from post axis to plate face. The 80 × 60 mm clamp is the only desktop contact.'],
+  speakers:['Stereo pair','150 × 200 × 260 mm each · 1,000 mm between centres. Each cabinet faces inward by 12°. The space between them stays free.'],
+  lamp:['Desk lamp','Ø160 mm foot · Ø140 mm shade · 250 mm between axes. Shown switched off, with the head extending to the left.'],
+  mounted:['Arm with 27″ display','16:9 panel · 7 mm bezel · 40 mm depth · VESA 100. The plate meets the centre of the rear housing, 340 mm above the desk.']
+};
+const gradients = {
+  matte:['#60656c','#303339','#22252a','#191b20','#393d44'],
+  metal:['#23262c','#676f7a','#4d545e','#343940','#20242a','#424955'],
+  satin:['#80868e','#525760','#40454e','#2f343b'],
+  edge:['#b5bdc6','#535a64','#262b33','#191c21'],
+  black:['#353940','#1d2025','#121419'],
+  wood:['#efe1c5','#dec399'],
+  glass:['#fff5','#ffffff0a'],
+  sky:['#192e55','#3776aa','#99cbce','#ffd8ad'],
+  ocean:['#83d3d1','#4389bb','#224779'],
+  wave:['#295c85','#153356','#152746'],
+  rubber:['#16181c','#16181c','#444951','#202329','#090a0d'],
+  cone:['#515863','#272b32','#181b21','#444a54'],
+  dome:['#727986','#414650','#25282e','#0f1115'],
+  shadow:['#0d1219a6','#11172244','#151b2600']
+};
+const defs = '<defs>'+Object.entries(gradients).map(([id,colors])=>{
+  const radial=['rubber','cone','dome','shadow'].includes(id);
+  const type=radial?'radialGradient':'linearGradient';
+  const axis=radial?(id==='dome'?'fx="32%" fy="20%"':''):
+    ['metal','matte'].includes(id)?'x2="100%" y2="0%"':
+    ['black','wood','edge'].includes(id)?'x2="0%" y2="100%"':'x2="60%" y2="100%"';
+  return '<'+type+' id="'+id+'" '+axis+'>'+colors.map((c,i)=>
+    '<stop offset="'+i/(colors.length-1)+'" stop-color="'+c+'"/>').join('')+'</'+type+'>';
+}).join('')+'</defs>';
+const paint = id=>gradients[id]?'url(#'+id+')':id;
+const group=(x,y,content,transform='',cls='')=>`<g transform="translate(${x} ${y}) ${transform}" class="${cls}">${content}</g>`;
+const box=(x,y,w,h,r,fill,cls='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${paint(fill)}" class="${cls}"/>`;
+const oval=(x,y,rx,ry,fill,cls='')=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${paint(fill)}" class="${cls}"/>`;
+const circle=(x,y,r,fill,cls)=>oval(x,y,r,r,fill,cls);
+const path=(d,fill,extra='')=>`<path d="${d}" fill="${paint(fill)}" ${extra}/>`;
+const line=(x,y,a,b,cls='rule',w=u,more='')=>`<line x1="${x}" y1="${y}" x2="${a}" y2="${b}" class="${cls}" stroke-width="${w}" ${more}/>`;
+const label=(x,y,t,cls='measure',size=14,anchor='middle')=>`<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}" font-size="${size*u}" stroke-width="${4*u}">${t}</text>`;
+const shade=(x,w,y=0)=>oval(x,y,w*.76,Math.min(w*.09,14),'shadow');
+const dims=content=>group(0,0,content,'','dims');
+const base=(x,y,w,d)=>dims(box(x,y,w,d,0,'none','seat'));
+const cross=(x,y)=>dims(line(x-5*u,y,x+5*u,y,'mark')+line(x,y-5*u,x,y+5*u,'mark'));
+// Hairline extensions and oblique end ticks keep short dimensions readable.
+function measure(a,b,y,from,t,place=0) {
+  const sign=Math.sign(y-from);
+  const end=x=>line(x,from,x,y+sign*4*u,'leader',.75*u)+line(x-3*u,y+3*u,x+3*u,y-3*u,'mark',1.3*u);
+  const p=place<0?a-8*u:place>0?b+8*u:(a+b)/2;
+  return dims(end(a)+end(b)+line(a,y,b,y,'mark')+label(p,y-5*u,t,'measure',14,place<0?'end':place>0?'start':'middle'));
+}
+const vertical=(top,bottom,x,from,t,place)=>group(0,0,measure(-bottom,-top,x,from,t,place),'rotate(-90)');
+const stud=(x,y,r)=>circle(x,y,r,'#101318')+circle(x,y,r*.7,'satin')+circle(x,y,r*.37,'#272b31');
+
+function stand(plan,detail) {
+  if(plan) return oval(0,4,74,60,'shadow')+box(-55,-50,110,100,12,'black','outline')+
+    box(-18,-35,36,45,7,'matte')+box(-38,-26,76,15,7,'edge')+
+    box(-51,-11,102,36,15,'satin','outline')+
+    [-1,1].map(s=>box(32*s-14,-5,28,40,13,'satin')+box(s*25-6,21,12,8,2,'black')).join('')+
+    base(-55,-50,110,100)+vertical(-50,50,55+19*u,55,'100')+
+    (detail?measure(-55,55,50+23*u,50,'110'):'');
+  let body=shade(0,110)+box(-55,-10,110,10,4,'black','outline')+
+    path('M-34 -10 Q-19 -15 -16 -37 L-12 -123 H12 L16 -37 Q19 -15 34 -10Z','matte','class="outline"')+
+    box(-38,-150,76,43,9,'black','outline')+box(-10,-6,20,2,1,'#eeeef1')+
+    path('M-51 -107 Q-51 -133 -31 -133 H31 Q51 -133 51 -107 L47 -77 Q45 -64 34 -66 Q26 -67 19 -81 Q16 -87 9 -87 H-9 Q-16 -87 -19 -81 Q-26 -67 -34 -66 Q-45 -64 -47 -77Z','satin','class="outline"');
+  for(const s of [-1,1]) body+=circle(29*s,-111,11,'black')+circle(29*s,-111,8,'dome')+
+    path(`M${s*10} -59 L${s*25} -75`,'none','stroke="#25282e" stroke-width="10" stroke-linecap="round"')+
+    box(25*s-6,-85,12,17,4,'black','outline');
+  return body+box(-9,-115,18,6,3,'#333942')+measure(-55,55,24*u,0,'110')+vertical(-150,0,-55-16*u,-38,'150');
+}
+
+// The visible face is offset by half the cabinet depth after toe-in.
+const angle=Math.PI/15, c=Math.cos(angle), s=Math.sin(angle), outer=75*c+100*s;
+function driver(x,y,r) {
+  return circle(x,y,r,'#101216','outline')+circle(x,y,r*.944,'rubber')+
+    circle(x,y,r*.72,'cone')+circle(x,y,r*.34,'dome');
+}
+function speakers(plan,detail) {
+  let art='';
+  for(const k of [-1,1]) {
+    const center=k*500;
+    if(plan) {
+      const cabinet=box(-75,-100,150,200,14,'black','outline')+box(-74,84,148,16,6,'satin')+
+        box(-50,96,100,4,2,'matte')+base(-75,-100,150,200)+cross(0,0);
+      art+=group(center,0,oval(0,5,111,120,'shadow')+cabinet+
+        (k<0?measure(-75,75,-100-18*u,-100,'150'):vertical(-100,100,75+18*u,75,'200')),
+        'rotate('+(k*12)+')');
+      art+=dims(line(center,0,center,120,'leader',u,'stroke-dasharray="4 4"')+
+        line(center,0,center-k*s*134,134*c,'mark')+
+        label(center-k*(outer+20*u),73,'12°'));
+    } else {
+      const x=center-k*100*s;
+      art+=shade(center,outer*2)+box(center-outer,-260,outer*2,260,14,'matte','outline')+
+        group(x,0,box(-75,-260,150,260,14,'satin','outline')+box(-72,-257,144,254,12,'black')+
+          driver(0,-59,28)+driver(0,-166,56)+circle(0,-242,2.4,'#f9f8f2'),
+          'scale('+c+' 1)');
+    }
+  }
+  if(!plan) art+=vertical(-260,0,-500-outer-17*u,-500-outer,'260');
+  return art+measure(-500,500,(plan?114:0)+23*u,plan?0:-6,'1 000');
+}
+function lamp(plan,detail) {
+  if(plan) {
+    return oval(0,6,103,92,'shadow')+circle(0,0,80,'black','outline')+
+      circle(0,0,24,'matte')+circle(0,0,11,'metal')+
+      box(-250,-8,250,16,5,'edge','outline')+stud(0,0,11)+
+      circle(-250,0,70,'dome','outline')+circle(-250,0,24,'black')+circle(-250,0,17,'matte')+
+      base(-80,-80,160,160)+measure(-320,-180,70+24*u,0,'Ø140')+
+      measure(-80,80,80+24*u,0,'Ø160')+(detail?measure(-250,0,-80-20*u,0,'250'):'');
+  }
+  return shade(0,160)+box(-80,-16,160,16,7,'black','outline')+box(-20,-24,40,9,3,'edge')+
+    box(-8,-420,16,398,4,'metal','outline')+box(-250,-429,250,18,6,'edge','outline')+
+    stud(0,-420,13)+box(-272,-450,44,25,9,'metal','outline')+
+    path('M-320 -398 Q-318 -439 -266 -443 H-234 Q-182 -439 -180 -398 L-180 -394 Q-180 -390 -184 -390 H-316 Q-320 -390 -320 -394Z','matte','class="outline"')+
+    box(-313,-396,126,5,2,'#bdbbb2')+
+    measure(-250,0,-450-16*u,-429,'250')+vertical(-450,0,80+18*u,80,'450')+
+    (detail?measure(-80,80,25*u,0,'Ø160'):'');
+}
+function display(plan) {
+  if(plan) return group(dx,90,
+    box(-inch*16*.36,0,inch*16*.72,28,8,'black','outline')+
+    box(-W/2,23.68,W,16,5,'matte','outline')+box(-W/2+7,38,W-14,2,1,'#93c4d2')+
+    (bar?box(-21,6,42,38,4,'black')+box(-200,32,400,24,7,'metal','outline'):''));
+  const casing=box(-W/2,topY,W,H,6,'black','outline');
+  const scene=box(0,0,W-14,H-14,1,'sky')+
+    path(`M0 193 C175 209 235 85 364 107 S504 193 ${W-14} 108 V${H-14} H0Z`,'ocean')+
+    path(`M0 145 C168 138 250 302 402 198 S558 119 ${W-14} 103 V${H-14} H0Z`,'wave')+
+    path(`M0 218 C211 145 300 354 ${W-14} 220 V${H-14} H0Z`,'ocean')+
+    box(60,40,235,136,10,'glass','outline')+box(218,100,305,173,10,'glass','outline');
+  return group(dx,0,casing+group(-W/2+7,topY+7,scene)+
+    (bar?box(-21,topY-24,42,24,3,'black')+box(-200,topY-24,400,20,7,'metal','outline')+
+    box(-193,topY-9,386,4,2,'#ffe3bd'):''));
+}
+// The pivot touches the back of the 8 mm plate at Z = 82.
+function arm(plan,detail,mounted) {
+  let art='';
+  const t=25;
+  if(plan) {
+    const beam=Math.hypot(dx,66);
+    art+=line(-86,-30,dx+85,-30,'rule',1.4*u)+oval(0,0,57,38,'shadow')+
+      box(-40,-40,80,70,4,'satin','outline')+box(-40,-30,80,60,4,'metal','outline')+
+      circle(0,0,24,'matte')+
+      group(0,0,box(0,-12,beam,24,5,'satin','outline'),'rotate('+Math.atan2(66,dx)*180/Math.PI+')')+
+      circle(0,0,20,'metal','outline')+stud(0,0,16)+stud(dx,66,16)+
+      box(dx-60,82,120,8,2,'edge','outline')+base(-40,-30,80,60);
+    if(mounted) art+=display(true);
+    if(detail || !mounted) {
+      const r=Math.atan2(90,dx)*180/Math.PI;
+      art+=group(0,0,measure(0,450,-48-22*u,0,'450'),'rotate('+r+')')+cross(0,0)+cross(dx,90);
+    }
+    if(!mounted) art+=vertical(-30,30,-40-17*u,-40,'60')+measure(-40,40,30+23*u,30,'80');
+    else art+=vertical(90,130,dx+W/2+15*u,dx+W/2,'40',-1)+
+      (bar?measure(dx-200,dx+200,146+20*u,146,'400'):measure(dx-W/2,dx+W/2,130+22*u,130,'611.7'));
+    return art;
+  }
+  art+=shade(0,80)+box(-40,-10,80,10,3,'satin','outline')+box(-23,-17,46,8,3,'metal')+
+    box(-16,-400,32,385,5,'metal','outline')+box(-15,-397,30,6,3,'edge')+
+    box(0,-356,dx,32,6,'satin','outline')+box(6,-332,dx-18,6,3,'#22262c')+
+    box(-21,-364,42,48,7,'metal','outline')+stud(0,-340,9)+
+    box(dx-16,-368,32,56,7,'matte','outline')+
+    box(dx-60,-400,120,120,9,'satin','outline')+box(dx-35,-375,70,70,9,'matte');
+  for(const a of [-50,50]) for(const b of [-50,50]) art+=stud(dx+a,-340+b,5);
+  art+=box(-40,0,80,t+46,3,'matte','outline')+box(-9,t+8,18,62,3,'metal')+
+    box(-24,t+64,48,10,5,'satin','outline')+box(-24,t,48,8,3,'black')+
+    box(-40,t+34,80,12,3,'satin','outline')+box(-85,0,170,t,3,'wood');
+  if(mounted) {
+    art+=display(false)+measure(dx-W/2,dx+W/2,topY-18*u-(bar?24:0),topY,'611.7')+
+      vertical(topY,0,dx+W/2+21*u,dx+W/2,'515.1');
+    if(detail) art+=vertical(-340,0,-86,-16,'340')+vertical(topY,topY+H,dx-W/2-16*u,dx-W/2,'350.2');
+  } else {
+    art+=vertical(-400,0,-40-18*u,-16,'400')+measure(dx-50,dx+50,-400-18*u,-390,'100');
+    if(detail) art+=vertical(-340,0,dx+60+23*u,dx+60,'340')+measure(-40,40,99+21*u,71,'80');
+  }
+  return art;
+}
+// Enlarged side section of the jaw. Wood lies between the two bearing surfaces.
+function jaw() {
+  const section=box(-10,-10,10,81,2,'metal','outline')+box(-10,-10,70,10,3,'satin','outline')+
+    box(0,0,102,25,2,'wood')+box(-10,59,61,12,3,'satin','outline')+
+    box(21,33,18,56,2,'metal')+box(6,25,48,8,3,'black')+box(6,89,48,10,4,'satin','outline')+
+    box(14,-45,32,35,3,'metal','outline')+box(7,-17,46,7,3,'metal')+
+    line(0,0,60,0,'mark',1.6)+line(6,25,54,25,'mark',1.6);
+  return group(-65,0,section,'scale(1.4)')+
+    vertical(0,35,100,78,'25',-1)+label(-105,-8,'CLAMP','note',11,'end')+label(-105,10*u,'Side · 1.4×','note',11,'end');
+}
+
+const subjects = {
+  // column width, local horizontal centre, detail width, height, baseline, plan origin, artwork
+  stand:    [350,0,290,245,206,132,stand],
+  arm:      [775,230,800,730,512,252,(plan,detail)=>arm(plan,detail,false)],
+  speakers: [1435,0,1510,720,493,383,speakers],
+  lamp:     [600,-120,675,697,589,379,lamp],
+  mounted:  [1000,350,1050,837,678,404,(plan,detail)=>arm(plan,detail,true)]
+};
+function overview() {
+  const width=4260,height=1500;
+  u=width/1310;
+  let drawing=label(12,75,'01','note',12,'start')+
+    label(12,161,'FRONT','note',11,'start')+label(12,1020,'02','note',12,'start')+
+    label(12,1096,'TOP','note',11,'start')+line(0,746,width,746)+line(0,933,width,933);
+  let x=100;
+  for(const [id,[w,mid,,,,,draw]] of Object.entries(subjects)) {
+    const center=x+w/2;
+    const title={stand:'Stand',arm:'Arm',speakers:'Stereo pair',lamp:'Desk lamp',mounted:'Arm + display'}[id];
+    drawing+='<g class="select" data-open="'+id+'">'+box(x,0,w,height,0,'transparent')+
+      label(center,75,title,'label',15)+group(center-mid,746,draw(false,false))+
+      group(center-mid,1210,draw(true,false))+'</g>';
+    x+=w;
+    if(x<width) drawing+=line(x,42,x,87)+line(x,914,x,953);
+  }
+  return {width,height,drawing};
+}
+function detail(id) {
+  const [,,w,h,baseline,origin,draw]=subjects[id];
+  const mid=subjects[id][1], stack=mobile.matches;
+  u=w/(stack?470:610);
+  const title=(side,text)=>label(10*u,26*u,side+'   /   '+text,'note',12,'start');
+  const front=title('01','FRONT')+line(10*u,baseline,w-10*u,baseline)+group(w/2-mid,baseline,draw(false,true));
+  let plan=title('02','TOP')+group(w/2-mid,origin,draw(true,true));
+  if(id==='arm') plan+=group(w*.61,518,jaw());
+  const divider=stack?line(0,h,w,h):line(w,20*u,w,h-20*u);
+  return {width:stack?w:2*w,height:stack?2*h:h,drawing:front+divider+group(stack?0:w,stack?h:0,plan)};
+}
+function redraw() {
+  const all=current==='overview';
+  const {width,height,drawing}=all?overview():detail(current);
+  const [title,caption]=info[current];
+  $('#title').textContent=title;
+  $('#caption').textContent=caption+(bar&&current==='mounted'?' Optional 400 mm light bar · Overall height 539.1 mm.':'');
+  $('#bar').hidden=current!=='mounted';
+  $('#bar').setAttribute('aria-pressed',String(bar));
+  $('.sheet').classList.toggle('overview',all);
+  $('.sheet').innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="name description">
+    <title id="name">${title.replaceAll('&','&amp;')}</title><desc id="description">${$('#caption').textContent}</desc>${defs}${drawing}</svg>`;
+  $('.sheet').scrollLeft=0;
+}
+function chooseView(id) {
+  current=Object.hasOwn(info,id)?id:'overview';
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===current)));
+  redraw();
+}
+function setTheme(theme) {
+  document.body.dataset.theme=theme;
+  document.querySelectorAll('[data-light]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.light===theme)));
+}
+function setDimensions(show) {
+  dimensions=show;
+  document.body.classList.toggle('clean',!show);
+  $('#dims').setAttribute('aria-pressed',String(show));
+}
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>chooseView(b.dataset.view)));
+document.querySelectorAll('[data-light]').forEach(b=>b.addEventListener('click',()=>setTheme(b.dataset.light)));
+$('.sheet').addEventListener('click',e=>{
+  const item=e.target.closest('[data-open]');
+  if(item) chooseView(item.dataset.open);
+});
+$('#bar').addEventListener('click',()=>{bar=!bar;redraw()});
+$('#dims').addEventListener('click',()=>setDimensions(!dimensions));
+mobile.addEventListener('change',redraw);
+setTheme(query.get('theme')==='dark'?'dark':'light');
+setDimensions(true);
+chooseView(query.get('view'));
+document.body.dataset.ready='true';
+</script>
+</body>
+</html>
