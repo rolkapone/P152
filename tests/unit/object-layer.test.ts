@@ -1,0 +1,197 @@
+import { InstancedMesh, Matrix4, Texture, Vector3, type MeshStandardMaterial } from "three";
+import { describe, expect, it, vi } from "vitest";
+import {
+  createSetup,
+  toStudioConfig,
+  validateCatalog,
+  type Catalog,
+  type SetupV1,
+} from "../../src/core";
+import { ObjectLayer } from "../../src/render/scene/objectLayer";
+import { objectSample } from "../../src/render/scene/objectSamples";
+import { connectSceneDesk, createSceneDeskStore, createSetupDocumentStore } from "../../src/state";
+import { readCatalogFiles, testCatalog } from "./helpers/fixtures";
+
+// Canvas artwork is exercised in the browser. Track real Three textures here without a DOM.
+vi.mock("../../src/render/generators/artwork", () => ({ createArtwork: () => new Texture() }));
+
+function fixture(name = "reference", catalog: Catalog = testCatalog()) {
+  const document = createSetupDocumentStore();
+  const scene = createSceneDeskStore();
+  const disconnect = connectSceneDesk(document, scene);
+  const initial = createSetup(catalog, {
+    id: "00000000-0000-4000-8000-000000000999",
+    name: "Test desk",
+    now: "2026-10-31T10:00:00.000Z",
+  })!;
+  const layer = new ObjectLayer(
+    catalog.materials,
+    toStudioConfig(catalog.studio).lighting.contactShadow,
+  );
+  const draw = () => {
+    const { objects, desk } = scene.getState();
+    layer.update(objects, desk!.heightMm);
+  };
+  const replace = (setup: SetupV1) => {
+    document.setState({ setup });
+    draw();
+  };
+  const load = (name: string) => replace(objectSample(catalog, initial, name));
+  document.getState().open(catalog, objectSample(catalog, initial, name));
+  draw();
+  const mesh = (name: string) => layer.root.getObjectByName(name) as InstancedMesh;
+  const release = () => {
+    disconnect();
+    layer.dispose();
+  };
+  return { document, scene, layer, mesh, release, load, replace, draw };
+}
+
+function origins(mesh: InstancedMesh) {
+  const matrix = new Matrix4();
+  return Array.from({ length: mesh.count }, (_, i) => {
+    mesh.getMatrixAt(i, matrix);
+    return new Vector3()
+      .setFromMatrixPosition(matrix)
+      .multiplyScalar(1000)
+      .toArray()
+      .map(Math.round);
+  });
+}
+
+describe("the object layer follows the document (US-008)", () => {
+  it("uses the study placement in both orders and raises every object with the desk", () => {
+    const f = fixture();
+    for (const order of ["reference", "reverse"]) {
+      f.load(order);
+      expect(origins(f.mesh("monitor:stand"))).toEqual([[45, 740, -220]]);
+      expect(origins(f.mesh("pc-case:feet"))).toEqual([[-535, 740, -65]]);
+      expect(origins(f.mesh("mousepad:surface"))).toEqual([[115, 740, 105]]);
+      expect(origins(f.mesh("keyboard:body"))).toEqual([[45, 744, 120]]);
+      expect(origins(f.mesh("mouse:body"))).toEqual([[395, 744, 110]]);
+    }
+    const { chooseDesk, resizeDesk } = f.document.getState();
+    chooseDesk("custom");
+    resizeDesk("height", 990);
+    f.draw();
+    expect(origins(f.mesh("keyboard:body"))).toEqual([[45, 994, 120]]);
+    expect(origins(f.mesh("pc-case:body"))).toEqual([[-535, 990, -65]]);
+    f.release();
+  });
+
+  it("instances four identical workstations including the 416 keys", () => {
+    const f = fixture("twenty");
+    expect(f.scene.getState().objects).toHaveLength(20);
+    expect(f.layer.root.children).toHaveLength(14); // 13 material slots and one contact pass
+    expect(f.mesh("keyboard:keycaps").count).toBe(416);
+    expect(f.mesh("keyboard:keycaps").instanceColor).not.toBeNull();
+    expect(origins(f.mesh("monitor:stand"))).toEqual([
+      [-675, 744, -115],
+      [-525, 744, 115],
+      [525, 744, -115],
+      [675, 744, 115],
+    ]);
+    expect(origins(f.mesh("pc-case:feet")).every((p) => p[1] === 740)).toBe(true);
+    f.release();
+  });
+
+  it("keeps shape and artwork across moves, but honours slot overrides and discards invalid entries", () => {
+    const f = fixture();
+    const { geometry, material } = f.mesh("monitor:screen");
+    const { material: body } = f.mesh("monitor:body");
+    f.load("reverse");
+    expect(f.mesh("monitor:screen").geometry).toBe(geometry);
+    expect(f.mesh("monitor:screen").material).toBe(material);
+    const setup = f.document.getState().setup!;
+    f.replace({
+      ...setup,
+      objects: setup.objects.map((o) =>
+        o.type === "monitor"
+          ? { ...o, materials: { body: "mat.graphite" } }
+          : { ...o, catalogVersion: 999 },
+      ),
+    });
+    expect(f.scene.getState().objects).toHaveLength(1);
+    expect(f.mesh("monitor:screen").geometry).toBe(geometry);
+    expect(f.mesh("monitor:body").material).not.toBe(body);
+    f.document.getState().fail();
+    expect(f.scene.getState().objects).toHaveLength(0);
+    f.release();
+  });
+
+  it("loads only the fixed samples and recognized catalog variants", () => {
+    const f = fixture();
+    for (const name of ["minimum", "maximum", "curved", "vesa"]) f.load(name);
+    expect(f.mesh("monitor:stand")).toBeUndefined();
+    for (const name of [
+      "monitor",
+      "monitor/maximum",
+      "keyboard/65",
+      "mouse/large",
+      "mousepad/xxl",
+      "pc-case/mini-itx",
+    ]) {
+      f.load(name);
+      expect(f.scene.getState().objects).toHaveLength(1);
+    }
+    for (const name of ["constructor", "keyboard/500", "mouse/large/extra"])
+      expect(() => f.load(name)).toThrow();
+    f.release();
+  });
+
+  it("never interprets extra studio data in any object geometry, instance or material", () => {
+    const files = readCatalogFiles();
+    const changed = validateCatalog({
+      ...files,
+      studio: {
+        ...(files.studio as object),
+        segments: 999,
+        width: 99999,
+        fans: -1,
+        objects: { keys: 0 },
+        color: "#ff0000",
+      },
+    });
+    if (!changed.ok) throw new Error("Expected additional studio annotations to be accepted");
+    const a = fixture();
+    const b = fixture("reference", changed.value);
+    for (const child of a.layer.root.children) {
+      const m = a.mesh(child.name);
+      const n = b.mesh(child.name);
+      expect(n.geometry.getAttribute("position").array).toEqual(
+        m.geometry.getAttribute("position").array,
+      );
+      expect(n.instanceMatrix.array).toEqual(m.instanceMatrix.array);
+      expect(n.instanceColor?.array).toEqual(m.instanceColor?.array);
+      expect((n.material as MeshStandardMaterial).color).toEqual(
+        (m.material as MeshStandardMaterial).color,
+      );
+    }
+    a.release();
+    b.release();
+  });
+
+  it("releases every shape, instance, texture and material on each of 100 remove cycles", () => {
+    const f = fixture("empty");
+    for (let cycle = 0; cycle < 100; cycle++) {
+      f.load("reference");
+      const resources = new Set(
+        f.layer.root.children
+          .flatMap((object) => {
+            const mesh = object as InstancedMesh;
+            const paint = mesh.material as MeshStandardMaterial;
+            return [mesh, mesh.geometry, paint, paint.map, paint.emissiveMap];
+          })
+          .filter((resource) => resource != null),
+      );
+      const disposed = [...resources].map((resource: { dispose(): void }) =>
+        vi.spyOn(resource, "dispose"),
+      );
+      f.load("empty");
+      expect(disposed.every((spy) => spy.mock.calls.length === 1)).toBe(true);
+      for (const spy of disposed) spy.mockRestore();
+      expect(f.layer.root.children).toHaveLength(0);
+    }
+    f.release();
+  });
+});

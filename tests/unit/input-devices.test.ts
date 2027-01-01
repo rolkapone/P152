@@ -104,7 +104,7 @@ describe("input devices (US-008)", () => {
   });
 
   it("keeps a square or rounded mat flat across the full range of thicknesses", () => {
-    for (const corner of [0, 1, 30]) {
+    for (const corner of [0, 0.2, 1, 30]) {
       for (const thickness of [2, 6]) {
         checkMat({ width: 200, depth: 200, corner, thickness });
         checkMat({ width: 1800, depth: 900, corner, thickness });

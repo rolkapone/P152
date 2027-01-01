@@ -6,7 +6,7 @@ export function matGeometries(spec: MatSpec): SlotGeometry[] {
   const { widthMm: w, depthMm: d, heightMm: h, cornerMm: radius } = spec;
   if (!radius) return [slotGeometry("surface", [box(w, h, d, 0, h / 2, 0)])];
   // The bevel stays inside the support outline. Circular arcs match the core corner test.
-  const bevel = 0.3;
+  const bevel = Math.min(0.3, radius / 2);
   const r = radius - bevel;
   const x = w / 2 - radius;
   const z = d / 2 - radius;

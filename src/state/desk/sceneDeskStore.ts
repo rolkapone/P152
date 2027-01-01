@@ -15,10 +15,16 @@
  * - `revision`: incremented by every geometry change, even in a burst.
  */
 import { create } from "zustand";
-import { sameDesk, type DeskSpec } from "../../core";
+import { sameDesk, type DeskSpec, type PlacedObject } from "../../core";
+
+export interface SceneObject extends PlacedObject {
+  readonly id: string;
+}
 
 export interface SceneDeskState {
   readonly desk: DeskSpec | null;
+  /** Supported objects in document order. The renderer never reads the setup itself. */
+  readonly objects: readonly SceneObject[];
   readonly groupReframes: boolean;
   readonly revision: number;
   setDesk(desk: DeskSpec, groupReframes?: boolean): boolean;
@@ -27,6 +33,7 @@ export interface SceneDeskState {
 export function createSceneDeskStore() {
   return create<SceneDeskState>()((set, get) => ({
     desk: null,
+    objects: [],
     groupReframes: false,
     revision: 0,
     setDesk(desk, groupReframes = false) {
