@@ -1,6 +1,6 @@
 # Sprint 4 — Ajouter les cinq premiers objets au bureau
 
-**En conception le 1er janvier 2027 · 0 / 16 points livrés.** Le PO a validé le périmètre et le budget ([décisions 61 à 63](../decisions.md)). La maquette et les modèles feront l’objet d’une présentation groupée au PO avant le code.
+**US-008 en cours le 1er janvier 2027 · 0 / 16 points livrés.** Le PO a validé le périmètre et le budget ([décisions 61 à 63](../decisions.md)).
 
 **Objectif.** Permettre de composer un premier setup à l’échelle réelle en ajoutant un écran, un boîtier PC, un clavier, une souris et un tapis depuis la bibliothèque.
 
@@ -18,8 +18,8 @@ Les relevés du compte sont globaux. Le coût d’une story et la consommation d
 
 ## Conception et réalisation
 
-1. Le [parcours UX](../design/ux/stories/US-010.md) fournit les dix critères d’ajout. Le designer UI et l’artiste technique préparent en parallèle la maquette et les aperçus des cinq objets.
-2. US-008 — l’ingénieur 3D vérifie les paramètres utilisables par les générateurs, calcule les empreintes, modélise les cinq types puis fournit la scène de test. La QA vérifie les objets et les budgets avant US-010.
+1. Le [parcours UX](../design/ux/stories/US-010.md) fournit les dix critères d’ajout. Le 1er janvier 2027, avant le code, l’équipe a présenté au PO la [maquette des cinq ajouts](../design/ui/maquettes/US-010.html) avec la [planche 3D et les vues de dessus](../design/3d/US-008.md).
+2. US-008 — sur `feature/US-008-objects`, l’ingénieur 3D vérifie les paramètres utilisables par les générateurs, calcule les empreintes, modélise les cinq types puis fournit la scène de test. La QA vérifie les objets et les budgets avant US-010.
 3. US-010 — sur une même branche, l’ingénieur 3D livre la commande de placement et le rendu, puis le développeur raccorde l’état et l’interface. Les tests distinguent la limite de 50 objets du scénario de performance à 20 objets.
 4. SEC-13 — le développeur traite successivement Vite, Vitest, TypeScript, jsdom et lint-staged. Pour chaque famille, le DevOps suit les PR correspondantes et la sécurité vérifie le verrou avant fusion.
 
@@ -29,8 +29,8 @@ Pour chaque tâche, un commit. Après la revue de code, contrôler en parallèle
 
 | Story | Voie | Statut | Cycles | Prochain agent | PR |
 |---|---|---|---|---|---|
-| US-008 | STANDARD | TODO | 0 / 3 | technical-artist | — |
-| US-010 | STANDARD | TODO | 0 / 3 | ui-designer | — |
+| US-008 | STANDARD | IN PROGRESS | 0 / 3 | graphics-engineer | — |
+| US-010 | STANDARD | TODO | 0 / 3 | graphics-engineer après US-008 | — |
 | SEC-13 | RENFORCÉE | TODO | 0 / 3 | developer après US-010 | — |
 
 ## Risques et suivi de la rétro

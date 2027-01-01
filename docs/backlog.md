@@ -11,7 +11,7 @@
 | Points livrés | **35 / 99 = 35,4 %**. Les deux premiers sprints ont livré 16 pts MVP chacun. Le Sprint 3 en ajoute 3 avec US-007. |
 | Vitesse moyenne | **14,7 pts par sprint**, maintenance incluse (16 + 16 + 12 sur trois sprints). |
 | Dernier sprint | [Sprint 3](sprints/sprint-3.md#revue) validé le 1er janvier 2027, **12 / 12 pts livrés** (#24, #26, #43, #47, #49). |
-| Sprint en cours | [Sprint 4](sprints/sprint-4.md) en conception, **0 / 16 pts livrés**. US-008 (8) puis US-010 (3) porteraient le MVP à 46 / 99 pts. SEC-13 (5) suit hors total MVP. |
+| Sprint en cours | [Sprint 4](sprints/sprint-4.md) · **0 / 16 pts livrés**. US-008 en cours (8) puis US-010 (3) porteraient le MVP à 46 / 99 pts. SEC-13 (5) suit hors total MVP. |
 | Projection MVP | 64 pts restants. À la vitesse moyenne observée, environ 5 sprints si toute la capacité va au MVP. L’estimation dépendra de la part de maintenance. |
 | Dernière mise à jour | 2027-01-01 au lancement du Sprint 4 ([décisions 61 à 63](decisions.md)). |
 
@@ -61,7 +61,7 @@ Statuts au 1er janvier 2027. Chaque ligne renvoie à la fiche de la story. La vo
 | US-005 | Shell de l'application en anglais | [UI] | RENFORCÉE | 8 | DONE | S2 | [fiche](archive/stories/US-005.md) |
 | US-006 | Choisir un bureau dans un catalogue | [UI][3D] | STANDARD | 5 | DONE | S2 | [fiche](archive/stories/US-006.md) |
 | US-007 | Dimensions personnalisées du bureau | [UI] | STANDARD | 3 | DONE | S3 | [fiche](archive/stories/US-007.md) |
-| US-008 | Modéliser 5 objets 3D paramétrables (écran, boîtier PC, clavier, souris, tapis) | [3D] | STANDARD | 8 | TODO | S4 | [fiche](stories/US-008.md) |
+| US-008 | Modéliser 5 objets 3D paramétrables (écran, boîtier PC, clavier, souris, tapis) | [3D] | STANDARD | 8 | IN PROGRESS | S4 | [fiche](stories/US-008.md) |
 | US-009 | Modéliser 4 objets 3D paramétrables (support manette, bras d’écran, paire d’enceintes, lampe) | [3D] | — | 5 | TODO | — | [fiche](stories/US-009.md) |
 | US-010 | Ajouter un objet à la scène | [UI][3D] | STANDARD | 3 | TODO | S4 | [fiche](stories/US-010.md) |
 | US-011 | Panneau de propriétés de l'objet | [UI] | — | 5 | TODO | — | [fiche](stories/US-011.md) |
