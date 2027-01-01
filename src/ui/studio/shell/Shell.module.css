@@ -166,6 +166,16 @@
   --dr: 0px;
 }
 
+/* Use the grid's actual toolbar height on error screens only. The canvas
+   continues to span both rows while loading and rendering. */
+.scene:has(
+  [data-scene-status="failed"],
+  [data-scene-status="unsupported"],
+  [data-scene-status="contextLost"]
+) {
+  grid-row: 2;
+}
+
 /* Free zone of the dock (read by the scene overlays): between the docked panes open on load. */
 @container app (min-width: 1024px) {
   .scene[data-free-left="panel"] {
@@ -429,6 +439,11 @@
 .add:focus-visible {
   outline-offset: calc(-1 * var(--focus-width));
   border-radius: var(--radius-md);
+}
+/* React Aria also marks the Tabs wrapper when a nested action has focus. */
+.tabs[data-focus-visible]:has(.add:focus-visible) {
+  outline: none;
+  box-shadow: none;
 }
 .add:hover {
   background: var(--color-fill-hover);

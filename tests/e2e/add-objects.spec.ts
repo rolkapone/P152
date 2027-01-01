@@ -96,8 +96,28 @@ test("library buttons place all five models, including mat supports, then fall b
   await page.setViewportSize({ width: 683, height: 384 });
   await page.keyboard.press("Escape");
   await expect(toggle(page)).toBeFocused();
-  await expect(page.getByRole("toolbar", { name: "View" })).toBeVisible();
+  const bar = page.getByRole("toolbar", { name: "View" });
+  await expect(bar).toBeVisible();
+  const gap = await bar.evaluate((e) => window.innerHeight - e.getBoundingClientRect().bottom);
+  expect(gap).toBe(info.project.name === "chromium-mobile" ? 8 : 20);
 });
+
+// Intersection alone cannot detect a badge obscured by the sticky header.
+async function expectCompactError(page: Page) {
+  const card = page.getByRole("alert");
+  await expect(card).toBeInViewport({ ratio: 1 });
+  const header = await page.getByRole("banner").boundingBox();
+  const bounds = await card.boundingBox();
+  expect(bounds!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+  const badge = card.locator('[data-icon="alert-triangle"]').locator("..");
+  await expect(badge).toBeInViewport({ ratio: 1 });
+  expect((await badge.boundingBox())!.height).toBe(32);
+  for (const action of await card.getByRole("button").all()) {
+    const box = await action.boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    expect(box!.y + box!.height + 8).toBeLessThanOrEqual(page.viewportSize()!.height);
+  }
+}
 
 test.describe("touch library", () => {
   test.use({ hasTouch: true });
@@ -127,7 +147,8 @@ test.describe("touch library", () => {
     await expect(error).toHaveText("Couldn’t add Desk mat. Try again.");
     await expect(error).toBeInViewport({ ratio: 1 });
     await expect(mat).toBeInViewport({ ratio: 1 });
-    await page.setViewportSize({ width: narrow ? 568 : 390, height: 320 });
+    const landscape = { width: narrow ? 568 : 390, height: 320 };
+    await page.setViewportSize(landscape);
     await page.getByRole("tab", { name: "Objects" }).focus();
     for (const name of names) {
       await page.keyboard.press("Tab");
@@ -137,6 +158,10 @@ test.describe("touch library", () => {
       await expect(row).toBeInViewport({ ratio: 1 });
       expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
+    await expect(mat).toHaveCSS("outline-style", "solid");
+    const tabs = page.getByRole("tablist").locator("..");
+    await expect(tabs).toHaveCSS("outline-style", "none");
+    await expect(tabs).toHaveCSS("box-shadow", "none");
     await expect(error).toBeInViewport({ ratio: 1 });
     await expect(page.getByText("0 objects on desk", { exact: true })).toBeInViewport({ ratio: 1 });
     await mat.tap();
@@ -148,6 +173,21 @@ test.describe("touch library", () => {
     await page.keyboard.press("Escape");
     await expect(toggle(page)).toBeFocused();
     await expect(retry).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize(landscape);
+    await expectCompactError(page);
+    await retry.press("Enter");
+    const reload = page.getByRole("button", { name: "Reload page" });
+    await expect(reload).toBeVisible();
+    await expectCompactError(page);
+    await openDrawer(page);
+    await expect(reload).toHaveCount(0);
+    await mat.press("Escape");
+    await expect(toggle(page)).toBeFocused();
+    await expectCompactError(page);
+    await retry.press("Tab");
+    await expect(reload).toBeFocused();
+    await expect(reload).toHaveCSS("outline-style", "solid");
+    await expectCompactError(page);
     await page.setViewportSize({ width: 1024, height: 768 });
     await expect(page.getByRole("region", { name: "Properties" })).toContainText(
       "900 × 400 × 4 mm",

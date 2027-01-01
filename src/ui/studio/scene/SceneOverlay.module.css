@@ -27,16 +27,14 @@
   cursor: default;
 }
 
-@media (max-height: 550px) {
-  .screen:has(.card) {
-    top: var(--topbar-h);
-    overflow-y: auto;
-    align-items: safe center;
-  }
-  .screen .card {
-    padding: var(--space-3);
-    gap: var(--space-2);
-  }
+.screen:has(.card) {
+  overflow-y: auto;
+  align-items: safe center;
+  scroll-padding-block: var(--space-2);
+}
+
+.cardHeading {
+  display: contents;
 }
 
 .loading {
@@ -113,6 +111,39 @@
   }
 }
 
+/* Keep both actions in view below the two-row toolbar, with room for
+   the outer focus ring. Larger type may still scroll inside the screen. */
+@media (max-height: 550px) {
+  .screen:has(.card) {
+    padding-block: var(--space-1);
+  }
+  .card {
+    padding: var(--space-2);
+    gap: var(--space-1);
+  }
+  .cardHeading {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .badge {
+    flex: none;
+    width: var(--control-sm);
+    height: var(--control-sm);
+  }
+  .cardBody {
+    font: var(--font-subheadline);
+    letter-spacing: var(--tracking-subheadline);
+    font-feature-settings: var(--font-features);
+  }
+  .cardActions {
+    margin-top: 0;
+  }
+  .cardActions button {
+    min-height: var(--control-lg);
+  }
+}
+
 /* ---- Dock: view bar at the bottom centre, tip above it ---- */
 /* DOM order = Tab order (bar, then tip: UX-3); column-reverse draws the tip above the bar.
    Centred in the free zone between the docked panes (--dl / --dr, set by the Studio shell). */
@@ -130,6 +161,12 @@
 
 .dock > * {
   pointer-events: auto;
+}
+
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 400px) {
+  .dock {
+    bottom: var(--space-2);
+  }
 }
 
 @media (pointer: coarse) {
