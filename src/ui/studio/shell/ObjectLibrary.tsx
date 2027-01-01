@@ -10,7 +10,7 @@ type Type = ObjectSpec["type"];
 const groups = [
   ["essentials", ["monitor", "keyboard", "mouse"]],
   ["computer", ["pc-case"]],
-  ["accessories", ["mousepad", "monitor-arm"]],
+  ["accessories", ["mousepad", "monitor-arm", "speakers", "lamp", "controller-stand"]],
 ] as const satisfies readonly [string, readonly Type[]][];
 
 const messages = {
@@ -19,7 +19,18 @@ const messages = {
   noRoom: "objects.noRoom",
   noRoomCase: "objects.noRoomCase",
   noRoomArm: "objects.noRoomArm",
+  noRoomSpeakers: "objects.noRoomSpeakers",
+  noRoomLamp: "objects.noRoomLamp",
+  noRoomStand: "objects.noRoomStand",
 } as const;
+
+const refusals: Partial<Record<Type, keyof typeof messages>> = {
+  "pc-case": "noRoomCase",
+  "monitor-arm": "noRoomArm",
+  speakers: "noRoomSpeakers",
+  lamp: "noRoomLamp",
+  "controller-stand": "noRoomStand",
+};
 
 interface Feedback {
   type: Type;
@@ -40,9 +51,7 @@ export function ObjectLibrary() {
   function activate(type: Type) {
     const outcome = add(type);
     if (outcome === "limit") return;
-    let result: Feedback["result"] = outcome;
-    if (outcome === "noRoom" && type === "pc-case") result = "noRoomCase";
-    if (outcome === "noRoom" && type === "monitor-arm") result = "noRoomArm";
+    const result = outcome === "noRoom" ? (refusals[type] ?? outcome) : outcome;
     setLast((prev) => ({ type, result, attempt: (prev?.attempt ?? 0) + 1 }));
   }
 

@@ -59,6 +59,8 @@ export function addObject(
   }
   const plan = planAddition(desk, spec, scene, mountIndex);
   if (!plan) return err("noRoom");
+  if (plan.spacingMm !== undefined) params["spacing"] = plan.spacingMm;
+  if (plan.reachMm !== undefined) params["reach"] = plan.reachMm;
   const objects = [...setup.objects];
   if (mountIndex !== undefined) {
     const screen = objects[mountIndex]!;

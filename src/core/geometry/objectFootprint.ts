@@ -3,6 +3,7 @@ import type { ObjectSpec } from "../catalog/object";
 import type { Transform } from "../schema/setupV1";
 import type { PointMm } from "./deskFootprint";
 import { armVolumes } from "./monitorArm";
+import { cabinetPoses, lampVolumes } from "./accessories";
 
 export interface FootprintPart {
   readonly role: "base" | "overhang";
@@ -38,15 +39,34 @@ export function objectFootprint(
     front: number,
     bottom: number,
     top: number,
+    centerX = 0,
+    turn = 0,
+    centerZ = 0,
   ): FootprintPart => {
     const x = width / 2;
+    const u = Math.cos(turn);
+    const v = Math.sin(turn);
+    const corner = (dx: number, dz: number) =>
+      at(centerX + u * dx + v * dz, centerZ - v * dx + u * dz);
     return {
       role,
-      corners: [at(-x, back), at(x, back), at(x, front), at(-x, front)],
+      corners: [corner(-x, back), corner(x, back), corner(x, front), corner(-x, front)],
       minY: supportHeightMm + bottom,
       maxY: supportHeightMm + top,
     };
   };
+  if (spec.type === "speakers") {
+    const d = spec.depthMm / 2;
+    return cabinetPoses(spec).map(({ x, turn }) =>
+      part("base", spec.widthMm, -d, d, 0, spec.heightMm, x, turn),
+    );
+  }
+  if (spec.type === "lamp") {
+    const { base, stem, beam, head } = lampVolumes(spec);
+    return [base, stem, ...(beam ? [beam] : []), head].map(({ x, width, depth, bottom, top }) =>
+      part(bottom === 0 ? "base" : "overhang", width, -depth / 2, depth / 2, bottom, top, x),
+    );
+  }
   const base = spec.type === "monitor" || spec.type === "monitor-arm" ? spec.base : spec;
   const out: FootprintPart[] = [];
   if (base) {
@@ -59,17 +79,7 @@ export function objectFootprint(
   }
   if (spec.type === "monitor-arm") {
     for (const { width, depth, x, z, bottom, top, angle } of armVolumes(spec)) {
-      const u = Math.cos(angle);
-      const v = Math.sin(angle);
-      const corner = (dx: number, dz: number) => at(x + u * dx - v * dz, z + v * dx + u * dz);
-      const w = width / 2;
-      const d = depth / 2;
-      out.push({
-        role: "overhang",
-        corners: [corner(-w, -d), corner(w, -d), corner(w, d), corner(-w, d)],
-        minY: supportHeightMm + bottom,
-        maxY: supportHeightMm + top,
-      });
+      out.push(part("overhang", width, -depth / 2, depth / 2, bottom, top, x, -angle, z));
     }
   }
   return out;

@@ -242,8 +242,9 @@ describe("addObject (US-010)", () => {
         transform: item.transform,
       }));
       for (const item of scene) {
-        if (item.spec.type === "monitor-arm") throw new Error("Unexpected arm in US-010 study");
-        const [x, z, height] = study[item.spec.type];
+        const key = item.spec.type;
+        if (!Object.hasOwn(study, key)) throw new Error("Unexpected type in US-010 study");
+        const [x, z, height] = study[key as keyof typeof study];
         expect(item.transform).toEqual({ x, z, rotationY: 0 });
         expect(objectSupportHeightMm(item, scene)).toBe(height);
       }
@@ -293,7 +294,7 @@ describe("addObject (US-010)", () => {
       expect(addObject(first, catalog, "mouse", id, later)).toEqual(invalid);
     }
     expect(addObject(first, catalog, "mouse", uuid(2), "yesterday")).toEqual(invalid);
-    expect(addObject(first, catalog, "lamp" as Kind, uuid(2), later)).toEqual(invalid);
+    expect(addObject(first, catalog, "unknown" as Kind, uuid(2), later)).toEqual(invalid);
     expect(
       addObject(first, { ...catalog, objectTypes: new Map() }, "mouse", uuid(2), later),
     ).toEqual(invalid);

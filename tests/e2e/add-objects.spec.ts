@@ -110,6 +110,34 @@ async function openLibrary(page: Page) {
   await page.getByRole("tab", { name: "Objects" }).click();
 }
 
+for (const [name, mesh, x, z] of [
+  ["Speakers", "speakers:body", 0, -205],
+  ["Desk lamp", "lamp:shade", 600, 50],
+  ["Controller stand", "controller-stand:body", -515, 100],
+] as const) {
+  test("places " + name + " from Accessories on the default desk", async ({ page }) => {
+    await openLibrary(page);
+    await button(page, name).click();
+    await expect(page.getByText(name + " added", { exact: true })).toBeVisible();
+    await expect(page.getByText("1 object on desk", { exact: true })).toBeVisible();
+    await expect.poll(() => origins(page, mesh)).toEqual([[x, 740, z]]);
+  });
+}
+
+test("the lamp stays on the right beside the mounted screen and speakers", async ({ page }) => {
+  await openLibrary(page);
+  for (const name of ["Monitor", "Monitor arm", "Keyboard", "Mouse", "Desk mat", "Speakers"])
+    await button(page, name).click();
+  await expect.poll(() => origins(page, "monitor:screen")).toEqual([[45, 740, -210]]);
+  await button(page, "Desk lamp").click();
+  await expect(page.getByText("Desk lamp added", { exact: true })).toBeVisible();
+  await expect.poll(() => origins(page, "lamp:shade")).toEqual([[600, 740, 50]]);
+  expect(await origins(page, "monitor:screen")).toEqual([[45, 740, -210]]);
+  expect(await origins(page, "mousepad:surface")).toEqual([[70, 740, 105]]);
+  expect(await origins(page, "keyboard:body")).toEqual([[45, 744, 120]]);
+  expect(await origins(page, "mouse:body")).toEqual([[395, 744, 110]]);
+});
+
 test("the arm replaces the selected monitor stand on the rear edge", async ({ page }) => {
   await openLibrary(page);
   await button(page, "Monitor").click();

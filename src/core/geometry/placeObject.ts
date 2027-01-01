@@ -1,7 +1,8 @@
 /** Deterministic placement in the desk frame, in mm (US-010, ADR-3D-06). */
 import type { DeskSpec } from "../catalog/desk";
-import type { MonitorArmSpec, ObjectSpec } from "../catalog/object";
+import type { LampSpec, MonitorArmSpec, ObjectSpec, SpeakersSpec } from "../catalog/object";
 import type { Transform } from "../schema/setupV1";
+import { accessoryTranslations } from "./accessories";
 import { deskFootprint, type PointMm, type RectMm } from "./deskFootprint";
 import { mountedMonitor } from "./monitorArm";
 import {
@@ -15,6 +16,9 @@ import {
 const STUDY: Record<ObjectSpec["type"], PointMm> = {
   monitor: [45, -220],
   "monitor-arm": [-355, -320],
+  "controller-stand": [-515, 100],
+  speakers: [0, -205],
+  lamp: [600, 50],
   keyboard: [45, 120],
   mouse: [395, 110],
   "pc-case": [-535, -65],
@@ -38,8 +42,8 @@ interface Obstacle {
   axes: readonly PointMm[];
 }
 
-// Unlike the other parts, the traverse is angled even with an unrotated clamp.
-function armAxes(part: FootprintPart): PointMm[] {
+// The traverse and the two cabinets have their own axes even at zero object rotation.
+function partAxes(part: FootprintPart): PointMm[] {
   const [x, z] = part.corners[0]!;
   const dx = part.corners[1]![0] - x;
   const dz = part.corners[1]![1] - z;
@@ -54,22 +58,25 @@ function armAxes(part: FootprintPart): PointMm[] {
 function obstacles(scene: readonly PlacedObject[]): Obstacle[] {
   return scene.flatMap((owner) => {
     const { spec, transform } = owner;
-    const axes: PointMm[] = [
-      [1, 0],
-      [0, 1],
-    ];
-    if (transform.rotationY % 90 !== 0) {
-      const angle = (transform.rotationY * Math.PI) / 180;
-      const c = Math.cos(angle);
-      const s = Math.sin(angle);
-      axes.push([c, -s], [s, c]);
-    }
     return objectFootprint(spec, transform, objectSupportHeightMm(owner, scene)).map((part) => ({
       owner,
       part,
-      axes: spec.type === "monitor-arm" ? axes.concat(armAxes(part)) : axes,
+      axes: [[1, 0], [0, 1], ...partAxes(part)] as PointMm[],
     }));
   });
+}
+
+function isAccessory(spec: ObjectSpec) {
+  return spec.type === "speakers" || spec.type === "lamp" || spec.type === "controller-stand";
+}
+
+function canHidePanel(spec: ObjectSpec) {
+  return (
+    spec.type !== "monitor" &&
+    spec.type !== "keyboard" &&
+    spec.type !== "mouse" &&
+    spec.type !== "mousepad"
+  );
 }
 
 /** A panel needs an unobstructed view along its own +Z, including on an L return. */
@@ -78,7 +85,9 @@ function blockedView(
   fixed: FootprintPart,
   rotationY: number,
   gap: number,
+  panel: "moving" | "fixed" | "both",
   line: (nx: number, nz: number, offset: number) => void,
+  accessory = false,
 ) {
   const radians = (rotationY * Math.PI) / 180;
   const nx = Math.cos(radians);
@@ -93,16 +102,26 @@ function blockedView(
     const u = nx * x + nz * z;
     return u > low + ROUND_OFF && u < high - ROUND_OFF;
   };
-  if (moving.role === "overhang" && fixed.role === "overhang") return overlaps;
+  if (panel === "both") return overlaps;
 
-  // Only a case entirely behind the screen can share its projected width.
   // Reverse the translation when the moving part is the screen.
-  const sign = fixed.role === "overhang" ? 1 : -1;
+  const sign = panel === "fixed" ? 1 : -1;
   const fx = -nz * sign;
   const fz = nx * sign;
+  const tall = (lift: number) =>
+    panel === "fixed" ? moving.maxY + lift > fixed.minY : fixed.maxY > moving.minY + lift;
+  if (accessory) {
+    // A low base can share the panel's width only when wholly in front of it.
+    const base = (panel === "fixed" ? moving : fixed).role === "base";
+    const front = range(fixed, fx, fz)[1] - range(moving, fx, fz)[0];
+    if (base) line(fx, fz, front);
+    return (x: number, z: number, lift: number) =>
+      overlaps(x, z) && (tall(lift) || (base && fx * x + fz * z < front - ROUND_OFF));
+  }
   const behind = range(fixed, fx, fz)[0] - range(moving, fx, fz)[1];
   line(fx, fz, behind);
-  return (x: number, z: number) => overlaps(x, z) && fx * x + fz * z > behind + ROUND_OFF;
+  return (x: number, z: number, lift: number) =>
+    tall(lift) && overlaps(x, z) && fx * x + fz * z > behind + ROUND_OFF;
 }
 
 /**
@@ -118,9 +137,8 @@ function placementSpace(
   fixed: readonly Obstacle[],
   pads: readonly PlacedObject[],
   panelGap = 0,
-  origin: Transform = { x: 0, z: 0, rotationY: preferred.rotationY },
+  moving = objectFootprint(spec, { x: 0, z: 0, rotationY: preferred.rotationY }),
 ) {
-  const moving = objectFootprint(spec, origin);
   const lines = new Map<string, Line>();
   const line = (nx: number, nz: number, offset: number) =>
     lines.set([nx, nz, offset.toFixed(7)].join(), [nx, nz, offset]);
@@ -136,23 +154,75 @@ function placementSpace(
       line(0, 1, zone.maxZ - front);
     }
   }
-  // Screens must also clear each other's view. Compare the panel projections
-  // along each screen's horizontal axis, even when the volumes are far apart.
-  const blocked: ((x: number, z: number) => boolean)[] = [];
-  const conflicts = moving.flatMap((part) =>
-    fixed.map(({ owner, part: other, axes }) => {
+  const blocked: ((x: number, z: number, lift: number) => boolean)[] = [];
+  // Four corners on the L do not guarantee that a tilted edge clears the notch.
+  const wing = zones[1];
+  if (wing) {
+    const main = zones[0]!;
+    const left = wing.minX === main.minX;
+    const x0 = left ? wing.maxX : main.minX;
+    const x1 = left ? main.maxX : wing.minX;
+    const notch: FootprintPart = {
+      role: "base",
+      minY: 0,
+      maxY: 0,
+      corners: [
+        [x0, wing.minZ],
+        [x1, wing.minZ],
+        [x1, wing.maxZ],
+        [x0, wing.maxZ],
+      ],
+    };
+    for (const part of moving) {
+      const tilted = partAxes(part);
+      if (!tilted.length || spec.type === "monitor-arm") continue;
+      const axes: PointMm[] = [[1, 0], [0, 1], ...tilted];
+      const strips = axes.map(([nx, nz]): Strip => {
+        const [a, b] = range(part, nx, nz);
+        const [c, d] = range(notch, nx, nz);
+        line(nx, nz, c - b);
+        line(nx, nz, d - a);
+        return [nx, nz, c - b, d - a];
+      });
+      blocked.push((x, z) => !separated(strips, x, z, ROUND_OFF));
+    }
+  }
+  const conflicts = moving.flatMap((part) => {
+    // At desk height the lamp cannot be lifted. Ignore low objects under
+    // its beam and head, but always keep the panel's visibility constraint.
+    const relevant =
+      spec.type === "lamp"
+        ? fixed.filter(
+            ({ owner, part: other }) => owner.spec.type === "monitor" || part.minY < other.maxY,
+          )
+        : fixed;
+    return relevant.map(({ owner, part: other, axes }) => {
       const panel = spec.type === "monitor" && part.role === "overhang";
       const fixedPanel = owner.spec.type === "monitor" && other.role === "overhang";
       if (panel && fixedPanel) {
         const angles = new Set([preferred.rotationY, owner.transform.rotationY]);
         for (const angle of angles)
-          blocked.push(blockedView(part, other, angle, angles.size === 1 ? panelGap : 0, line));
-      } else if (panel && owner.spec.type === "pc-case") {
-        blocked.push(blockedView(part, other, preferred.rotationY, 0, line));
-      } else if (fixedPanel && spec.type === "pc-case") {
-        blocked.push(blockedView(part, other, owner.transform.rotationY, 0, line));
+          blocked.push(
+            blockedView(part, other, angle, angles.size === 1 ? panelGap : 0, "both", line),
+          );
+      } else if (
+        panel &&
+        canHidePanel(owner.spec) &&
+        (other.maxY > part.minY || isAccessory(owner.spec))
+      ) {
+        blocked.push(
+          blockedView(part, other, preferred.rotationY, 0, "moving", line, isAccessory(owner.spec)),
+        );
+      } else if (
+        fixedPanel &&
+        canHidePanel(spec) &&
+        (part.maxY > other.minY || isAccessory(spec))
+      ) {
+        blocked.push(
+          blockedView(part, other, owner.transform.rotationY, 0, "fixed", line, isAccessory(spec)),
+        );
       }
-      const separating = spec.type === "monitor-arm" ? axes.concat(armAxes(part)) : axes;
+      const separating = axes.concat(partAxes(part));
       const strips: Strip[] = separating.map(([nx, nz]) => {
         const [a, b] = range(part, nx, nz);
         const [c, d] = range(other, nx, nz);
@@ -171,10 +241,14 @@ function placementSpace(
         return [nx, nz, c - b, d - a];
       });
       return { part, other, owner, strips };
-    }),
-  );
-  const fits = (x: number, z: number) => {
-    if (blocked.some((test) => test(x, z))) return false;
+    });
+  });
+  const bounds =
+    zones.length === 1 && isAccessory(spec)
+      ? accessoryTranslations(zones[0]!, moving, ROUND_OFF)
+      : null;
+  const supported = (x: number, z: number) => {
+    if (bounds) return bounds.contains(x, z);
     // Only the shoe needs support. Raised arm hardware still participates in SAT below.
     // The panel has its own placement space and must stay inside the desk outline.
     for (const part of moving) {
@@ -192,18 +266,17 @@ function placementSpace(
           return false;
       }
     }
+    return true;
+  };
+  const fits = (x: number, z: number) => {
+    if (!supported(x, z)) return false;
     const candidate = { spec, transform: { x, z, rotationY: preferred.rotationY } };
     const lift = pads.length ? objectSupportHeightMm(candidate, pads) : 0;
+    if (blocked.some((test) => test(x, z, lift))) return false;
     for (const { part, other, owner, strips } of conflicts) {
       if (part.maxY + lift <= other.minY + TOLERANCE || part.minY + lift >= other.maxY - TOLERANCE)
         continue;
-      if (
-        strips.some(([nx, nz, low, high]) => {
-          const projection = nx * x + nz * z;
-          return projection <= low + TOLERANCE || projection >= high - TOLERANCE;
-        })
-      )
-        continue;
+      if (separated(strips, x, z)) continue;
       // In reverse order, a new pad can lift a compatible device without translating it.
       if (spec.type === "mousepad" && objectSupportHeightMm(owner, [candidate]) >= spec.heightMm)
         continue;
@@ -211,7 +284,16 @@ function placementSpace(
     }
     return true;
   };
-  return { fits, edges: [...lines.values()] };
+  const edges = [...lines.values()];
+  return { fits, edges: bounds ? edges.filter(bounds.intersects) : edges };
+}
+
+function separated(strips: readonly Strip[], x: number, z: number, tolerance = TOLERANCE) {
+  for (const strip of strips) {
+    const projection = strip[0] * x + strip[1] * z;
+    if (projection <= strip[2] + tolerance || projection >= strip[3] - tolerance) return true;
+  }
+  return false;
 }
 
 function* contacts(
@@ -250,7 +332,14 @@ function search(
   pads: readonly PlacedObject[],
   project = false,
 ): Transform | null {
-  const { fits, edges } = placementSpace(zones, spec, preferred, fixed, pads);
+  return nearest(placementSpace(zones, spec, preferred, fixed, pads), preferred, project);
+}
+
+function nearest(
+  { fits, edges }: ReturnType<typeof placementSpace>,
+  preferred: Transform,
+  project: boolean,
+): Transform | null {
   let best: Transform | null = null;
   let distance = Infinity;
   for (const [x, z] of contacts(edges, preferred, project)) {
@@ -267,6 +356,8 @@ function search(
 
 interface PlacementPlan {
   transform: Transform;
+  spacingMm?: number;
+  reachMm?: number;
   /** Scene index to replacement x. Keep all other fields and identities intact. */
   shifts: ReadonlyMap<number, number>;
 }
@@ -408,11 +499,127 @@ function fitArm(
     if (panel.spec.heightMm <= panel.spec.panel.heightMm) return null;
     slots.push({
       offset: 0,
-      ...placementSpace([main], panel.spec, target, fixed, [], 0, panel.transform),
+      ...placementSpace(
+        [main],
+        panel.spec,
+        target,
+        fixed,
+        [],
+        0,
+        objectFootprint(panel.spec, panel.transform),
+      ),
     });
   }
   const center = fitRow(slots, x, z);
   return center === null ? null : { transform: { ...target, x: center }, shifts: new Map() };
+}
+
+/** Project each cabinet's free space onto the pair axis. Its extrema occur at
+ * contact vertices. This bounds all pitches before trying the 10 mm steps. */
+function pitchBounds(
+  zones: readonly RectMm[],
+  spec: SpeakersSpec,
+  preferred: Transform,
+  fixed: readonly Obstacle[],
+) {
+  const origin = { x: 0, z: 0, rotationY: preferred.rotationY };
+  const parts = objectFootprint({ ...spec, spacingMm: 0 }, origin);
+  const extent = (part: FootprintPart) => {
+    const { fits, edges } = placementSpace(zones, spec, preferred, fixed, [], 0, [part]);
+    let min = Infinity;
+    let max = -Infinity;
+    for (const [x, z] of contacts(edges, preferred, false)) {
+      const u = preferred.rotationY === 0 ? x : preferred.rotationY === 90 ? -z : z;
+      if ((u < min || u > max) && fits(x, z)) {
+        min = Math.min(min, u);
+        max = Math.max(max, u);
+      }
+    }
+    return { min, max };
+  };
+  const left = extent(parts[0]!);
+  const right = extent(parts[1]!);
+  return { min: right.min - left.max - ROUND_OFF, max: right.max - left.min + ROUND_OFF };
+}
+
+/** Minimise distance from the study first, then retain the longest feasible reach.
+ * The 100 mm lower limit applies only to automatic adjustment at insertion. */
+function fitLamp(
+  desk: DeskSpec,
+  spec: LampSpec,
+  scene: readonly PlacedObject[],
+): PlacementPlan | null {
+  const zones = deskFootprint(desk);
+  const fixed = obstacles(scene);
+  const preferred = studyPosition(desk, zones[0]!, spec);
+  const poses = [preferred];
+  if (desk.shape === "corner")
+    poses.push({ ...preferred, rotationY: desk.orientation === "left" ? 90 : -90 });
+  for (const pose of poses) {
+    // The base and stem are independent of reach. Their nearest feasible
+    // location bounds the distance for every head and beam configuration.
+    const upright = objectFootprint(spec, { ...pose, x: 0, z: 0 }).slice(0, 2);
+    const closest = nearest(placementSpace(zones, spec, pose, fixed, [], 0, upright), pose, true);
+    if (!closest) continue;
+    const spaces = [];
+    for (
+      let reachMm = spec.reachMm;
+      reachMm >= Math.min(100, spec.reachMm);
+      reachMm -= spec.reachStepMm
+    ) {
+      const space = placementSpace(zones, { ...spec, reachMm }, pose, fixed, []);
+      if (space.fits(closest.x, closest.z))
+        return { transform: closest, reachMm, shifts: new Map() };
+      spaces.push({ space, reachMm });
+    }
+    let best: PlacementPlan | null = null;
+    let distance = Infinity;
+    for (const { space, reachMm } of spaces) {
+      const transform = nearest(space, pose, true);
+      if (!transform) continue;
+      const score = distanceSquared(pose, transform);
+      if (score >= distance) continue;
+      best = { transform, reachMm, shifts: new Map() };
+      distance = score;
+    }
+    if (best) return best;
+  }
+  return null;
+}
+
+/** Before crossing to the left, check whether the study mat can clear the
+ * lamp's foot at the target. Preserve all supported objects and custom poses. */
+function planLamp(
+  desk: DeskSpec,
+  spec: LampSpec,
+  scene: readonly PlacedObject[],
+): PlacementPlan | null {
+  const plan = fitLamp(desk, spec, scene);
+  if (plan && plan.transform.x >= 0) return plan;
+  const zones = deskFootprint(desk);
+  const target = studyPosition(desk, zones[0]!, spec);
+  const index = scene.findIndex((item) => item.spec.type === "mousepad");
+  const mat = scene[index];
+  if (!mat || mat.spec.type !== "mousepad") return plan;
+  const pose = studyPosition(desk, zones[0]!, mat.spec);
+  if (mat.transform.rotationY !== 0 || distanceSquared(mat.transform, pose) > ROUND_OFF)
+    return plan;
+  const x = target.x - (spec.widthMm + mat.spec.widthMm) / 2;
+  if (x >= pose.x || Math.abs(target.z - pose.z) >= (spec.depthMm + mat.spec.depthMm) / 2)
+    return plan;
+  const others = scene.toSpliced(index, 1);
+  const space = placementSpace(zones, mat.spec, pose, obstacles(others), []);
+  if (!space.fits(x, pose.z)) return plan;
+  const shifted = scene.with(index, { spec: mat.spec, transform: { ...pose, x } });
+  if (
+    others.some(
+      (item) => objectSupportHeightMm(item, scene) !== objectSupportHeightMm(item, shifted),
+    )
+  )
+    return plan;
+  const alternative = fitLamp(desk, spec, shifted);
+  if (!alternative || distanceSquared(alternative.transform, target) > ROUND_OFF) return plan;
+  return { ...alternative, shifts: new Map([[index, x]]) };
 }
 
 /** Plan the addition and any horizontal moves before committing a document change. */
@@ -423,12 +630,41 @@ export function planAddition(
   mountIndex?: number,
 ): PlacementPlan | null {
   if (spec.type === "monitor-arm") return fitArm(deskFootprint(desk)[0]!, spec, scene, mountIndex);
+  if (spec.type === "lamp") return planLamp(desk, spec, scene);
+  if (spec.type === "speakers") {
+    const zones = deskFootprint(desk);
+    const preferred = studyPosition(desk, zones[0]!, spec);
+    const fixed = obstacles(scene);
+    const transform = fitAccessory(desk, zones, spec, preferred, fixed);
+    if (transform) return { transform, shifts: new Map() };
+    const spacing = spec.spacingRange;
+    const step = spacing.step;
+    const pitch = spec.spacingMm;
+    const poses = [preferred];
+    if (desk.shape === "corner")
+      poses.push({ ...preferred, rotationY: desk.orientation === "left" ? 90 : -90 });
+    const options = poses.map((pose) => ({ pose, ...pitchBounds(zones, spec, pose, fixed) }));
+    for (
+      let delta = step;
+      delta <= Math.max(pitch - spacing.min, spacing.max - pitch);
+      delta += step
+    ) {
+      for (const spacingMm of [pitch - delta, pitch + delta]) {
+        if (spacingMm < spacing.min || spacingMm > spacing.max) continue;
+        for (const { pose, min, max } of options) {
+          if (spacingMm < min || spacingMm > max) continue;
+          const transform = search(zones, { ...spec, spacingMm }, pose, fixed, [], true);
+          if (transform) return { transform, spacingMm, shifts: new Map() };
+        }
+      }
+    }
+    return null;
+  }
   const hasMonitor = scene.some((item) => item.spec.type === "monitor");
   const hasArm = scene.some((item) => item.spec.type === "monitor-arm");
   const addingCase = spec.type === "pc-case" && (hasMonitor || hasArm);
   const addingScreen =
-    spec.type === "monitor" &&
-    (hasMonitor || hasArm || scene.some((item) => item.spec.type === "pc-case"));
+    spec.type === "monitor" && (hasMonitor || scene.some((item) => canHidePanel(item.spec)));
   if (!addingCase && !addingScreen) {
     const transform = placeObject(desk, spec, scene);
     return transform && { transform, shifts: new Map() };
@@ -443,7 +679,14 @@ export function planAddition(
   const preferred = studyPosition(desk, main, spec);
   const turned = { ...preferred, rotationY };
   if (addingCase || !hasMonitor) {
-    const straight = search(zones, spec, preferred, fixed, pads, addingCase);
+    const straight = search(
+      zones,
+      spec,
+      preferred,
+      fixed,
+      pads,
+      addingCase || scene.some((item) => item.spec.type === "speakers"),
+    );
     if (straight && (!addingCase || straight === preferred))
       return { transform: straight, shifts: new Map() };
     const rotated = search(zones, spec, turned, fixed, pads, addingCase);
@@ -503,7 +746,26 @@ function studyPosition(desk: DeskSpec, main: RectMm, spec: ObjectSpec): Transfor
   };
 }
 
-/** Single-object placement. Only desk-supported objects allow the legacy centre fallback. */
+function fitAccessory(
+  desk: DeskSpec,
+  zones: readonly RectMm[],
+  spec: ObjectSpec,
+  preferred: Transform,
+  fixed: readonly Obstacle[],
+) {
+  const straight = search(zones, spec, preferred, fixed, [], true);
+  if (straight || desk.shape === "rect") return straight;
+  return search(
+    zones,
+    spec,
+    { ...preferred, rotationY: desk.orientation === "left" ? 90 : -90 },
+    fixed,
+    [],
+    true,
+  );
+}
+
+/** Single-object placement without changing parameters. */
 export function placeObject(
   desk: DeskSpec,
   spec: ObjectSpec,
@@ -514,6 +776,7 @@ export function placeObject(
   if (spec.type === "monitor-arm") return fitArm(main, spec, scene)?.transform ?? null;
   const preferred = studyPosition(desk, main, spec);
   const fixed = obstacles(scene);
+  if (isAccessory(spec)) return fitAccessory(desk, zones, spec, preferred, fixed);
   const pads = scene.filter((item) => item.spec.type === "mousepad");
   const rotationY = desk.shape === "corner" && desk.orientation === "left" ? 90 : -90;
   return (
