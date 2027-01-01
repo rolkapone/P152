@@ -7,3 +7,4 @@ export {
   setDesk,
   type SetDeskError,
 } from "./desk";
+export { addObject, type AddObjectError } from "./addObject";

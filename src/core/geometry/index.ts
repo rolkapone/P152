@@ -15,3 +15,4 @@ export {
   type FootprintPart,
   type PlacedObject,
 } from "./objectFootprint";
+export { placeObject } from "./placeObject";
