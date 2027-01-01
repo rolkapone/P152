@@ -71,15 +71,21 @@ test("UX-1/2/3/4/7 off-centre grip, mat, live dimensions, fixed camera and one a
   await expect(page.locator("g[data-selected] path").first()).toHaveAttribute("d", /^M/);
 });
 
-test("UX-4/7/8 Shift re-resolves without moving the mouse, Escape rolls back and Snap off persists", async ({
-  page,
-}) => {
-  await start(page, ["Keyboard"]);
-  const snap = button(page, "Snap");
+/** Turns the only keyboard to 30° from the panel and returns its Rotation field. */
+async function rotateKeyboard(page: Page) {
   const rotation = field(page, "Rotation °");
   await rotation.fill("30");
   await rotation.press("Enter");
   await expect.poll(() => origins(page, "keyboard:body")).toEqual([[45, 740, 120]]);
+  return rotation;
+}
+
+test("UX-4/8 Shift re-resolves without moving the mouse and Escape rolls back", async ({
+  page,
+}) => {
+  await start(page, ["Keyboard"]);
+  const snap = button(page, "Snap");
+  await rotateKeyboard(page);
   await drag(page, 45, 120, 103, 170);
   await expect(dimensions(page)).toContainText("800 mm from left edge");
   await page.keyboard.down("Shift");
@@ -92,6 +98,12 @@ test("UX-4/7/8 Shift re-resolves without moving the mouse, Escape rolls back and
   await page.mouse.up();
   await expect(dimensions(page)).toBeHidden();
   await expect.poll(() => origins(page, "keyboard:body")).toEqual([[45, 740, 120]]);
+});
+
+test("UX-4/7 Snap off persists after a drop and the rotation is kept", async ({ page }) => {
+  await start(page, ["Keyboard"]);
+  const snap = button(page, "Snap");
+  const rotation = await rotateKeyboard(page);
   await snap.press("Space");
   await drag(page, 45, 120, 103, 170);
   await expect(dimensions(page)).toContainText("Free move");
