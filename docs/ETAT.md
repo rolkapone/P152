@@ -6,7 +6,7 @@ Mis à jour le 2027-01-01 au lancement du Sprint 5. Lire ce fichier en premier, 
 
 **[Sprint 5](sprints/sprint-5.md) · 15 pts engagés** : US-009 (5), US-011 (5), US-012 (5). Le MVP est à **46 / 99 pts** (53 restants). Le [Sprint 4](sprints/sprint-4.md) est validé (16 / 16 pts).
 
-**Prochaine étape** — [US-009](stories/US-009.md), lot 1 : bras à pince et écran monté, puis avis du PO sur une capture dans l’app. L’[ordre du backlog fonctionnel](backlog.md#ordre-du-backlog-fonctionnel) suit les [décisions 64 et 67](decisions.md).
+**Prochaine étape** — fusionner le lot 2 d’[US-009](stories/US-009.md) (PR #67), puis terminer [US-011](stories/US-011.md), en cours. L’[ordre du backlog fonctionnel](backlog.md#ordre-du-backlog-fonctionnel) suit les [décisions 64, 67 et 73](decisions.md).
 
 ## Stories
 | Story | Statut | Voie | Prochain agent | PR |
@@ -27,14 +27,15 @@ Mis à jour le 2027-01-01 au lancement du Sprint 5. Lire ce fichier en premier, 
 | US-010 ajout à la scène | DONE (S4) | STANDARD | — | [#54](https://github.com/rolkapone/P152/pull/54) |
 | SEC-13 maintenance | DONE (S4) | RENFORCÉE | — | [#56 à #60](archive/stories/SEC-13.md#livraison-par-famille) |
 | Correctif deux écrans et tour (mode direct) | DONE (S4) | direct | — | [#61](https://github.com/rolkapone/P152/pull/61) |
-| US-009 quatre accessoires 3D | IN PROGRESS (S5) | STANDARD | graphics-engineer (GPT) | — |
-| US-011 panneau de propriétés | TODO (S5) | STANDARD | developer (GPT) | — |
+| US-009 quatre accessoires 3D | IN PROGRESS (S5) | STANDARD | CI, puis fusion | [#64](https://github.com/rolkapone/P152/pull/64), [#67](https://github.com/rolkapone/P152/pull/67) |
+| US-011 panneau de propriétés | IN PROGRESS (S5) | STANDARD | developer (GPT) | — |
 | US-012 déplacement à la souris | TODO (S5) | STANDARD | graphics-engineer (GPT) | — |
 | Autres ouvertes (SEC-03b, SEC-04, SEC-05, SEC-06 reste, US-013 à US-025) | TODO | à attribuer | Scrum Master | — |
 
 Le [backlog](backlog.md) recense aussi les 16 points du Sprint 1 (US-001 à US-004 et SEC-01) et renvoie à chaque fiche.
 
 ## Dernières décisions ([decisions.md](decisions.md))
+- [72 et 73](decisions.md) — montrer ce qui ne rentre pas et quoi faire, alertes visibles dès le Sprint 6.
 - [65 à 71](decisions.md) — validation du Sprint 4, engagement du Sprint 5, navigateur de bureau uniquement, modèles provisoires.
 - [64](decisions.md) — ordre du backlog fonctionnel, placement à la main et variantes d’assets.
 - [61 à 63](decisions.md) — validation du Sprint 3, engagement du Sprint 4 et contrôles mobiles.
