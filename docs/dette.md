@@ -6,7 +6,6 @@ Regroupe les anciennes sections « Dette et suivi » du backlog (issues de US-00
 - (issu de US-005) Timeouts de 5 s des tests unitaires lourds sous charge (SEC-06, developer).
 
 ## Suivi ouvert (constats du Sprint 3, 2026-11-01)
-- `animation-duration: 0.01ms` sous mouvement réduit (`tokens.css`) : à aligner sur `0s`, comme D1 (PR #23). Rattachement à décider au planning du Sprint 4 (`socle:scrum-master`).
 - Hook `commit-msg` en panne dans un worktree git. Le secdevops a dû le contourner avec `SKIP_SIMPLE_GIT_HOOKS` après avoir lancé les vérifications à la main (SEC-08). Rattachement proposé : devops (outillage).
 - `shell.spec.ts:76` « follows the system theme » a échoué une fois. À surveiller ; si récidive, ouvrir une story de correction (SEC-06 : tests dépendants de l'état, pas du temps réel).
 - Alerte Scorecard #7 (License) : acceptée comme choix du PO, dépôt public avec `LICENSE` propriétaire (décisions 47 et 48, [SEC-07](archive/stories/SEC-07.md)). Aucun paiement. Scorecard #6 (SecurityPolicy) corrigée le 2026-11-02 ; d’après l’audit du 23 novembre, #5 (BranchProtection) et #9 (Maintained) restaient ouvertes. Vérifier leur état actuel avant intervention.
@@ -43,7 +42,7 @@ Fiche : [stories/SEC-06.md](stories/SEC-06.md).
 
 ## US-021 et US-022 (mesures)
 - Palier de qualité : bascule automatique et fiabilité des E2E sous charge (US-022) ; le palier peut aussi être pris par US-021 si le tactile est engagé avant (issu de US-004).
-- Mesurer les 30 FPS sur smartphone réel avec US-021 ou avant la livraison du MVP. Les contrôles mobiles d’[US-007](qa/US-007.md) et d’[US-008](qa/US-008.md) ont eu lieu en émulation ([décisions 60 et 63](decisions.md)).
+- Mesurer les 30 FPS sur smartphone réel avec US-021 ou avant la livraison du MVP. Les contrôles mobiles d’[US-007](qa/US-007.md), d’[US-008](qa/US-008.md) et d’[US-010](qa/US-010.md) ont eu lieu en émulation ([décisions 60 et 63](decisions.md)).
 - Suivis distincts d’US-022 à conserver pour les contrastes des icônes, la suite complète Firefox et le pic isolé de 33,3 ms non reproduit sur le bureau 180 × 160. Le contrôle Firefox d’US-007 couvre un parcours clavier ciblé.
 - US-005 et US-006 ont eu respectivement cinq et deux répétitions locales. La [QA US-007](qa/US-007.md) a réussi 1 440 tests sur 1 440 avec `--repeat-each=10` sous Windows. La [campagne de référence en conteneur limité et le stress local](qa/ci-e2e-runner.md) restent à réaliser pour SEC-06.
 - `THREE.Clock` deprecated : créé par `@react-three/fiber` 9.8.2 ; non corrigeable sans R3F plus récent. Suivi à chaque mise à jour de R3F, rattaché à US-022.
@@ -56,6 +55,8 @@ Fiche : [stories/SEC-06.md](stories/SEC-06.md).
 - INFO (R4) : le `Text` du catalogue accepte les caractères de contrôle ; à durcir avant tout catalogue ouvert.
 
 ## Traité (pour mémoire)
+- [US-010](stories/US-010.md), PR #54. En mouvement réduit, `animation-duration` vaut désormais `0s` dans les [tokens de conception](design/ui/tokens.css) et ceux de [l’application](../src/ui/styles/tokens.css). Voir le [contrôle UX-10](qa/US-010.md).
+- Après [l’échec suivant la PR #53](https://github.com/rolkapone/P152/actions/runs/53077336967/job/164364871476), seul le [test d’endurance des 100 cycles](../tests/unit/object-layer.test.ts) dispose de 10 s. Il a réussi en 3,157 s sur la [PR #54](https://github.com/rolkapone/P152/actions/runs/53152995157). Le suivi des autres tests sous charge reste ouvert dans [SEC-06](stories/SEC-06.md).
 - [US-007](archive/stories/US-007.md), PR #49. `deskSpec` tient compte de la hauteur. Les [tests du catalogue](../src/core/catalog/desk.test.ts) rejettent les noms de modèles vides, trop longs ou comportant une langue supplémentaire. Les [captures QA](qa/US-007.md) confirment que « cm » reste sur sa ligne à 1 024 et 1 366 px.
 - La règle de position du dock est précisée dans [US-005, UX-7](archive/annexes/US-005-ux-design.md#critères-ux). Les [seuils de couverture](../vite.config.ts) de `src/state` sont fixés à 90 %. Le budget des bundles est acté dans la [décision 43](decisions.md).
 - [SEC-06a](archive/stories/SEC-06a.md), PR #47. La garde CodeQL bloque la CI au seuil High. La [preuve négative](reviews/SEC-06a.md) a été obtenue sur la PR #46, fermée sans fusion. L’exécution planifiée du fuzz et sa notification d’échec réelle restent à observer.
