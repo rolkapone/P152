@@ -6,7 +6,7 @@ Mis à jour le 2027-01-01 au lancement du Sprint 5. Lire ce fichier en premier, 
 
 **[Sprint 5](sprints/sprint-5.md) · 15 pts engagés** : US-009 (5), US-011 (5), US-012 (5). Le MVP est à **46 / 99 pts** (53 restants). Le [Sprint 4](sprints/sprint-4.md) est validé (16 / 16 pts).
 
-**Prochaine étape** — fusionner [US-012](stories/US-012.md) (PR #70), pointer les critères des trois stories, puis [revue du sprint](sprints/sprint-5.md#démo-pour-la-revue) avec le PO. L’[ordre du backlog fonctionnel](backlog.md#ordre-du-backlog-fonctionnel) suit les [décisions 64, 67 et 73](decisions.md).
+**Prochaine étape** — fusionner [US-012](stories/US-012.md) (PR #70 et #71), puis [revue du sprint](sprints/sprint-5.md#démo-pour-la-revue) avec le PO. L’[ordre du backlog fonctionnel](backlog.md#ordre-du-backlog-fonctionnel) suit les [décisions 64, 67 et 73](decisions.md).
 
 ## Stories
 | Story | Statut | Voie | Prochain agent | PR |
@@ -27,14 +27,15 @@ Mis à jour le 2027-01-01 au lancement du Sprint 5. Lire ce fichier en premier, 
 | US-010 ajout à la scène | DONE (S4) | STANDARD | — | [#54](https://github.com/rolkapone/P152/pull/54) |
 | SEC-13 maintenance | DONE (S4) | RENFORCÉE | — | [#56 à #60](archive/stories/SEC-13.md#livraison-par-famille) |
 | Correctif deux écrans et tour (mode direct) | DONE (S4) | direct | — | [#61](https://github.com/rolkapone/P152/pull/61) |
-| US-009 quatre accessoires 3D | IN REVIEW (S5) | STANDARD | critères à pointer | [#64](https://github.com/rolkapone/P152/pull/64), [#67](https://github.com/rolkapone/P152/pull/67) |
-| US-011 panneau de propriétés | IN REVIEW (S5) | STANDARD | critères à pointer | [#69](https://github.com/rolkapone/P152/pull/69) |
+| US-009 quatre accessoires 3D | IN REVIEW (S5) | STANDARD | revue du PO | [#64](https://github.com/rolkapone/P152/pull/64), [#67](https://github.com/rolkapone/P152/pull/67) |
+| US-011 panneau de propriétés | IN REVIEW (S5) | STANDARD | revue du PO | [#69](https://github.com/rolkapone/P152/pull/69) |
 | US-012 déplacement à la souris | IN REVIEW (S5) | STANDARD | CI, puis fusion | [#70](https://github.com/rolkapone/P152/pull/70) |
 | Autres ouvertes (SEC-03b, SEC-04, SEC-05, SEC-06 reste, US-013 à US-025) | TODO | à attribuer | Scrum Master | — |
 
 Le [backlog](backlog.md) recense aussi les 16 points du Sprint 1 (US-001 à US-004 et SEC-01) et renvoie à chaque fiche.
 
 ## Dernières décisions ([decisions.md](decisions.md))
+- [74](decisions.md) — les plafonds de poids ne bloquent plus.
 - [72 et 73](decisions.md) — montrer ce qui ne rentre pas et quoi faire, alertes visibles dès le Sprint 6.
 - [65 à 71](decisions.md) — validation du Sprint 4, engagement du Sprint 5, navigateur de bureau uniquement, modèles provisoires.
 - [64](decisions.md) — ordre du backlog fonctionnel, placement à la main et variantes d’assets.
@@ -45,7 +46,7 @@ Le [backlog](backlog.md) recense aussi les 16 points du Sprint 1 (US-001 à US-0
 - [32 à 41](decisions.md) — design v0.4, ordre des versions et règles de livraison.
 
 ## Seuils actifs
-- **Bundle shell** — 195 kB gz pour index et 295 kB gz pour SceneCanvas (décision 43). [Mesures SEC-13](reviews/SEC-13.md) de 183,6 et 263,2 kB gz respectivement.
+- **Bundle shell** — 195 kB gz pour index et 295 kB gz pour SceneCanvas (décision 43), à relever au besoin (décision 74). [Mesures SEC-13](reviews/SEC-13.md) de 183,6 et 263,2 kB gz respectivement.
 - Perf : ≥ 60 FPS desktop milieu de gamme ; écran minimal 1366×768 (zone libre 806 px).
 - Règle d'équipe — ne jamais utiliser `waitForTimeout` ni exécuter deux Playwright ou deux `pnpm check` en parallèle.
 - Docs : ETAT ≤ 8 Ko, fiche de story ≤ 8 Ko, autres ≤ 40 Ko.
