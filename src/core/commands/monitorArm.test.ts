@@ -217,6 +217,10 @@ it("ignores missing, unrelated and already mounted selections and checks VESA sp
   const other = { ...catalog, objectTypes: new Map(catalog.objectTypes) };
   const entry = other.objectTypes.get("monitor.generic")!;
   other.objectTypes.set(entry.id, { ...entry, placement: { ...entry.placement, vesaMm: [75] } });
+  expect(parseSetup(JSON.stringify(mounted), other)).toMatchObject({
+    ok: false,
+    error: { code: "invalidMount" },
+  });
   const result = addObject(first, other, "monitor-arm", id(2), now, id(1));
   expect(result).toMatchObject({
     ok: true,

@@ -29,8 +29,7 @@ function assertResult(input: string): void {
   }
 }
 
-// eslint-disable-next-line no-control-regex -- mirrors the schema rule on control characters
-const noControl = (text: string) => !/[\u0000-\u001f\u007f]/.test(text);
+const noControl = (text: string) => !/[\p{Cc}\p{Bidi_Control}]/u.test(text);
 const displayText = fc.string({ unit: "binary", minLength: 1, maxLength: 80 }).filter(noControl);
 const finite = (min: number, max: number) =>
   fc.double({ min, max, noNaN: true, noDefaultInfinity: true }).map((v) => v + 0);

@@ -1,10 +1,17 @@
-import { useEffect, useLayoutEffect, type CSSProperties } from "react";
+import { useEffect, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { createSetup, defaultDesk, toStudioConfig } from "../core";
-import { createLocalPreferences, loadEmbeddedCatalog } from "../persistence";
+import {
+  createLocalPreferences,
+  loadEmbeddedCatalog,
+  createLocalSetup,
+  readSelection,
+  downloadSetup,
+} from "../persistence";
 import { Viewport } from "../render";
 import {
   connectSceneDesk,
+  connectSaving,
   usePreferences,
   useSceneView,
   useSetupDocument,
@@ -16,6 +23,17 @@ import { randomUuid } from "./randomUuid";
 // Composition root (ADR-APP-09): the embedded catalog feeds the 3D view. A catalog that
 // fails validation never reaches the renderer (the view reports "failed").
 const catalog = loadEmbeddedCatalog();
+const repository = catalog.ok ? createLocalSetup(catalog.value) : null;
+function fresh(name: string) {
+  if (!catalog.ok) throw new Error("Missing catalog");
+  const setup = createSetup(catalog.value, {
+    id: randomUuid(),
+    name,
+    now: new Date().toISOString(),
+  })!;
+  return { ...setup, desk: defaultDesk(catalog.value)! };
+}
+const files = { fresh, read: readSelection, download: downloadSetup };
 const scene = catalog.ok
   ? { studio: toStudioConfig(catalog.value.studio), materials: catalog.value.materials }
   : null;
@@ -44,26 +62,19 @@ export function App() {
     });
   });
   const attempt = useSceneView((state) => state.attempt);
-  // New setup of the session on the default desk of the catalog (140 x 70, UX-3), before the
-  // first paint: the Desk tab and the 3D view start on it. Ignored once a setup is open.
-  useLayoutEffect(() => {
-    if (!catalog.ok) return;
-    const setup = createSetup(catalog.value, {
-      id: randomUuid(),
-      name: t("shell.documentName"),
-      now: new Date().toISOString(),
-    });
-    const desk = defaultDesk(catalog.value);
-    if (setup !== null && desk !== null) {
-      useSetupDocument.getState().open(catalog.value, { ...setup, desk }, randomUuid);
-    }
-  }, [t]);
+  const ready = useSetupDocument((s) => s.setup !== null);
+  const name = t("shell.documentName");
+  useEffect(() => {
+    if (catalog.ok && repository)
+      return connectSaving(repository, catalog.value, () => fresh(name), randomUuid);
+  }, [name]);
   useEffect(() => {
     // Again after "Try again": the embedded catalog cannot become valid.
     if (scene === null) useSceneView.getState().setStatus("failed");
   }, [attempt]);
+  if (scene && !ready) return null;
   return (
-    <StudioShell>
+    <StudioShell files={files}>
       {scene ? (
         <Viewport studio={scene.studio} materials={scene.materials} label={label}>
           <SceneOverlay />

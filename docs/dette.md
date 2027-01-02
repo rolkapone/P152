@@ -31,9 +31,7 @@ Fiche : [stories/SEC-06.md](stories/SEC-06.md).
 - `clampPoseInto` (`src/render/math/camera.ts`) sans garde explicite si le rayon permis < `minDistance` (inatteignable aujourd'hui ; avec US-012 ou US-017). Non bloquant, issu de la revue de US-006.
 
 ## US-018
-- Libellés `tooLarge` (« 1 MB » alors que la limite est 1 Mio) et `tooManyObjects` à valider par l'ux-designer (décision 29 : `tooLarge` gardé en « 1 MB » ; `tooManyObjects` reformulé).
-- `NO_CONTROL_CHARS` laisse passer les caractères C1 et bidi (risque d'usurpation visuelle des noms).
-- Restriction d'import de `zod` étendue à tout `src/` et E2E CSP sur le vrai `dist` (le jitless de Zod dépend de l'ordre d'import).
+- Dette US-003 traitée dans US-018. Libellés de la décision 29 (`1 MB` pour 1 Mio, 50 objets), rejet des caractères C1 et bidi dans le nom et les libellés, import unique de Zod dans `src/`. Contrôles dans [setupFiles](../tests/unit/setupFiles.test.ts), [lint-rules](../tests/unit/lint-rules.test.ts) et [save](../tests/e2e/save.spec.ts) pour le mode jitless sous la CSP du vrai build de production.
 
 ## US-019 ou US-021
 - `sameSetupDesk` (`src/core/commands/desk.ts`) compare des params littéraux : normaliser avant de comparer (revue de US-006, non bloquant).

@@ -85,9 +85,9 @@ export function addObject(
     catalogId: entry.id,
     catalogVersion: entry.version,
     params,
-    materials: {},
     transform: plan.transform,
     mount: null,
+    materials: {},
     product: null,
     label: null,
   };

@@ -86,7 +86,7 @@ function parseFile<T>(
     issues.push({
       source,
       path: formatJsonPath(guard.path),
-      code: guard.code,
+      code: guard.code === "nonFinite" ? "schema" : guard.code,
       detail: "rejected by the JSON structure guard",
     });
     return null;

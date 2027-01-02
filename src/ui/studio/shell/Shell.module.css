@@ -1,6 +1,6 @@
 /* Studio window (design-system.md §15, maquette docs/design/ui/maquettes/US-005.html). Tokens
    only. Layout follows the width of the window (container "app"): panes docked from 1024 px,
-   floating overlays below; toolbar on two rows under 640 px; inspector sheet under 560 px. */
+   floating overlays below; toolbar on multiple rows under 880 px; inspector sheet under 560 px. */
 
 .app {
   /* 2 px: inner gap of the segmented control and of the toolbar rows (maquette). */
@@ -22,8 +22,10 @@
   z-index: calc(var(--z-panel) + 1);
   grid-row: 1;
   display: grid;
-  grid-template-columns: auto auto auto minmax(0, max-content) minmax(max-content, 1fr) auto auto;
-  grid-template-areas: "tl brand sep name history verdict tr";
+  grid-template-columns:
+    auto auto auto minmax(0, max-content) auto auto minmax(max-content, 1fr)
+    auto auto;
+  grid-template-areas: "tl brand sep name file history saved verdict tr";
   align-items: center;
   column-gap: var(--space-2);
   min-height: var(--topbar-h);
@@ -119,18 +121,33 @@
   font-feature-settings: var(--font-features);
 }
 
+@container app (max-width: 1120px) {
+  .documentName,
+  .separator {
+    display: none;
+  }
+  .toolbar {
+    grid-template-columns: auto auto auto auto 1fr auto auto;
+    grid-template-areas: "tl brand file history saved verdict tr";
+  }
+}
+@container app (max-width: 880px) {
+  .toolbar {
+    grid-template-columns: auto auto auto auto 1fr auto;
+    grid-template-areas:
+      "tl brand file history verdict tr"
+      "tl saved saved saved verdict tr";
+  }
+}
 @container app (max-width: 639px) {
   .toolbar {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(76px, auto) minmax(0, 1fr) auto auto;
     grid-template-areas:
-      "tl brand history tr"
+      "tl brand file tr"
+      "history saved saved saved"
       "verdict verdict verdict verdict";
     row-gap: var(--space-half);
     padding-bottom: var(--space-2);
-  }
-
-  .separator {
-    display: none;
   }
 
   .brand {
@@ -140,9 +157,15 @@
   .toggleRight {
     justify-self: end;
   }
-
-  .documentName {
-    display: none;
+}
+@container app (380px <= width <= 639px) {
+  .toolbar {
+    padding-inline: var(--space-2);
+    column-gap: var(--space-1);
+    grid-template-columns: var(--toggle-size) 54px minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      "tl brand brand file history tr"
+      "saved saved verdict verdict verdict verdict";
   }
 }
 

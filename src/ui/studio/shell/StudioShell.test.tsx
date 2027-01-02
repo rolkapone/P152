@@ -81,15 +81,15 @@ describe("StudioShell (W2, design v0.4)", () => {
     const buttons = within(toolbar)
       .getAllByRole("button")
       .map((b) => b.getAttribute("aria-label") ?? b.textContent);
-    expect(buttons).toEqual([LEFT, "Undo", "Redo", "Nothing to check yet", RIGHT]);
+    expect(buttons).toEqual([LEFT, "File", "Undo", "Redo", "Nothing to check yet", RIGHT]);
   });
 
-  it("disables empty history and omits File, Help, Saved and Alert settings (UX-12)", () => {
+  it("disables empty history and omits Help, Saved and Alert settings (UX-12)", () => {
     const { container } = renderShell();
     const text = container.textContent ?? "";
     for (const name of ["Undo", "Redo"])
       expect(screen.getByRole("button", { name }).hasAttribute("disabled")).toBe(true);
-    for (const word of ["File", "Help", "Saved", "Alert settings"]) {
+    for (const word of ["Help", "Saved in this browser", "Alert settings"]) {
       expect(text).not.toContain(word);
       expect(container.querySelector(`[aria-label*="${word}"]`)).toBeNull();
     }

@@ -109,6 +109,23 @@ export default defineConfig(
   },
   { files: ["**/*.tsx"], ...jsxA11y.flatConfigs.recommended },
   {
+    files: ["src/**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}"],
+    ignores: [CORE_FILES],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: String.raw`:matches(ImportDeclaration,ExportNamedDeclaration,ExportAllDeclaration,ImportExpression,TSImportType,TSExternalModuleReference,CallExpression[callee.name="require"]) > Literal[value=/^(.*\/node_modules\/)?zod(\/|$)/]`,
+          message: "Only src/core/schema/zod.ts imports Zod (jitless under CSP).",
+        },
+        {
+          selector: String.raw`:matches(ImportExpression,CallExpression[callee.name="require"]) > TemplateLiteral > TemplateElement:first-child[value.cooked=/^(.*\/node_modules\/)?zod(\/|$)/]`,
+          message: "Only src/core/schema/zod.ts imports Zod (jitless under CSP).",
+        },
+      ],
+    },
+  },
+  {
     files: [CORE_FILES],
     plugins: { p152 },
     rules: {
