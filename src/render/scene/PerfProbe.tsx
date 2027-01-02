@@ -47,6 +47,8 @@ export interface P152Perf {
   measure(durationMs?: number): Promise<PerfMeasure>;
   deskRect(includeObjects?: boolean): ScreenRect | null;
   deskSize(): { width: number; depth: number; height: number } | null;
+  readonly fitSamples: { ms: number; alerts: number }[];
+  recordFit(ms: number, alerts: number): void;
   recordDrag(): void;
   finishDrag(): number[];
   projectMm(x: number, y: number, z: number): [number, number];
@@ -204,7 +206,12 @@ export default function PerfProbe() {
       measure,
       deskRect,
       deskSize,
+      fitSamples: [],
+      recordFit(ms, alerts) {
+        if (dragFrames) this.fitSamples.push({ ms, alerts });
+      },
       recordDrag() {
+        this.fitSamples.length = 0;
         dragFrames = [];
       },
       finishDrag() {

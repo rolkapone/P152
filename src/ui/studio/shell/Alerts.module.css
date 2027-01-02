@@ -1,0 +1,156 @@
+.verdict {
+  grid-area: verdict;
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0 var(--space-2);
+  background: none;
+  border: none;
+  border-radius: var(--radius-md);
+  font: var(--font-subheadline);
+  color: var(--color-text-muted);
+}
+.verdict .pill:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pill,
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  padding: var(--space-1) var(--space-3);
+  font: var(--font-subheadline);
+  font-weight: var(--weight-semibold);
+}
+.verdict .pill {
+  font: var(--font-callout);
+  font-weight: var(--weight-semibold);
+  min-height: 36px;
+  cursor: pointer;
+  border: 0;
+  padding: 4px 14px;
+}
+.pill[data-level="success"],
+.ok {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+.pill[data-level="warning"] {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+.pill[data-level="error"] {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+.count {
+  margin-left: var(--space-2);
+  background: var(--color-fill);
+  padding: 1px var(--space-2);
+}
+.card,
+.undo,
+.ok {
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+  padding: 14px;
+  font: var(--font-callout);
+  overflow-wrap: anywhere;
+}
+.card,
+.undo {
+  background: var(--color-surface);
+}
+.card,
+.row,
+.actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.row + .row {
+  border-top: 1px solid var(--color-separator);
+  padding-top: var(--space-3);
+}
+.card p {
+  margin: 0;
+}
+.card strong {
+  color: var(--color-error);
+  white-space: nowrap;
+}
+.card[data-level="warning"] strong {
+  color: var(--color-warning);
+}
+.actions {
+  gap: var(--space-2);
+}
+.actions p,
+.hint,
+.undo {
+  color: var(--color-text-muted);
+  font: var(--font-subheadline);
+}
+.actions p,
+.ok {
+  font-weight: var(--weight-semibold);
+}
+.heading,
+.undo,
+.ok,
+.card button,
+.undo button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.heading,
+.undo {
+  justify-content: space-between;
+}
+.card button,
+.undo button {
+  flex: none;
+  min-height: 32px;
+  border: none;
+  border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-3);
+  font: var(--font-subheadline);
+  font-weight: var(--weight-semibold);
+  color: var(--color-accent-subtle-text);
+  background: var(--color-fill-hover);
+  cursor: pointer;
+}
+.card button:hover,
+.undo button:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.actions button {
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-accent-subtle);
+  text-align: left;
+  gap: 10px;
+  line-height: 20px;
+  text-wrap: balance;
+}
+.actions small {
+  display: block;
+  font: var(--font-subheadline);
+  margin-top: 2px;
+  text-wrap: balance;
+}
+.actions svg {
+  flex: none;
+}
+.undo button:focus,
+.actions button:focus {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}

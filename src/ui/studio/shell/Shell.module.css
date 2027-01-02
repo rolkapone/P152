@@ -107,34 +107,12 @@
   font-feature-settings: var(--font-features);
 }
 
-.verdict {
-  grid-area: verdict;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: var(--control-md);
-  margin: 0;
-  padding: 0 var(--space-4) 0 var(--space-3);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-2);
-  color: var(--color-text);
-  font: var(--font-callout);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-callout);
-  font-feature-settings: var(--font-features);
-  white-space: nowrap;
-}
-
-.verdictIcon {
-  color: var(--color-text-muted);
-}
-
 @container app (max-width: 639px) {
   .toolbar {
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
       "tl brand tr"
-      "name name verdict";
+      "verdict verdict verdict";
     row-gap: var(--space-half);
     padding-bottom: var(--space-2);
   }
@@ -153,7 +131,7 @@
   }
 
   .documentName {
-    padding-left: var(--space-2);
+    display: none;
   }
 }
 
@@ -401,8 +379,7 @@
   margin: var(--space-4) 0 var(--space-2);
 }
 .card,
-.property,
-.unchecked {
+.property {
   background: var(--color-surface);
   border-radius: var(--radius-lg);
 }
@@ -462,8 +439,7 @@
   cursor: not-allowed;
 }
 .feedback,
-.property,
-.unchecked {
+.property {
   font: var(--font-subheadline);
   letter-spacing: var(--tracking-subheadline);
   color: var(--color-text-muted);
@@ -548,6 +524,9 @@
    keyboard target. Keep the two-line feedback area outside the scrollport. */
 @media (max-height: 360px) {
   @container app (max-width: 639px) {
+    .feedback {
+      min-height: var(--space-16);
+    }
     .paneLeft:has(.objects) {
       top: var(--space-1);
       bottom: var(--space-1);
@@ -632,15 +611,7 @@
   justify-content: space-between;
   gap: var(--space-2);
 }
-.silent {
-  position: absolute;
-  width: var(--border-width);
-  height: var(--border-width);
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.property,
-.unchecked {
+.property {
   display: flex;
   align-items: center;
   gap: var(--space-3);

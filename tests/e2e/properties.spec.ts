@@ -71,32 +71,30 @@ test("controller stand toggles the rendered gamepad and edits the base", async (
   await expect.poll(controller).toHaveLength(1);
 });
 
-test("adding a monitor refuses a blocked row then uses the free side without moving the first", async ({
-  page,
-}) => {
-  await start(page, "Monitor");
-  const x = spin(page, "X mm");
-  const add = page.getByRole("button", { name: "Add Monitor", exact: true });
-  const stands = () => origins(page, "monitor:stand");
-  const narrow = page.viewportSize()!.width < 1024;
-  for (const value of ["703", "370"]) {
+for (const value of ["703", "370"])
+  test("adding a monitor preserves the first at X=" + value, async ({ page }) => {
+    await start(page, "Monitor");
+    const x = spin(page, "X mm");
+    const add = page.getByRole("button", { name: "Add Monitor", exact: true });
+    const stands = () => origins(page, "monitor:stand");
+    const narrow = page.viewportSize()!.width < 1024;
+
     await x.fill(value);
     await x.press("Enter");
     if (narrow) await page.getByRole("button", { name: "Desk and objects panel" }).click();
     await add.click();
     if (value === "703") {
-      await expect(page.getByRole("alert")).toHaveText(
-        "Not enough room for another monitor. Try a wider desk.",
-      );
-      await expect.poll(stands).toEqual([[3, 740, -220]]);
+      await expect(page.getByRole("button", { name: /Doesn't fit/ })).toBeVisible();
+      await expect.poll(stands).toHaveLength(2);
+      expect((await stands())[0]).toEqual([3, 740, -220]);
       if (narrow) await right(page).click();
-      await expect(x).toHaveValue(value);
+      await expect(picker(page).locator("option:checked")).toHaveText("Monitor 2");
     } else {
       await expect.poll(stands).toHaveLength(2);
       expect((await stands())[0]).toEqual([-330, 740, -220]);
+      await expect(page.getByRole("button", { name: /It fits/ })).toBeVisible();
     }
-  }
-});
+  });
 
 for (const height of [768, 900]) {
   test(

@@ -63,7 +63,9 @@ test("UX-1/2/3/4/7 off-centre grip, mat, live dimensions, fixed camera and one a
   await page.mouse.move(...(await point(page, 40, 170)));
   expect(await pose(page)).toEqual(before);
   await page.mouse.up();
-  await expect(status).toHaveText("Keyboard moved. 700 mm from left edge, 180 mm from front edge.");
+  await expect(status).toHaveText(
+    "Keyboard moved. 700 mm from left edge, 180 mm from front edge. It fits · 1 tip.",
+  );
   await expect(dimensions(page)).toBeHidden();
   await expect(field(page, "X mm")).toHaveValue("700");
   await expect(field(page, "Y mm")).toHaveValue("180");

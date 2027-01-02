@@ -207,8 +207,9 @@ it("UX-1/7 only clears selection on a stationary background click and protects a
   f.send("pointerup", -42);
   expect(state().automaticIds.has(f.id)).toBe(false);
   const saved = state().setup;
-  expect(initial.add("monitor")).toBe("noRoom");
-  expect(state().setup).toBe(saved);
+  expect(initial.add("monitor")).toBe("added");
+  expect(state().setup!.objects).toHaveLength(saved!.objects.length + 1);
+  expect(state().setup!.objects[0]).toEqual(saved!.objects[0]);
 });
 
 it("UX-6 selects a mounted screen, then translates the whole assembly with a single commit", () => {

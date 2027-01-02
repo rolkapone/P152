@@ -261,4 +261,4 @@ export function createSetupDocumentStore({
 }
 
 /** The application instance. */
-export const useSetupDocument = createSetupDocumentStore();
+export const useSetupDocument = createSetupDocumentStore({ allowOverflow: true });

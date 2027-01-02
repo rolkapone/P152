@@ -24,9 +24,11 @@ function focusScene() {
   target.focus();
 }
 
-function focusAlerts() {
+export function focusAlerts() {
   flushSync(() => useShellLayout.getState().openPanel("right"));
-  document.getElementById(ALERTS_TITLE_ID)?.focus();
+  const title = document.getElementById(ALERTS_TITLE_ID);
+  title?.focus({ preventScroll: true });
+  title?.scrollIntoView?.({ block: "start" });
 }
 
 export function SkipLinks() {

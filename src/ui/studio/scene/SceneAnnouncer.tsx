@@ -7,8 +7,15 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { MAX_OBJECTS, objectSpecOf } from "../../../core";
-import { useSceneView, useSetupDocument, type SceneStatus, type ViewEvent } from "../../../state";
+import { MAX_OBJECTS, deskSpecOf } from "../../../core";
+import { changeText, verdictText } from "../shell/fitText";
+import {
+  documentFit,
+  useSceneView,
+  useSetupDocument,
+  type SceneStatus,
+  type ViewEvent,
+} from "../../../state";
 import { objectNames } from "../shell/objectNames";
 import { formatCentimetres } from "../../i18n/format";
 import { cx } from "../../components/cx";
@@ -31,6 +38,8 @@ export function SceneAnnouncer() {
   }, []);
 
   useEffect(() => {
+    const verdict = () => verdictText(t, documentFit(useSetupDocument.getState()).verdict);
+    const withVerdict = (change: string) => t("alerts.applied", { change, verdict: verdict() });
     const speak = (announcements: readonly Announcement[]) => {
       if (announcements.length === 0) return;
       say(
@@ -84,7 +93,7 @@ export function SceneAnnouncer() {
           const name = names.get(item.id);
           say(
             move.kind === "placed"
-              ? t("move.placed", { name, x: move.x, y: move.y })
+              ? withVerdict(t("move.placed", { name, x: move.x, y: move.y }))
               : move.kind === "failed"
                 ? t("move.failed", { name })
                 : item.mount
@@ -113,45 +122,76 @@ export function SceneAnnouncer() {
     let deskTimer: ReturnType<typeof setTimeout> | undefined;
     const unsubscribeDesk = useSetupDocument.subscribe((state, previous) => {
       const { setup, catalog, selectedId } = state;
-      if (
-        setup &&
-        catalog &&
-        previous.setup &&
-        selectedId !== previous.selectedId &&
-        setup.objects.length === previous.setup.objects.length + 1
-      ) {
-        const added = setup.objects.at(-1);
-        const spec = added && added.id === selectedId ? objectSpecOf(catalog, added) : null;
-        if (!spec) return;
-        clearTimeout(deskTimer);
+      if (state.moving) {
+        clearTimeout(initial);
         clearTimeout(timer);
+        clearTimeout(deskTimer);
         pending = [];
-        const count = setup.objects.length;
-        const name = t(`objects.${spec.type}`);
+        return;
+      }
+      if (!setup || !catalog || !previous.setup || setup === previous.setup) return;
+      clearTimeout(initial);
+      clearTimeout(deskTimer);
+      clearTimeout(timer);
+      pending = [];
+      if (previous.moving) return; // The drop event includes the final coordinates.
+      const names = objectNames(setup, catalog, t);
+      if (state.lastFix && state.lastFix !== previous.lastFix) {
+        say(withVerdict(changeText(t, state.lastFix.fix.change, names).summary));
+        return;
+      }
+      if (previous.lastFix?.fix.source === setup) {
+        say(t("alerts.undone", { verdict: verdict() }));
+        return;
+      }
+      const count = setup.objects.length;
+      if (
+        selectedId &&
+        selectedId !== previous.selectedId &&
+        count === previous.setup.objects.length + 1 &&
+        setup.objects.at(-1)?.id === selectedId
+      ) {
         say(
-          t(count === MAX_OBJECTS ? "objects.announceLimit" : "objects.announce", {
-            confirmation: t("objects.added", { name }),
-            total: t("objects.count", { count }),
-            limit: t("objects.limit", { max: MAX_OBJECTS }),
-          }),
+          withVerdict(
+            t(count === MAX_OBJECTS ? "objects.announceLimit" : "objects.announce", {
+              confirmation: t("objects.added", { name: names.get(selectedId) }),
+              total: t("objects.count", { count }),
+              limit: t("objects.limit", { max: MAX_OBJECTS }),
+            }),
+          ),
         );
         return;
       }
-      if (previous.setup === null || state.setup?.desk === previous.setup.desk) return;
-      clearTimeout(deskTimer);
+      if (setup.desk === previous.setup.desk) {
+        const item = setup.objects.find((o) => o.id === selectedId);
+        const old = previous.setup.objects.find((o) => o.id === selectedId);
+        if (!item || !old) return;
+        const name = names.get(item.id);
+        const desk = deskSpecOf(catalog, setup.desk);
+        const { x, z } = item.transform;
+        const change =
+          item.mount?.parentId !== old.mount?.parentId
+            ? item.mount
+              ? t("move.follows", { name: names.get(item.mount.parentId) })
+              : t("properties.stand")
+            : desk && (old.transform.x !== x || old.transform.z !== z)
+              ? t("move.placed", { name, x: x + desk.widthMm / 2, y: desk.depthMm / 2 - z })
+              : t("alerts.changed", { name });
+        say(withVerdict(change));
+        return;
+      }
       deskTimer = setTimeout(() => {
         const { catalog, setup, customActive } = useSetupDocument.getState();
         const desk = catalog === null || setup === null ? null : describeDesk(catalog, setup.desk);
         if (desk === null) return;
         const language = i18n.resolvedLanguage ?? i18n.language;
-        say(
-          t(customActive ? "desk.custom.announce" : "desk.announce", {
-            name: desk.name,
-            width: formatCentimetres(desk.widthMm, language),
-            depth: formatCentimetres(desk.depthMm, language),
-            height: formatCentimetres(desk.heightMm, language),
-          }),
-        );
+        const change = t(customActive ? "desk.custom.announce" : "desk.announce", {
+          name: desk.name,
+          width: formatCentimetres(desk.widthMm, language),
+          depth: formatCentimetres(desk.depthMm, language),
+          height: formatCentimetres(desk.heightMm, language),
+        });
+        say(setup?.objects.length ? withVerdict(change) : change);
       }, DESK_ANNOUNCE_DELAY_MS);
     });
     return () => {

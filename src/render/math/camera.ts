@@ -404,7 +404,7 @@ export function fitRadius(
 }
 
 /** Fit the outline at the requested orientation, respecting the camera's minimum height. */
-function frameDesk(
+export function frameDesk(
   config: StudioConfig,
   pose: Pose,
   aspect: number,

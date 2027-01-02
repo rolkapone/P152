@@ -1,6 +1,7 @@
 /** Fixed, local fixtures for the E2E-only PerfProbe. No object data comes from the caller. */
 import {
   defaultDesk,
+  deskForChoice,
   parseSetup,
   type Catalog,
   type ObjectSpec,
@@ -86,6 +87,27 @@ function sample(catalog: Catalog, name: string): Sample[] {
   if (name === "empty") return [];
   if (name === "reference") return reference;
   if (name === "reverse") return [...reference].reverse();
+  if (name === "fit-start")
+    return [
+      ["monitor", -180, -165],
+      ["keyboard", 0, 70],
+    ];
+  if (name === "fit-pair")
+    return [
+      ["monitor", -180, -165],
+      ["keyboard", 0, 70],
+      ["monitor", 450, -165],
+    ];
+  if (name === "fit-case")
+    return [
+      ["keyboard", 0, 70],
+      ["pc-case", 265, 0],
+    ];
+  if (name === "fit-mat")
+    return [
+      ["mousepad", 0, 0, { depth: 500 }],
+      ["keyboard", 0, 150],
+    ];
   if (name === "twenty") return twenty();
   if (Object.hasOwn(variants, name)) {
     return reference.map(([type, x, z]) => [type, x, z, variants[name]![type] ?? {}]);
@@ -108,19 +130,25 @@ function sample(catalog: Catalog, name: string): Sample[] {
 }
 
 export function objectSample(catalog: Catalog, setup: SetupV1, name: string): SetupV1 {
-  const desk = defaultDesk(catalog)!;
-  const objects = sample(catalog, name).map(([type, x, z, params = {}, rotationY = 0], i) => ({
-    id: "00000000-0000-4000-8000-" + (i + 1).toString().padStart(12, "0"),
-    type,
-    catalogId: type + ".generic",
-    catalogVersion: 1,
-    params,
-    transform: { x, z, rotationY },
-    mount: null,
-    materials: {},
-    product: null,
-    label: null,
-  }));
+  const desk = name.startsWith("fit-")
+    ? deskForChoice(catalog, "desk.rect/compact")!
+    : defaultDesk(catalog)!;
+  const walnut = name.endsWith("-walnut");
+  if (walnut) desk.materials = { ...desk.materials, top: "mat.walnut" };
+  const objects = sample(catalog, name.replace(/-walnut$/, "")).map(
+    ([type, x, z, params = {}, rotationY = 0], i) => ({
+      id: "00000000-0000-4000-8000-" + (i + 1).toString().padStart(12, "0"),
+      type,
+      catalogId: type + ".generic",
+      catalogVersion: 1,
+      params,
+      transform: { x, z, rotationY },
+      mount: null,
+      materials: {},
+      product: null,
+      label: null,
+    }),
+  );
   const plate =
     name === "twenty" ? { ...desk, params: { ...desk.params, width: 2400, depth: 1000 } } : desk;
   const parsed = parseSetup(JSON.stringify({ ...setup, desk: plate, objects }), catalog);

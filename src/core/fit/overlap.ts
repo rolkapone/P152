@@ -11,6 +11,8 @@ export interface OverlapAlert {
   readonly mm: number;
   /** Unit vector in desk X/Z for moving objectId out of the deepest contact. */
   readonly direction: PointMm;
+  /** Vertical interval above the desktop for each hatched polygon. */
+  readonly heights: readonly (readonly [number, number])[];
   readonly polygons: readonly (readonly PointMm[])[];
 }
 
@@ -65,12 +67,14 @@ export function overlap({ scene }: FitContext): OverlapAlert[] {
       if (item.parentId === other.id || other.parentId === item.id) continue;
       if ((item.spec.type === "mousepad") !== (other.spec.type === "mousepad")) continue;
       let deepest: ReturnType<typeof penetration>;
+      const heights: [number, number][] = [];
       const polygons: (readonly PointMm[])[] = [];
       for (const a of item.parts) {
         for (const b of other.parts) {
           const hit = penetration(a, b);
           if (!hit) continue;
           if (!deepest || hit.mm > deepest.mm) deepest = hit;
+          heights.push([Math.max(a.minY, b.minY), Math.min(a.maxY, b.maxY)]);
           polygons.push(intersection(a, b));
         }
       }
@@ -81,6 +85,7 @@ export function overlap({ scene }: FitContext): OverlapAlert[] {
           objectId: item.id,
           otherId: other.id,
           ...deepest,
+          heights,
           polygons,
         });
     }

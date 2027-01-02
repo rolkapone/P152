@@ -54,18 +54,17 @@ it("adds once per click, Enter or Space and keeps the selected item across panel
   await user.click(monitor);
   expect(document.activeElement).toBe(monitor);
   expect(properties().textContent).toContain("27\u00a0in (686\u00a0mm)");
-  expect(live().textContent).toBe("Monitor added. 1 object on desk.");
-  expect(screen.getAllByText("Fit not checked")).toHaveLength(2);
-  expect(within(screen.getByRole("banner")).getByRole("status").getAttribute("aria-live")).toBe(
-    "off",
-  );
+  expect(live().textContent).toBe("Monitor added. 1 object on desk. It fits.");
+  expect(screen.getByText("Everything fits.")).toBeTruthy();
+  expect(within(screen.getByRole("banner")).getByRole("button", { name: "It fits" })).toBeTruthy();
+  expect(screen.getAllByRole("status")).toHaveLength(1);
   await user.keyboard("{Enter}");
-  expect(live().textContent).toBe("Monitor added. 2 objects on desk.");
+  expect(live().textContent).toBe("Monitor 2 added. 2 objects on desk. It fits.");
   await user.tab();
   expect(document.activeElement).toBe(button("Keyboard"));
   await user.keyboard(" ");
   expect(document.activeElement).toBe(button("Keyboard"));
-  expect(live().textContent).toBe("Keyboard added. 3 objects on desk.");
+  expect(live().textContent).toBe("Keyboard added. 3 objects on desk. It fits.");
   await user.tab({ shift: true });
   expect(document.activeElement).toBe(monitor);
   await user.click(screen.getByRole("tab", { name: "Desk" }));
@@ -94,57 +93,34 @@ it("adds the arm and mounts the selected monitor in one document change", async 
   stop();
   expect(updates).toEqual([uuid(2)]);
   expect(useSetupDocument.getState().selectedId).toBe(uuid(2));
-  expect(live().textContent).toBe("Monitor arm added. 2 objects on desk.");
+  expect(live().textContent).toBe("Monitor arm added. 2 objects on desk. It fits.");
 });
 
-it("reports a blocked arm without changing the setup, selection or live announcement", async () => {
+it.each([
+  { items: ["Monitor", "Monitor"], name: "Monitor arm", label: "Monitor arm" },
+  {
+    items: ["Monitor", "Keyboard", "Mouse", "PC case", "Desk mat"],
+    name: "Monitor",
+    label: "Monitor 2",
+  },
+  { items: ["Monitor", "Monitor"], name: "PC case", label: "PC case" },
+])("places and selects $name even on a blocked row", async ({ items, name, label }) => {
   const { user } = await library();
-  await user.click(button("Monitor"));
-  await user.click(button("Monitor"));
-  act(() => useSetupDocument.setState({ selectedId: uuid(1) }));
-  const before = useSetupDocument.getState();
+  for (const item of items) await user.click(button(item));
+  if (name === "Monitor arm") act(() => initialDocument.select(uuid(1)));
   const message = live().firstChild;
-  await user.click(button("Monitor arm"));
-  expect(screen.getByRole("alert").textContent).toBe(
-    "Not enough room for the monitor arm. Clear the back edge or try a wider desk.",
-  );
-  expect(useSetupDocument.getState()).toBe(before);
-  expect(live().firstChild).toBe(message);
-});
-
-it("reports a full monitor row without changing the selection or announcing an addition", async () => {
-  const { user } = await library();
-  for (const name of ["Monitor", "Keyboard", "Mouse", "PC case", "Desk mat"])
-    await user.click(button(name));
+  await user.click(button(name));
   const state = useSetupDocument.getState();
-  const message = live().firstChild;
-  await user.click(button("Monitor"));
-  expect(screen.getByRole("alert").textContent).toBe(
-    "Not enough room for another monitor. Try a wider desk.",
-  );
-  expect(screen.queryByText("Desk mat added")).toBeNull();
-  expect(useSetupDocument.getState()).toBe(state);
-  expect(properties().textContent).toContain("Desk mat");
-  expect(live().firstChild).toBe(message);
-  expect(document.activeElement).toBe(button("Monitor"));
-  await user.click(button("Mouse"));
+  expect(state.setup!.objects).toHaveLength(items.length + 1);
+  expect(state.selectedId).toBe(uuid(items.length + 1));
   expect(screen.queryByRole("alert")).toBeNull();
-});
-
-it("reports no room for the PC case and keeps the selected screen", async () => {
-  const { user } = await library();
-  await user.click(button("Monitor"));
-  await user.click(button("Monitor"));
-  const state = useSetupDocument.getState();
-  const message = live().firstChild;
-  await user.click(button("PC case"));
-  expect(screen.getByRole("alert").textContent).toBe(
-    "Not enough room for the PC case. Try a wider desk.",
+  expect(properties().textContent).toContain(label);
+  expect(live().firstChild).not.toBe(message);
+  expect(live().textContent).toContain(
+    label + " added. " + (items.length + 1) + " objects on desk.",
   );
-  expect(live().firstChild).toBe(message);
-  expect(useSetupDocument.getState()).toBe(state);
-  expect(properties().textContent).toContain("Monitor");
-  expect(document.activeElement).toBe(button("PC case"));
+  expect(document.activeElement).toBe(button(name));
+  expect(screen.getAllByRole("article").length).toBeGreaterThan(0);
 });
 
 it("replaces the confirmation by one local alert, then retries from the same button", async () => {
@@ -162,30 +138,25 @@ it("replaces the confirmation by one local alert, then retries from the same but
   expect(document.activeElement).toBe(keyboard);
   await user.keyboard("{Enter}");
   expect(screen.queryByRole("alert")).toBeNull();
-  expect(live().textContent).toBe("Keyboard added. 2 objects on desk.");
+  expect(live().textContent).toBe("Keyboard added. 2 objects on desk. It fits.");
 });
 
-it("shows distinct accessory glyphs and specific refusals without changing the document", async () => {
+it("shows distinct accessory glyphs and adds each accessory on a full-size mat", async () => {
   const { user } = await library();
   await user.click(button("Desk mat"));
   const setup = structuredClone(useSetupDocument.getState().setup!);
   setup.objects[0]!.params = { width: 1400, depth: 700, corner: 0 };
   setup.objects[0]!.transform = { x: 0, z: 0, rotationY: 0 };
   act(() => useSetupDocument.setState({ setup }));
-  const before = useSetupDocument.getState();
   const glyphs = new Set<string>();
-  for (const [name, noun] of [
-    ["Speakers", "speakers"],
-    ["Desk lamp", "desk lamp"],
-    ["Controller stand", "controller stand"],
-  ] as const) {
+  for (const name of ["Speakers", "Desk lamp", "Controller stand"]) {
     const item = button(name);
     glyphs.add(item.querySelector("svg")!.getAttribute("class")!);
     await user.click(item);
-    expect(screen.getByRole("alert").textContent).toBe(
-      "Not enough room for the " + noun + ". Try a wider desk.",
-    );
-    expect(useSetupDocument.getState()).toBe(before);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(properties().textContent).toContain(name);
+    expect(useSetupDocument.getState().setup!.objects).toHaveLength(1 + glyphs.size);
+    expect(live().textContent).toContain(name + " added.");
   }
   expect(glyphs.size).toBe(3);
 });
@@ -198,7 +169,9 @@ it("keeps all nine buttons focusable with a shared explanation and refuses any 5
   expect(document.activeElement).toBe(mouse);
   const limit = screen.getByText("Limit of 50 objects reached.");
   expect(screen.queryByText("Mouse added")).toBeNull();
-  expect(live().textContent).toBe("Mouse added. 50 objects on desk. Limit of 50 objects reached.");
+  expect(live().textContent).toBe(
+    "Mouse 50 added. 50 objects on desk. Limit of 50 objects reached. It fits.",
+  );
   const message = live().firstChild;
   for (const item of within(screen.getByRole("tabpanel")).getAllByRole("button")) {
     expect(item.getAttribute("aria-disabled")).toBe("true");

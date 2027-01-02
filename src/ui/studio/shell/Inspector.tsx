@@ -1,8 +1,4 @@
-/**
- * Right panel (design-system.md §15, UX US-005 §3.2): "Properties" then "Alerts", each a
- * `section` named by its `h2`, with object properties and no fit verdict yet. The "Alerts"
- * title takes the focus from "Skip to alerts" (UX-4, US-005 T4), hence its id and tabindex.
- */
+import { Alerts } from "./Alerts";
 import { lazy, Suspense, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { deskSpecOf, objectSpecOf } from "../../../core";
@@ -119,7 +115,6 @@ function Properties() {
 
 export function Inspector() {
   const { t } = useTranslation();
-  const populated = useSetupDocument((state) => !!state.setup?.objects.length);
   return (
     <>
       <section className={cx(styles.section)} aria-labelledby={PROPERTIES_TITLE_ID}>
@@ -128,23 +123,7 @@ export function Inspector() {
         </h2>
         <Properties />
       </section>
-      <section className={cx(styles.section)} aria-labelledby={ALERTS_TITLE_ID}>
-        <h2 id={ALERTS_TITLE_ID} className={cx(styles.groupTitle)} tabIndex={-1}>
-          {t("shell.inspector.alerts")}
-        </h2>
-        {populated ? (
-          <p className={cx(styles.unchecked)}>
-            <Icon name="circle-dashed" size="lg" />
-            {t("objects.unchecked")}
-          </p>
-        ) : (
-          <EmptyState
-            icon="circle-dashed"
-            title={t("shell.inspector.alertsEmptyTitle")}
-            description={t("shell.inspector.alertsEmptyBody")}
-          />
-        )}
-      </section>
+      <Alerts titleId={ALERTS_TITLE_ID} />
     </>
   );
 }

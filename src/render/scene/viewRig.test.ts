@@ -285,6 +285,34 @@ function expectInside(camera: PerspectiveCamera, zone: ScreenZone) {
 }
 
 describe("ViewRig in the free zone (US-005 UX-8)", () => {
+  it("shows a clipped monitor without changing the orbit or disturbing a visible one", () => {
+    const item = {
+      id: "panel",
+      spec: objectSpec(bundledCatalog(), "monitor.generic", {})!,
+      transform: { x: 650, z: 0, rotationY: 0 },
+    };
+    const { rig, camera, settle } = makeRig(true, () => STUDIO, [item]);
+    rig.run({ type: "view", view: "top" });
+    settle();
+    const before = rig.endPose();
+    rig.showArea(["panel"]);
+    expect(posesEqual(rig.endPose(), before, 1e-8)).toBe(true);
+    for (let i = 0; i < 20; i++) rig.run({ type: "zoom", direction: "in" });
+    settle();
+    const x = () => {
+      camera.updateMatrixWorld();
+      return ((new Vector3(0.95, 1, 0).project(camera).x + 1) * STUDIO.width) / 2;
+    };
+    const right = STUDIO.width - STUDIO.right;
+    expect(x()).toBeGreaterThan(right);
+    const zoom = rig.endPose();
+    rig.showArea(["panel"]);
+    settle();
+    expect(rig.endPose().polar).toBeCloseTo(zoom.polar, 6);
+    expect(rig.endPose().azimuth).toBeCloseTo(zoom.azimuth, 6);
+    expect(x()).toBeLessThan(right);
+  });
+
   it("starts framed between the panels, with a margin of at least 24 px", () => {
     const { rig, camera } = makeRig(true, () => STUDIO);
     expect(posesEqual(rig.endPose(), viewPose(config, "reset", ASPECT, rig.limits, STUDIO))).toBe(

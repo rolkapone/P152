@@ -11,6 +11,7 @@ import {
   useSetupDocument,
   useShellLayout,
 } from "../../../state";
+import { SceneAnnouncer } from "../scene/SceneAnnouncer";
 import { StudioShell } from "./StudioShell";
 
 const catalog = bundledCatalog();
@@ -35,7 +36,11 @@ async function open(...types: ObjectSpec["type"][]) {
   );
   types.forEach((type) => expect(initial.add(type)).toBe("added"));
   disconnect = connectSceneDesk(useSetupDocument, scene);
-  const { container } = renderWithI18n(<StudioShell>{null}</StudioShell>);
+  const { container } = renderWithI18n(
+    <StudioShell>
+      <SceneAnnouncer />
+    </StudioShell>,
+  );
   if (types.length) await panel().findByRole("spinbutton", { name: "X mm" });
   return { user: userEvent.setup(), container };
 }
@@ -417,7 +422,9 @@ it("UX-6/7 hides occupied arms, follows the current arm and restores the stand",
   expect(field("Base width mm")).toBeTruthy();
   expect(state().setup!.objects[1]!.transform).toEqual(centre);
   await user.selectOptions(list("Mount"), id(3));
-  expect(panel().getByRole("status").textContent).toBe("Moves with Monitor arm.");
+  expect(screen.getByRole("status").textContent).toMatch(
+    /^Moves with Monitor arm\. (It fits|Doesn't fit)/,
+  );
   expect(scene.getState().objects[1]!.spec).toMatchObject({ base: null });
   expect(await axeViolations(container)).toEqual([]);
 });

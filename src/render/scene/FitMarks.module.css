@@ -1,0 +1,53 @@
+.fit [data-warning] path,
+.fit [data-error] path {
+  stroke: var(--color-error-bg);
+  stroke-width: 4.5;
+}
+.fit [data-warning] path {
+  stroke: var(--color-warning-bg);
+  stroke-dasharray: 6 6;
+}
+.fit [data-warning] path + path {
+  stroke: var(--scene-warning);
+  stroke-width: 2.5;
+}
+.fit [data-error] path + path {
+  stroke: var(--scene-error);
+  stroke-width: 2.5;
+}
+.fit path[data-hatch] {
+  fill: url(#fit-stripes);
+  stroke: var(--scene-error);
+  stroke-width: 1.5;
+}
+.fit [data-fit-label] {
+  color: var(--color-error);
+  fill: var(--color-error-bg);
+}
+.fit [data-fit-label="warning"] {
+  color: var(--color-warning);
+  fill: var(--color-warning-bg);
+}
+.fit [data-fit-label] rect,
+.fit line {
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.fit text {
+  fill: currentColor;
+  font: var(--font-subheadline);
+  font-weight: var(--weight-bold);
+}
+.fit circle,
+.fit polyline,
+.fit polygon {
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fit [data-fit-label="warning"] [data-cross],
+.fit [data-fit-label="error"] [data-triangle] {
+  display: none;
+}

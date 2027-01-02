@@ -44,12 +44,15 @@ try {
     await page.mouse.move(...right, { steps: 50 });
     await page.mouse.move(...left, { steps: 50 });
   }
-  const { frames, after } = await page.evaluate(() => ({
+  const { frames, after, fit } = await page.evaluate(() => ({
+    fit: globalThis.__p152perf.fitSamples,
     frames: globalThis.__p152perf.finishDrag(),
     after: globalThis.__p152perf.cameraPose(),
   }));
   await page.mouse.up();
   if (frames.length < 2) throw new Error("Too few frames");
+  const durations = fit.map((s) => s.ms).sort((a, b) => a - b);
+  if (!fit.some((s) => s.alerts)) throw new Error("Missing active alerts");
   const gaps = frames
     .slice(1)
     .map((t, i) => t - frames[i])
@@ -59,6 +62,13 @@ try {
       {
         config,
         objects: 20,
+        fit: {
+          samples: fit.length,
+          maxAlerts: Math.max(...fit.map((s) => s.alerts)),
+          medianMs: durations[Math.floor(durations.length / 2)],
+          p95Ms: durations[Math.floor(durations.length * 0.95)],
+          worstMs: durations.at(-1),
+        },
         cameraFixed: pose.every((v, i) => v === after[i]),
         frames: frames.length,
         fps: (1000 * gaps.length) / (frames.at(-1) - frames[0]),

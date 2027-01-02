@@ -1,20 +1,46 @@
-/**
- * Verdict of the toolbar (design-system.md §9, UX US-005 §3.1): `role="status"` pill, icon +
- * text. Only SceneAnnouncer speaks on addition. Fit verdicts come with US-017.
- */
 import { useTranslation } from "react-i18next";
-import { useSetupDocument } from "../../../state";
+import { documentFit, useSetupDocument, useShellLayout } from "../../../state";
 import { Icon } from "../../components/Icon";
-import { cx } from "../../components/cx";
-import styles from "./Shell.module.css";
+import { focusAlerts } from "./SkipLinks";
+import { verdictText } from "./fitText";
+import styles from "./Alerts.module.css";
 
 export function Verdict() {
   const { t } = useTranslation();
-  const populated = useSetupDocument((state) => !!state.setup?.objects.length);
+  const { verdict } = useSetupDocument(documentFit);
+  const expanded = useShellLayout((s) => s.rightOpen);
+  const level =
+    verdict.status === "empty"
+      ? "empty"
+      : verdict.status === "doesntFit"
+        ? "error"
+        : verdict.count
+          ? "warning"
+          : "success";
+  const icons = {
+    empty: "circle-dashed",
+    error: "circle-x",
+    warning: "alert-triangle",
+    success: "check",
+  } as const;
   return (
-    <p role="status" aria-live="off" className={cx(styles.verdict)}>
-      <Icon name="circle-dashed" className={cx(styles.verdictIcon)} />
-      {t(populated ? "objects.unchecked" : "shell.verdict.empty")}
-    </p>
+    <div className={styles.verdict}>
+      <button
+        type="button"
+        className={styles.pill}
+        data-level={level}
+        onClick={focusAlerts}
+
+        aria-describedby="fit-basis"
+        title={t("alerts.open")}
+        aria-controls="studio-inspector"
+        aria-expanded={expanded}
+      >
+        <Icon name={icons[level]} />
+        {verdictText(t, verdict)}
+        <Icon name="chevron-down" size="sm" />
+      </button>
+      <span id="fit-basis">{t("alerts.basis")}</span>
+    </div>
   );
 }
