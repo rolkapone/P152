@@ -4,16 +4,18 @@ import type { Catalog } from "../catalog/validate";
 import { deskSpecOf, setDesk } from "../commands/desk";
 import { editObject, type ObjectEdit } from "../commands/properties";
 import { isOnDesk } from "../geometry/deskFootprint";
+import { TOLERANCE_MM } from "../geometry/sat";
 import { MAX_COORDINATE_MM } from "../schema/limits";
 import type { SetupObject, SetupV1 } from "../schema/setupV1";
 import { evaluateFit, type FitAlert, type OverflowAlert } from "./evaluate";
 import { overflow } from "./overflow";
 import { overlap } from "./overlap";
 import { occupancy } from "./occupancy";
+import { deskDepth } from "./depth";
 import { fitScene, ROUND_OFF, type FitObject } from "./scene";
 
 type Side = OverflowAlert["side"];
-type Dimension = "diagonalIn" | "width" | "depth" | "spacing";
+type Dimension = "diagonalIn" | "width" | "depth" | "spacing" | "standBaseD";
 
 export type FixChange =
   | { kind: "move"; objectId: string; dxMm: number; dzMm: number }
@@ -39,6 +41,10 @@ function identity(alert: FitAlert) {
   switch (alert.code) {
     case "occupancy":
       return alert.code;
+    case "deskDepth":
+      return [alert.code, alert.edge].join("/");
+    case "viewingDistance":
+      return [alert.code, alert.objectId].join("/");
     case "overflow":
       return [alert.code, alert.objectId, alert.side].join("/");
     case "overlap":
@@ -49,7 +55,8 @@ function identity(alert: FitAlert) {
 
 function magnitude(alert: FitAlert) {
   if (alert.code === "occupancy") return alert.fraction;
-  if (alert.code === "keyboardClearance") return alert.targetMm - alert.mm;
+  if (alert.code === "keyboardClearance" || alert.code === "viewingDistance")
+    return alert.targetMm - alert.mm;
   return alert.mm;
 }
 
@@ -129,6 +136,7 @@ export function suggestFixes(
   alert: FitAlert,
   alerts: readonly FitAlert[],
 ): FitFix[] {
+  if (alert.code === "viewingDistance") return [];
   const resolved = deskSpecOf(catalog, setup.desk);
   const target = identity(alert);
   const before = new Map(alerts.map((a) => [identity(a), magnitude(a)]));
@@ -187,7 +195,13 @@ export function suggestFixes(
             ),
           };
     const rule =
-      alert.code === "overflow" ? overflow : alert.code === "overlap" ? overlap : occupancy;
+      alert.code === "overflow"
+        ? overflow
+        : alert.code === "overlap"
+          ? overlap
+          : alert.code === "deskDepth"
+            ? deskDepth
+            : occupancy;
     const step = firstStep(count, (i) => {
       const next = edit(subset, catalog, item.id, change(i));
       if (!next) return false;
@@ -205,6 +219,16 @@ export function suggestFixes(
 
   const affected: string[] = [];
   switch (alert.code) {
+    case "deskDepth": {
+      // Round to the first catalogue step that the depth rule accepts.
+      grow("front", alert.mm - TOLERANCE_MM);
+      const monitor = byId(alert.monitorId);
+      if (monitor && !monitor.mount && (monitor.params["stand"] ?? "stand") === "stand") {
+        affected.push(alert.monitorId, alert.keyboardId);
+        resize(monitor, "standBaseD");
+      }
+      return fixes;
+    }
     case "overflow": {
       const { objectId, side, mm } = alert;
       affected.push(objectId);

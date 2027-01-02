@@ -12,6 +12,28 @@ type Names = ReadonlyMap<string, string>;
 export function describeAlert(t: TFunction, a: FitAlert, names: Names, many = false) {
   const mm = a.code === "occupancy" ? "" : t("properties.mm", { value: Math.round(a.mm) });
   switch (a.code) {
+    case "deskDepth":
+      return {
+        title: t("alerts.depthTitle"),
+        measure: mm,
+        text: t("alerts.depthGap", {
+          gap: Math.round(a.mm),
+          monitor: names.get(a.monitorId),
+          keyboard: names.get(a.keyboardId),
+          margin: a.marginMm,
+        }),
+      };
+    case "viewingDistance":
+      return {
+        title: t("alerts.distanceTitle"),
+        measure: mm,
+        text: t("alerts.distance", {
+          name: names.get(a.objectId),
+          gap: Math.round(a.mm),
+          diagonal: a.diagonalIn,
+          target: a.targetMm,
+        }),
+      };
     case "overflow":
       return {
         measure: mm,
@@ -72,6 +94,7 @@ export function changeText(t: TFunction, change: FixChange, names: Names) {
         title: t(`alerts.${change.axis}`, values),
         detail: t("alerts.keep"),
         summary: t(`alerts.${change.axis}Set`, values),
+        confirmation: change.axis === "depth" ? t("alerts.depthDone") : undefined,
         icon: "view-top" as const,
       };
     }
@@ -88,6 +111,7 @@ export function changeText(t: TFunction, change: FixChange, names: Names) {
       };
     }
     case "resizeObject": {
+      const stand = change.param === "standBaseD";
       const values = {
         name: names.get(change.objectId),
         value: change.value,
@@ -95,9 +119,12 @@ export function changeText(t: TFunction, change: FixChange, names: Names) {
         unit: t(change.param === "diagonalIn" ? "properties.units.in" : "properties.units.mm"),
       };
       return {
-        title: t("alerts.resize", values),
+        title: stand ? t("alerts.setStand", { depth: change.value }) : t("alerts.resize", values),
+        historyTitle: stand ? t("alerts.resize", values) : undefined,
+        detail: stand ? values.name : undefined,
+        confirmation: stand ? t("alerts.standDone") : undefined,
         summary: t("alerts.resized", values),
-        icon: "box" as const,
+        icon: stand ? ("monitor" as const) : ("box" as const),
       };
     }
   }
