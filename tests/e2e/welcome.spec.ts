@@ -832,3 +832,75 @@ test("rev020-8 failed Replay leaves layout and preference intact until retry suc
   await expect(radio(page)).toBeFocused();
   await expect(guide(page)).toContainText("1 of 3");
 });
+
+// Second review of US-020.
+async function lose3d(page: Page) {
+  await page.evaluate(() =>
+    document
+      .querySelector("canvas")!
+      .getContext("webgl2")!
+      .getExtension("WEBGL_lose_context")!
+      .loseContext(),
+  );
+  await expect(page.getByRole("heading", { name: "The 3D view stopped" })).toBeFocused();
+}
+const rightPanel = (page: Page) => btn(page, "Properties and alerts panel");
+async function oneObject(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 640 });
+  await launch(page);
+  await btn(page, start).click();
+  await btn(page, "Use this desk").click();
+  await btn(page, "Add Mouse").click();
+  await expect(guide(page)).toContainText("1 of 3 added");
+}
+
+test("rev020b-1 Undo during a 3D failure keeps Try again uncovered in a narrow window", async ({
+  page,
+}) => {
+  await oneObject(page, 683);
+  await lose3d(page);
+  await page.keyboard.press("Control+z");
+  await expect(btn(page, "Undo Add Mouse")).toHaveCount(0);
+  await expect(leftPanel(page)).toHaveAttribute("aria-expanded", "false");
+  await btn(page, "Try again").click();
+  await waitForScene(page);
+  await expect(guide(page)).toContainText("Try a monitor");
+  await expect(leftPanel(page)).toHaveAttribute("aria-expanded", "true");
+  await expect(btn(page, "Add Monitor")).toBeVisible();
+});
+
+test("rev020b-2 Undo from Alerts moves the focus to the library it opens", async ({ page }) => {
+  await oneObject(page, 683);
+  await btn(page, "Check now").click();
+  await expect(alerts(page)).toBeFocused();
+  await page.keyboard.press("Control+z");
+  await expect(btn(page, "Add Monitor")).toBeFocused();
+});
+
+test("rev020b-3 the verdict stays readable during a 3D failure and does not end the guide", async ({
+  page,
+}) => {
+  await oneObject(page, 683);
+  await lose3d(page);
+  await btn(page, /^It fits/).click();
+  await expect(alerts(page)).toBeFocused();
+  await expect(rightPanel(page)).toHaveAttribute("aria-expanded", "true");
+  await rightPanel(page).click();
+  await btn(page, "Try again").click();
+  await waitForScene(page);
+  await expect(guide(page)).toContainText("1 of 3 added");
+});
+
+test("rev020b-4 a pending announcement waits for Help to close", async ({ page }) => {
+  await oneObject(page, 1366);
+  await btn(page, "Add Keyboard").click();
+  await lose3d(page);
+  await btn(page, "Add Monitor").click();
+  await btn(page, "Try again").click();
+  await btn(page, "Help").press("Enter");
+  await expect(page.getByRole("dialog", { name: "Help" })).toBeVisible();
+  await waitForScene(page);
+  await expect(live(page)).not.toContainText("3 of 3");
+  await page.keyboard.press("Escape");
+  await expect(live(page)).toContainText(/3 of 3.*Check it fits/);
+});

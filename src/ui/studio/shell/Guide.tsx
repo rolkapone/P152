@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -96,6 +96,9 @@ function Welcome({ choose, clear, error }: Props) {
 }
 
 const sidebar = "#studio-sidebar";
+const inspector = "#studio-inspector";
+const errorTitle = '#studio-scene [role="alert"] h2';
+const firstAdd = sidebar + ' [data-add="monitor"]';
 function startGuide(focusDesk: boolean) {
   if (focusDesk) useShellLayout.getState().openPanel("left");
   useGuide.setState(({ run, tab }) => ({
@@ -105,6 +108,14 @@ function startGuide(focusDesk: boolean) {
     focusDesk,
     tab: focusDesk ? "desk" : tab,
   }));
+}
+/** Narrow windows only: a wide one never hides the library behind the alerts. */
+function openLibrary() {
+  const { narrow, openPanel } = useShellLayout.getState();
+  if (!narrow) return false;
+  openPanel("left");
+  useGuide.setState((s) => ({ tab: "objects", library: s.library + 1 }));
+  return true;
 }
 function next() {
   const invalid = document.querySelector<HTMLElement>(sidebar + ' [aria-invalid="true"]');
@@ -190,6 +201,10 @@ function Steps({ hidden }: { hidden: boolean }) {
   const action = useRef<HTMLButtonElement>(null);
   const { label, hint, button } = stepCopy(t, phase, count, { alerts, verdict });
   const changed = useRef<"spoken" | "pending" | null>(null);
+  // Back to an empty desk in a narrow window: the library must be reachable again.
+  const reopen = useRef(false);
+  const refocus = useRef(false);
+  const [closed, setClosed] = useState(0);
   useLayoutEffect(
     () =>
       useSetupDocument.subscribe((state, prev) => {
@@ -204,13 +219,14 @@ function Steps({ hidden }: { hidden: boolean }) {
             : action?.kind;
         const after = afterChange(current, before, size, kind === "import" || kind === "new");
         if (after !== current || (current === 2 && size !== before)) {
-          const restore = after === 2 && size === 0 && useShellLayout.getState().narrow;
-          if (restore) useShellLayout.getState().openPanel("left");
+          reopen.current = after === 2 && size === 0;
+          if (reopen.current && useSceneView.getState().status === "ready") {
+            reopen.current = false;
+            // Opening the library makes the inspector inert: its focus would be lost.
+            refocus.current = openLibrary() && !!document.activeElement?.closest(inspector);
+          }
           changed.current = "pending";
-          useGuide.setState((s) => ({
-            phase: after,
-            ...(restore && { tab: "objects", library: s.library + 1 }),
-          }));
+          useGuide.setState({ phase: after });
           // Enqueue the suffix in the same document transaction as SceneAnnouncer,
           // before React commits the live region (not after rendering the new step).
           if (useSceneView.getState().status === "ready") {
@@ -227,16 +243,27 @@ function Steps({ hidden }: { hidden: boolean }) {
   }, [phase, tab, hidden]);
   // The guide action, the verdict and the skip link all focus this heading.
   useLayoutEffect(() => {
-    if ((phase !== 2 && phase !== 3) || !count) return;
+    if (hidden || (phase !== 2 && phase !== 3) || !count) return;
     const title = document.getElementById(ALERTS_TITLE_ID);
     const complete = () => useGuide.setState({ phase: "done" });
     title?.addEventListener("focus", complete);
     return () => title?.removeEventListener("focus", complete);
-  }, [phase, count]);
+  }, [hidden, phase, count]);
   const last = useRef("");
   const transition = run + "-" + phase + (phase === 2 ? "-" + count : "");
   useLayoutEffect(() => {
     if (hidden || (last.current === transition && !changed.current)) return;
+    // Left for the recovery of the 3D view, whose controls it would have covered.
+    if (reopen.current) openLibrary();
+    reopen.current = false;
+    if (refocus.current) document.querySelector<HTMLElement>(firstAdd)?.focus();
+    refocus.current = false;
+    // A modal makes the live region inert: speak once it is closed.
+    if (changed.current === "pending" && document.querySelector("dialog:modal")) {
+      const resume = () => setClosed((n) => n + 1);
+      document.addEventListener("close", resume, { capture: true, once: true });
+      return () => document.removeEventListener("close", resume, true);
+    }
     last.current = transition;
     const automatic = changed.current;
     changed.current = null;
@@ -246,7 +273,7 @@ function Steps({ hidden }: { hidden: boolean }) {
         document.querySelector<HTMLElement>(sidebar + " input:checked")?.focus();
       } else if (phase === 2) {
         if (count) action.current?.focus();
-        else document.querySelector<HTMLElement>(sidebar + ' [data-add="monitor"]')?.focus();
+        else document.querySelector<HTMLElement>(firstAdd)?.focus();
       }
     }
     announce(
@@ -255,7 +282,7 @@ function Steps({ hidden }: { hidden: boolean }) {
         : label + ". " + hint,
       automatic === "pending",
     );
-  }, [transition, hidden, count, phase, hint, label, t, common, verdict]);
+  }, [transition, hidden, closed, count, phase, hint, label, t, common, verdict]);
   function exit() {
     announce(t("closed"));
     useGuide.setState({ phase: null });
@@ -295,14 +322,23 @@ export default function Guide(props: Props) {
   const replay = useGuide((s) => s.replay);
   const status = useSceneView((s) => s.status);
   const hidden = status !== "ready";
+  const active = phase !== null;
+  // Once per failure: what the user opens afterwards stays open.
   useLayoutEffect(() => {
-    if (!phase || status === "ready" || status === "loading") return;
+    if (!active || status === "ready" || status === "loading") return;
     const layout = useShellLayout.getState();
     if (layout.narrow) {
       layout.closePanel("left");
       layout.closePanel("right");
+      // The error title could not take the focus while the drawer covered it.
+      queueMicrotask(() => {
+        const focused = document.activeElement;
+        // The browser only blurs an inert element at its next rendering update.
+        if (focused === document.body || focused?.closest("[inert]"))
+          document.querySelector<HTMLElement>(errorTitle)?.focus();
+      });
     }
-  }, [status, phase]);
+  }, [status, active]);
   useLayoutEffect(() => {
     if (!replay || replay === "failed" || hidden) return;
     const resume = () => {
