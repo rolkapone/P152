@@ -1,7 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 4173;
+// One port per worktree: with a shared port, reuseExistingServer would test another branch.
+const PORT = Number(process.env["E2E_PORT"] ?? 4173);
 const isCI = Boolean(process.env["CI"]);
+// E2E_GPU=1 (local only): render on the graphics card, much faster than SwiftShader. CI stays the reference.
+const launchOptions =
+  !isCI && process.env["E2E_GPU"] === "1"
+    ? { args: ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"] }
+    : {};
 // Le projet mobile est prévu mais désactivé au MVP (écran minimal 1366x768, cf. docs/design/ux/principes.md).
 // Activer avec E2E_MOBILE=1.
 const withMobile = process.env["E2E_MOBILE"] === "1";
@@ -39,6 +45,7 @@ export default defineConfig({
     colorScheme: "light",
     reducedMotion: "reduce",
     locale: "en-US",
+    launchOptions,
   },
   projects: [
     {
