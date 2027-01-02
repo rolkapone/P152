@@ -1,9 +1,10 @@
+import { selectionLayout } from "../math/selectionLayout";
 import { FitMarks, createFitDisplay } from "./FitMarks";
 import type { Ref } from "react";
 import type { TFunction } from "i18next";
 import { Vector3, type Camera } from "three";
 import { objectFootprint, type DeskSpec } from "../../core";
-import { useSetupDocument, useShellLayout, type SceneObject } from "../../state";
+import { useSetupDocument, useSceneView, useShellLayout, type SceneObject } from "../../state";
 import type { ObjectLayer } from "./objectLayer";
 import styles from "./MoveOverlay.module.css";
 
@@ -120,20 +121,29 @@ export function createDisplay(
   function outline(index: number) {
     if (index < 0) return "";
     const { transform, support } = layer.pose(index);
+    const angle = ((transform.rotationY - objects[index]!.transform.rotationY) * Math.PI) / 180,
+      c = Math.cos(angle),
+      s = Math.sin(angle);
     let path = "";
     for (const { local, points } of volumes[index]!) {
       for (let i = 0; i < local.length; i++) {
         const v = local[i]!;
         project(
-          points[i]!.set(v.x + transform.x, v.y + desk.heightMm + support, v.z + transform.z),
+          points[i]!.set(
+            v.x * c + v.z * s + transform.x,
+            v.y + desk.heightMm + support,
+            v.z * c - v.x * s + transform.z,
+          ),
         );
       }
       path += hull(points);
     }
     return path;
   }
+  const viewport = root.closest<HTMLElement>("[data-scene-status]");
   const fit = createFitDisplay(root, desk, objects, project, hull, outline, t);
   const mark = new Vector3();
+  const neighbours = objects.slice(1).map(() => new Vector3());
   function at(x: number, y: number) {
     const p = project(mark.set(x - desk.widthMm / 2, desk.heightMm, desk.depthMm / 2 - y));
     return p.x + " " + p.y;
@@ -171,8 +181,64 @@ export function createDisplay(
       width = w;
       height = h;
       camera.updateMatrixWorld();
-      fit(index, labels);
+      const badges = fit(index, labels);
       selected(outline(index));
+      const bar = viewport?.querySelector<HTMLElement>("[data-actions]");
+      const grip = viewport?.querySelector<HTMLElement>("[data-grip]");
+      if (useSceneView.getState().holding || !labels.hidden) {
+        if (bar) bar.style.visibility = "hidden";
+        if (grip) grip.style.visibility = "hidden";
+      } else if (index >= 0 && bar && viewport) {
+        const zone = useShellLayout.getState().freeZone;
+        const dock = viewport.querySelector<HTMLElement>("[data-view-dock]");
+        let x = Infinity,
+          y = Infinity,
+          r = -Infinity,
+          b = -Infinity;
+        for (const box of volumes[index]!)
+          for (const p of box.points) {
+            x = Math.min(x, p.x);
+            y = Math.min(y, p.y);
+            r = Math.max(r, p.x);
+            b = Math.max(b, p.y);
+          }
+        let n = 0;
+        for (let i = 0; i < objects.length; i++) {
+          if (i === index) continue;
+          const { transform, spec, support } = layer.pose(i);
+          project(
+            neighbours[n++]!.set(
+              transform.x,
+              desk.heightMm + support + spec.heightMm / 2,
+              transform.z,
+            ),
+          );
+        }
+        const { bar: pos, handle } = selectionLayout(
+          {
+            x: zone.left + 8,
+            y: zone.top + 8,
+            w: zone.width - zone.left - zone.right - 16,
+            h: (dock?.offsetTop ?? h - 80) - zone.top - 16,
+          },
+          { x, y, w: r - x, h: b - y },
+          bar.offsetWidth,
+          bar.offsetHeight,
+          badges,
+          !!grip,
+          neighbours,
+        );
+        function put(node: HTMLElement, px: number, py: number, hidden: boolean) {
+          node.style.transform = "translate(" + Math.round(px) + "px," + Math.round(py) + "px)";
+          node.style.visibility = hidden ? "hidden" : "";
+        }
+        put(bar, pos.x, pos.y, false);
+        if (grip) {
+          grip.dataset["cx"] = String((x + r) / 2);
+          grip.dataset["cy"] = String((y + b) / 2);
+          put(grip, handle?.x ?? 0, handle?.y ?? 0, !handle);
+        }
+      }
       hovered(hover === index ? "" : outline(hover));
       if (!labels.hidden) guides("M" + at(0, y) + "L" + at(x, y) + "L" + at(x, 0));
     },

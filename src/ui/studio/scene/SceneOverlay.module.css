@@ -281,3 +281,56 @@
 [data-scene-status]:has(canvas[data-dragging]) .tip {
   visibility: hidden;
 }
+
+.actions,
+.grip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  padding: 4px;
+  box-shadow: var(--shadow-2);
+  white-space: nowrap;
+}
+.actions:not([style]),
+.grip:not([style]) {
+  visibility: hidden;
+}
+.actions button {
+  padding-inline: 9px;
+  font: var(--font-subheadline);
+  font-weight: var(--weight-semibold);
+}
+.actions button:last-child {
+  color: var(--color-error);
+}
+.actions button[aria-disabled="true"] {
+  opacity: 0.5;
+}
+.grip {
+  border: 2px solid var(--color-on-accent-solid);
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  cursor: grab;
+  color: var(--color-on-accent-solid);
+  background: var(--color-accent-solid);
+  justify-content: center;
+  touch-action: none;
+}
+.grip:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+@container scene (max-width:420px) {
+  .actions button {
+    padding-inline: 6px;
+  }
+  .actions button svg {
+    display: none;
+  }
+}

@@ -50,15 +50,16 @@ export interface KeyLike {
 
 /**
  * Command for a key pressed while the 3D view has the focus, or null (the key is then left
- * to the browser: Tab, browser shortcuts...). Alt is reserved for US-013 (Alt+arrows will
- * drive the view once arrows move the selected object); Ctrl / Cmd never trigger a command.
+ * to the browser: Tab, browser shortcuts...). Alt+arrows drive the view with a selection; Ctrl / Cmd never trigger a command.
  */
-export function viewCommandForKey(event: KeyLike): ViewCommand | null {
-  if (event.altKey || event.ctrlKey || event.metaKey) return null;
+export function viewCommandForKey(event: KeyLike, selected = false): ViewCommand | null {
+  if (event.ctrlKey || event.metaKey) return null;
   const arrow = Object.hasOwn(ARROWS, event.key) ? ARROWS[event.key] : undefined;
   if (arrow !== undefined) {
+    if (event.altKey !== selected) return null;
     return { type: event.shiftKey ? "move" : "turn", direction: arrow };
   }
+  if (event.altKey) return null;
   switch (event.key) {
     case "+":
     case "=":

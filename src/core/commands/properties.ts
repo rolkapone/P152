@@ -75,7 +75,7 @@ export function editObject(
     if (item.mount) return err("invalid");
     const transform = { ...item.transform };
     if (change.kind === "rotation") {
-      if (arm || !Number.isInteger(change.value) || change.value < 0 || change.value > 359)
+      if (!Number.isInteger(change.value) || change.value < 0 || change.value > 359)
         return err("invalid");
       transform.rotationY = change.value;
     } else {

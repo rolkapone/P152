@@ -1,3 +1,4 @@
+import { SelectionActions } from "./SelectionActions";
 import { useRef } from "react";
 import { usePreferences } from "../../../state";
 import { cx } from "../../components/cx";
@@ -16,9 +17,12 @@ export default function SceneDock({ ready }: { ready: boolean }) {
   };
 
   return ready ? (
-    <div className={cx(styles.dock)}>
-      <ViewToolbar resetRef={resetButton} />
-      {!tipDismissed && <SceneTip onDismiss={dismissTip} />}
-    </div>
+    <>
+      <SelectionActions />
+      <div data-view-dock="" className={cx(styles.dock)}>
+        <ViewToolbar resetRef={resetButton} />
+        {!tipDismissed && <SceneTip onDismiss={dismissTip} />}
+      </div>
+    </>
   ) : null;
 }

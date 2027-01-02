@@ -29,6 +29,10 @@ test("library buttons place all five models, including mat supports, then stagge
   await page.getByRole("tab", { name: "Desk", exact: true }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("heading", { name: "Add your first object" })).toBeVisible();
+  if (!reverse) {
+    await page.keyboard.press("Tab");
+    await expect(button(page, "your first object")).toBeFocused();
+  }
   for (const name of reverse ? names.toReversed() : names) {
     if (reverse) await button(page, name).click();
     else {
@@ -267,6 +271,8 @@ test.describe("touch library", () => {
     const landscape = { width: narrow ? 568 : 390, height: 320 };
     await page.setViewportSize(landscape);
     await page.getByRole("tab", { name: "Objects" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(button(page, "your first object")).toBeFocused();
     for (const name of names) {
       await page.keyboard.press("Tab");
       const row = button(page, name);

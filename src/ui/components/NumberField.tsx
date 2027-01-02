@@ -223,6 +223,7 @@ export function NumberField(props: DeskField | PropertyField) {
         <div className={cx(styles.box, invalid && styles.invalid)}>
           <Input
             ref={input}
+            data-rotation={(!desk && props.rotation) || undefined}
             id={id}
             role="spinbutton"
             inputMode="decimal"

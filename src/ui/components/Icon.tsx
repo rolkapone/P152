@@ -30,6 +30,9 @@ import {
   PanelRightClose,
   PanelRightOpen,
   RotateCcw,
+  RotateCw,
+  Copy,
+  Trash2,
   TriangleAlert,
   X,
   type LucideIcon,
@@ -63,6 +66,9 @@ const LUCIDE = {
   "panel-right-close": PanelRightClose,
   "panel-right-open": PanelRightOpen,
   "rotate-ccw": RotateCcw,
+  "rotate-cw": RotateCw,
+  copy: Copy,
+  trash: Trash2,
   x: X,
 } as const satisfies Record<string, LucideIcon>;
 

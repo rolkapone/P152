@@ -439,3 +439,35 @@ describe("connectSceneDesk (the 3D view follows setup.desk)", () => {
     disconnect();
   });
 });
+
+it("commits one described change per edit and leaves hand-placed items out of automatic placement", () => {
+  const store = createSetupDocumentStore({ now: () => LATER });
+  const state = store.getState;
+  let serial = 1;
+  state().open(
+    catalog,
+    newSetup(),
+    () => "00000000-0000-4000-8000-" + String(++serial).padStart(12, "0"),
+  );
+  const { add, changeSelection } = state();
+  add("mousepad");
+  add("keyboard");
+  const keyboard = state().selectedId!;
+  const changes = vi.fn();
+  store.subscribe(changes);
+  expect(changeSelection({ kind: "step", direction: "left", mm: 10 })).toBe(true);
+  expect(state().action).toEqual({ kind: "step", objectId: keyboard });
+  expect(state().automaticIds.has(keyboard)).toBe(false);
+  expect(changeSelection({ kind: "duplicate" })).toBe(true);
+  const copy = state().selectedId!;
+  expect(copy).not.toBe(keyboard);
+  expect(state().action).toEqual({ kind: "duplicate", objectId: copy });
+  expect(state().automaticIds.has(copy)).toBe(false);
+  expect(changeSelection({ kind: "turn", degrees: 15 })).toBe(true);
+  expect(state().action).toEqual({ kind: "rotate", objectId: copy });
+  expect(changeSelection({ kind: "delete" })).toBe(true);
+  expect(state().action).toEqual({ kind: "delete", objectId: copy });
+  expect(state().selectedId).toBeNull();
+  expect(changeSelection({ kind: "delete" })).toBe(false);
+  expect(changes).toHaveBeenCalledTimes(4);
+});

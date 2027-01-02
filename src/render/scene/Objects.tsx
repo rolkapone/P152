@@ -38,6 +38,9 @@ export function Objects({ objects, desk, overlay, materials, contact }: Props) {
     const stop = useSetupDocument.subscribe((next, prev) => {
       if (next.selectedId !== prev.selectedId) invalidate();
     });
+    const controls = useSceneView.subscribe((s, p) => {
+      if (s.holding !== p.holding) invalidate();
+    });
     const layout = useShellLayout.subscribe((next, prev) => {
       if (next.freeZone !== prev.freeZone) invalidate();
     });
@@ -59,6 +62,7 @@ export function Objects({ objects, desk, overlay, materials, contact }: Props) {
     return () => {
       stop();
       layout();
+      controls();
       unbind();
       display.current = null;
     };

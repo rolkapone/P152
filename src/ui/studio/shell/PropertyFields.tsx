@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   canMount,
+  oppositeAngle,
   isEnumParam,
   type Catalog,
   type DeskSpec,
@@ -225,20 +226,18 @@ export default function PropertyFields(props: Props) {
               {t("properties.rear")}
             </div>
           ) : (
-            <>
-              {axis("y", desk.depthMm / 2 - z, desk.depthMm)}
-              <NumberField
-                label={t("properties.rotation")}
-                rotation
-                unit="deg"
-                step={1}
-                min={0}
-                max={359}
-                value={((Math.round(rotationY) % 360) + 360) % 360}
-                {...handlers((value) => ({ kind: "rotation", value }))}
-              />
-            </>
+            axis("y", desk.depthMm / 2 - z, desk.depthMm)
           )}
+          <NumberField
+            label={t("properties.rotation")}
+            rotation
+            unit="deg"
+            step={1}
+            min={0}
+            max={359}
+            value={oppositeAngle(rotationY)}
+            {...handlers((value) => ({ kind: "rotation", value: oppositeAngle(value) }))}
+          />
         </Group>
       )}
       {spec.type === "monitor" && <Mount {...props} spec={spec} />}

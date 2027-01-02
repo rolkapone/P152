@@ -188,9 +188,11 @@ describe("StudioShell (W2, design v0.4)", () => {
     await user.keyboard("{ArrowRight}");
     expect(screen.getByRole("tab", { name: "Objects" }).getAttribute("aria-selected")).toBe("true");
     const panel = screen.getByRole("tabpanel");
-    expect(within(panel).getByRole("heading", { level: 2 }).textContent).toBe(
-      "Add your first object",
-    );
+    expect(
+      within(panel)
+        .getAllByRole("heading", { level: 2 })
+        .map((h) => h.textContent),
+    ).toEqual(["Add your first object", "Objects on desk"]);
     expect(panel.textContent).toContain("0 objects on desk");
     expect(
       within(panel)
@@ -200,8 +202,9 @@ describe("StudioShell (W2, design v0.4)", () => {
     expect(
       within(panel)
         .getAllByRole("button")
-        .map((b) => b.getAttribute("aria-label")),
+        .map((b) => b.getAttribute("aria-label") ?? b.textContent),
     ).toEqual([
+      "Add your first object",
       "Add Monitor",
       "Add Keyboard",
       "Add Mouse",

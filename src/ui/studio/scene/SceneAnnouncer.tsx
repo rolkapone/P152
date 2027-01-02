@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { MAX_OBJECTS, deskSpecOf } from "../../../core";
+import { oppositeAngle, MAX_OBJECTS, deskSpecOf } from "../../../core";
 import { changeText, verdictText } from "../shell/fitText";
 import {
   documentFit,
@@ -120,6 +120,16 @@ export function SceneAnnouncer() {
     });
     // Desk: once, 400 ms after the last change of a burst (UX-7), with the desk shown then.
     let deskTimer: ReturnType<typeof setTimeout> | undefined;
+    let keys: { id: string; x: number; z: number; text: string } | undefined;
+    function flush() {
+      if (keys) say(keys.text);
+      keys = undefined;
+    }
+    function release(e: KeyboardEvent) {
+      if (e.key.startsWith("Arrow") || e.key.toLowerCase() === "r") flush();
+    }
+    window.addEventListener("keyup", release);
+    window.addEventListener("blur", flush);
     const unsubscribeDesk = useSetupDocument.subscribe((state, previous) => {
       const { setup, catalog, selectedId } = state;
       if (state.moving) {
@@ -129,13 +139,28 @@ export function SceneAnnouncer() {
         pending = [];
         return;
       }
+      if (previous.selectedId && !selectedId && setup === previous.setup && !previous.moving)
+        say(t("selection.cleared"));
       if (!setup || !catalog || !previous.setup || setup === previous.setup) return;
       clearTimeout(initial);
       clearTimeout(deskTimer);
       clearTimeout(timer);
       pending = [];
-      if (previous.moving) return; // The drop event includes the final coordinates.
+      const action = state.action;
+      if (previous.moving && action?.kind !== "rotate") return; // The drop event includes the final coordinates.
       const names = objectNames(setup, catalog, t);
+      if (action?.kind === "delete" || action?.kind === "duplicate") {
+        const name =
+          action.kind === "delete"
+            ? objectNames(previous.setup, catalog, t).get(action.objectId)
+            : names.get(action.objectId);
+        say(
+          withVerdict(
+            t(action.kind === "delete" ? "selection.removed" : "selection.copied", { name }),
+          ),
+        );
+        return;
+      }
       if (state.lastFix && state.lastFix !== previous.lastFix) {
         say(withVerdict(changeText(t, state.lastFix.fix.change, names).summary));
         return;
@@ -169,6 +194,30 @@ export function SceneAnnouncer() {
         const name = names.get(item.id);
         const desk = deskSpecOf(catalog, setup.desk);
         const { x, z } = item.transform;
+        if (action?.kind === "step" || action?.kind === "turn" || action?.kind === "rotate") {
+          const start = keys?.id === item.id ? keys : old.transform;
+          const dx = x - start.x,
+            dz = z - start.z;
+          const direction = dx
+            ? dx > 0
+              ? "rightward"
+              : "leftward"
+            : dz > 0
+              ? "downward"
+              : "upward";
+          const text = withVerdict(
+            action.kind === "step"
+              ? t("selection.moved", {
+                  name,
+                  mm: Math.round(Math.hypot(dx, dz)),
+                  direction: t(`selection.${direction}`),
+                })
+              : t("selection.rotated", { name, angle: oppositeAngle(item.transform.rotationY) }),
+          );
+          if (action.kind === "rotate") say(text);
+          else keys = { id: item.id, x: start.x, z: start.z, text };
+          return;
+        }
         const change =
           item.mount?.parentId !== old.mount?.parentId
             ? item.mount
@@ -197,6 +246,8 @@ export function SceneAnnouncer() {
     return () => {
       unsubscribe();
       unsubscribeDesk();
+      window.removeEventListener("keyup", release);
+      window.removeEventListener("blur", flush);
       clearTimeout(initial);
       clearTimeout(timer);
       clearTimeout(deskTimer);

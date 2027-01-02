@@ -3,8 +3,7 @@
  * In the main chunk and free of three.js: it checks WebGL 2, then lazy-loads the scene.
  *
  * - The focusable region (`role="group"`, `tabindex=0`, label given by the UI through i18n)
- *   receives the view keys (arrows, + / -, Shift+arrows, 0 / 1 / 2) only when it has the
- *   focus itself (WCAG 2.1.4); Tab is never captured. It is focusable and announces the keys
+ *   handles shortcuts only on the group and its selection controls. It announces the keys
  *   only while there is a scene (loading or ready): never on an error screen.
  * - The canvas size is reserved before it loads (no layout shift); the studio background
  *   colour fills the region meanwhile.
@@ -23,7 +22,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Material, StudioConfig } from "../core";
-import { useSceneView, viewCommandForKey } from "../state";
+import { selectionKey, useSetupDocument, useSceneView, viewCommandForKey } from "../state";
 import { detectWebGL2, useTheme } from "./environment";
 
 const SceneCanvas = lazy(() => import("./scene/SceneCanvas"));
@@ -77,8 +76,20 @@ export function Viewport({ studio, materials, label, className, children }: View
   }, [webgl2, attempt]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.target !== event.currentTarget) return; // keys of the overlays stay theirs
-    const command = viewCommandForKey(event);
+    if (
+      (event.target !== event.currentTarget &&
+        !(event.target instanceof Element && event.target.closest("[data-actions],[data-grip]"))) ||
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing
+    )
+      return;
+    if (event.target !== event.currentTarget && event.key === "Escape") return;
+    if (selectionKey(event)) {
+      if (event.key === "Delete") event.currentTarget.focus();
+      event.preventDefault();
+      return;
+    }
+    const command = viewCommandForKey(event, !!useSetupDocument.getState().selectedId);
     if (command !== null && useSceneView.getState().runViewCommand(command, "keyboard")) {
       event.preventDefault();
     }

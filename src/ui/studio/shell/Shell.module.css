@@ -354,6 +354,8 @@
 
 /* Keep the result next to the list on tall screens and always in view on short ones. */
 .tabs:has(.objects) {
+  height: 100%;
+  gap: 10px;
   min-height: 0;
   grid-template-rows: auto minmax(0, 1fr);
 }
@@ -371,12 +373,6 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scroll-padding-block: var(--space-1);
-}
-.choices .sectionTitle {
-  padding: 0 var(--space-3);
-}
-.choices .groupTitle {
-  margin: var(--space-4) 0 var(--space-2);
 }
 .card,
 .property {
@@ -446,12 +442,7 @@
   font-variant-numeric: tabular-nums;
 }
 .feedback {
-  margin-top: var(--space-3);
   flex: none;
-  min-height: calc(var(--space-16) + var(--control-lg));
-}
-.total {
-  margin: 0 var(--space-4) var(--space-2);
 }
 .message {
   display: flex;
@@ -490,9 +481,6 @@
   .tabs:has(.objects) {
     gap: var(--space-3);
   }
-  .feedback {
-    margin-top: var(--space-2);
-  }
 }
 @media (pointer: coarse) {
   .segment,
@@ -507,31 +495,6 @@
   }
   .add {
     min-height: var(--control-lg);
-  }
-  .feedback {
-    min-height: calc(var(--space-16) + var(--space-4));
-  }
-  .total {
-    margin: 0;
-  }
-  .total,
-  .message {
-    padding: var(--space-1) var(--space-2);
-  }
-}
-
-/* Below a two-row toolbar, reclaim the drawer insets before clipping a 44px
-   keyboard target. Keep the two-line feedback area outside the scrollport. */
-@media (max-height: 360px) {
-  @container app (max-width: 639px) {
-    .feedback {
-      min-height: var(--space-16);
-    }
-    .paneLeft:has(.objects) {
-      top: var(--space-1);
-      bottom: var(--space-1);
-      padding-block: var(--space-2);
-    }
   }
 }
 
@@ -698,7 +661,141 @@
   box-shadow: none;
 }
 
-/* Keep Alerts below the fold if the editing chunk is still in flight on first add. */
-.pendingFields {
-  min-height: 100vh;
+.disclosure,
+.items button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  gap: 6px;
+  padding: 4px 8px;
+  min-height: 32px;
+  text-align: left;
+  font: var(--font-subheadline);
+}
+.disclosure {
+  font: var(--font-headline);
+  color: var(--color-accent-subtle-text);
+  justify-content: space-between;
+}
+.disclosure[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.items button:hover,
+.disclosure:hover {
+  background: var(--color-fill-hover);
+}
+.items button:focus-visible,
+.disclosure:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+.items button[aria-pressed="true"] {
+  color: var(--color-accent-subtle-text);
+  background: var(--color-accent-subtle);
+}
+.items button + button {
+  border-top: 1px solid var(--color-separator);
+}
+.items {
+  padding-block: 3px;
+  scroll-padding-block: 3px;
+}
+.items span {
+  display: block;
+}
+.items strong {
+  font-weight: 600;
+}
+.items svg:last-child {
+  margin-left: auto;
+}
+.items,
+.emptyList {
+  flex: 0 1 auto;
+  overflow: auto;
+  scrollbar-width: thin;
+  min-height: 70px;
+}
+.emptyList {
+  font: var(--font-subheadline);
+  margin: 0 8px;
+}
+.objects .feedback {
+  min-height: 0;
+  margin: 6px 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.feedback .sectionTitle {
+  padding-left: 6px;
+}
+.feedback .total,
+.feedback .message {
+  margin: 0;
+  padding: 2px 6px;
+  grid-column: 1/-1;
+}
+.feedback .message {
+  background: none;
+}
+.objects .choices {
+  flex: none;
+  max-height: calc(100% - 240px);
+}
+.objects .choices .groupTitle {
+  margin: 3px 0;
+}
+@media (min-height: 551px) {
+  .objects .add {
+    min-height: 32px;
+    font: var(--font-subheadline);
+    gap: 8px;
+    padding: 0 10px;
+  }
+}
+@media (max-height: 550px) {
+  .objects .choices {
+    flex: 1;
+    min-height: 52px;
+  }
+  .objects {
+    overflow: auto;
+  }
+  .items,
+  .emptyList {
+    flex: none;
+    max-height: 90px;
+  }
+}
+/* Below a two-row toolbar, reclaim the drawer insets before clipping a 44px
+   keyboard target. Keep the two-line feedback area outside the scrollport. */
+@media (max-height: 360px) {
+  @container app (max-width: 639px) {
+    .tabs:has(.objects) {
+      gap: 0;
+    }
+    .objects .feedback {
+      margin: 0;
+    }
+    .feedback .sectionTitle {
+      display: none;
+    }
+    .feedback .message,
+    .feedback .total {
+      padding: 0 4px;
+    }
+    .objects .choices {
+      scroll-padding-block: 2px;
+    }
+    .paneLeft:has(.objects) {
+      top: var(--space-1);
+      bottom: var(--space-1);
+      padding-block: var(--space-2);
+    }
+  }
 }

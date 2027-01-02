@@ -198,7 +198,7 @@ it("UX-2/7/9 follows the native tab order, converts X/Y exactly and preserves ne
     }),
   );
   const rotation = field("Rotation °");
-  expect(rotation.value).toBe("270");
+  expect(rotation.value).toBe("90");
   act(() => list().focus());
   await user.tab();
   expect(document.activeElement).toBe(field("X mm"));
@@ -219,7 +219,7 @@ it("UX-2/7/9 follows the native tab order, converts X/Y exactly and preserves ne
   type(rotation, "90");
   await user.tab();
   expect(document.activeElement).toBe(list("Format"));
-  expect(scene.getState().objects[0]!.transform).toEqual({ x: 3, z: 139, rotationY: 90 });
+  expect(scene.getState().objects[0]!.transform).toEqual({ x: 3, z: 139, rotationY: 270 });
   await user.tab({ shift: true });
   expect(document.activeElement).toBe(rotation);
   expect(panel().getByText("440 × 140 × 28 mm")).toBeTruthy();
@@ -404,7 +404,7 @@ it("UX-6/7 hides occupied arms, follows the current arm and restores the stand",
   const { user, container } = await open("monitor", "monitor", "monitor-arm");
   expect(panel().getByText("Fixed to back edge")).toBeTruthy();
   expect(panel().getByText("700 mm")).toBeTruthy();
-  expect(panel().queryByRole("spinbutton", { name: "Rotation °" })).toBeNull();
+  expect(field("Rotation °").value).toBe("0");
   await user.selectOptions(list(), id(1));
   expect(labels("Mount")).toEqual(["Desk stand"]);
   await user.selectOptions(list(), id(2));
@@ -464,4 +464,35 @@ it("UX-3 follows both readouts without publishing a store snapshot per sample, t
   });
   expect(field("X mm").value).toBe(initialX);
   expect(field("X mm").getAttribute("aria-valuenow")).toBe(initialX);
+});
+
+it("previews arm and monitor rotation without publishing a document until release", async () => {
+  await open("monitor", "monitor-arm");
+  const before = state();
+  let commits = 0;
+  const stop = useSetupDocument.subscribe((next, old) => {
+    if (next.setup !== old.setup) commits++;
+  });
+  for (const drop of [false, true]) {
+    const gesture = prepareMove(before.selectedId!)!;
+    expect(gesture.childId).toBe(id(1));
+    act(() => {
+      gesture.start();
+    });
+    const snapshot = state();
+    expect(gesture.rotate(0)).toBe(false);
+    gesture.rotate(5);
+    gesture.rotate(37);
+    expect(state()).toBe(snapshot);
+    expect(state().setup).toBe(before.setup);
+    act(() => {
+      gesture.finish(drop);
+    });
+    expect(commits).toBe(drop ? 1 : 0);
+    if (!drop) expect(state().automaticIds).toBe(before.automaticIds);
+  }
+  stop();
+  expect(state().automaticIds.size).toBe(0);
+  expect(field("Rotation °").value).toBe(String(360 - 37));
+  expect(scene.getState().objects.map((o) => o.transform.rotationY)).toEqual([37, 37]);
 });
