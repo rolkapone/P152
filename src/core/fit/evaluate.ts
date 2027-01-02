@@ -6,15 +6,24 @@ import { overflow } from "./overflow";
 import { overlap } from "./overlap";
 import { occupancy } from "./occupancy";
 import { keyboardClearance } from "./keyboardClearance";
+import { deskDepth, viewingDistance } from "./depth";
 
 // Stable sorting preserves rule order within an object's severity group.
-const rules = [overflow, overlap, keyboardClearance, occupancy] as const;
+const rules = [
+  overflow,
+  overlap,
+  deskDepth,
+  keyboardClearance,
+  occupancy,
+  viewingDistance,
+] as const;
 const severity = { error: 0, warning: 1, info: 2 };
 export type FitAlert = ReturnType<(typeof rules)[number]>[number];
 export type { OverflowAlert } from "./overflow";
 export type { OverlapAlert } from "./overlap";
 export type { OccupancyAlert } from "./occupancy";
 export type { KeyboardClearanceAlert } from "./keyboardClearance";
+export type { DeskDepthAlert, ViewingDistanceAlert } from "./depth";
 
 export function evaluateFit(setup: SetupV1, catalog: Catalog): FitAlert[] {
   const desk = deskSpecOf(catalog, setup.desk);
@@ -42,5 +51,6 @@ export function fitVerdict(
 ): FitVerdict {
   if (!objectCount) return { status: "empty", count: 0 };
   const errors = alerts.filter((alert) => alert.severity === "error").length;
-  return errors ? { status: "doesntFit", count: errors } : { status: "fits", count: alerts.length };
+  if (errors) return { status: "doesntFit", count: errors };
+  return { status: "fits", count: alerts.filter((a) => a.severity === "warning").length };
 }

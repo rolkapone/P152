@@ -106,11 +106,13 @@ export function createFitDisplay(
       if (taken.length >= MAX_LABELS || !points.length) return;
 
       const text =
-        a.code === "occupancy"
-          ? t("alerts.used", { used: Math.round(a.fraction * 100) })
-          : a.code === "keyboardClearance"
-            ? t("alerts.free", { mm: Math.round(a.mm) })
-            : t("properties.mm", { value: Math.round(a.mm) });
+        a.code === "deskDepth"
+          ? t("alerts.depthBadge", { gap: Math.round(a.mm) })
+          : a.code === "occupancy"
+            ? t("alerts.used", { used: Math.round(a.fraction * 100) })
+            : a.code === "keyboardClearance"
+              ? t("alerts.free", { mm: Math.round(a.mm) })
+              : t("properties.mm", { value: Math.round(a.mm) });
       const w = 46 + text.length * 8.6;
       const xs = points.map((p) => p.x),
         ys = points.map((p) => p.y);
@@ -125,13 +127,16 @@ export function createFitDisplay(
         high > zone.height
       )
         return;
-      const cx = (left + right) / 2;
+      const depth = a.code === "deskDepth";
+      const cx = depth ? right - w / 2 : (left + right) / 2;
       const x = Math.round(
         Math.max(zone.left + 6, Math.min(cx - w / 2, zone.width - zone.right - w - 6)),
       );
-      const below = a.code === "keyboardClearance" || (a.code === "overflow" && a.side === "front");
+      const below =
+        depth || a.code === "keyboardClearance" || (a.code === "overflow" && a.side === "front");
       const above = high - (a.code === "overflow" ? 50 : 42);
       const options = below ? [low + 12, above] : [above, low + 12];
+      if (depth) options.push(bottom - 31, top);
       for (const pos of options) {
         const y = Math.round(pos);
         if (
@@ -145,6 +150,7 @@ export function createFitDisplay(
         attribute(node, "visibility", "visible");
         attribute(node, "transform", `translate(${x} ${y})`);
         attribute(node, "data-fit-label", a.severity);
+        attribute(node, "data-finding", a.code);
         attribute(box, "width", String(w));
         const anchor = Math.max(14, Math.min(w - 14, cx - x));
         attribute(line, "x1", String(anchor));
@@ -166,12 +172,19 @@ export function createFitDisplay(
     };
     const id = objects[selected]?.id;
     const own = (a: FitAlert) =>
-      ("objectId" in a && a.objectId === id) || (a.code === "overlap" && a.otherId === id);
+      (a.code === "deskDepth" && (a.monitorId === id || a.keyboardId === id)) ||
+      ("objectId" in a && a.objectId === id && a.severity !== "info") ||
+      (a.code === "overlap" && a.otherId === id);
     const focused =
       alerts.filter((a) => a.severity === "error").length > MAX_DETAILED_ERRORS && alerts.some(own);
     for (const a of alerts) {
       const detailed = !focused || own(a);
-      if (a.severity === "error") {
+      if (a.code === "deskDepth") {
+        if (!detailed) continue;
+        const area = a.polygon.map((p) => point(p));
+        hatches += hull(area);
+        badge(a, area);
+      } else if (a.severity === "error") {
         errors += mark(a.objectId);
         if (a.code === "overlap") errors += mark(a.otherId);
         if (!detailed) continue;
@@ -192,7 +205,7 @@ export function createFitDisplay(
           area.push(...points);
         }
         badge(a, area);
-      } else if (detailed) {
+      } else if (detailed && a.severity === "warning") {
         const points = (a.code === "occupancy" ? deskOutline(desk) : a.polygon).map((p) =>
           point(p),
         );

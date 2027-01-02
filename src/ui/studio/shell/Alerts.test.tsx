@@ -89,11 +89,14 @@ it("announces a single revision, focuses Undo then the exact restored fix", asyn
   expect(before.verdict).toEqual({ status: "doesntFit", count: 1 });
   expect(useShellLayout.getState().rightOpen).toBe(false);
   await user.click(screen.getByRole("button", { name: "Doesn't fit · 1 issue" }));
-  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Alerts 1" }));
+  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Alerts 3" }));
   const name = /^Center two 21.5 in monitors/;
   await user.click(await screen.findByRole("button", { name }));
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Undo" }));
-  expect(documentFit(state()).alerts).toEqual([]);
+  expect(documentFit(state()).alerts).toMatchObject([
+    { code: "viewingDistance", mm: 445 },
+    { code: "viewingDistance", mm: 445 },
+  ]);
   await user.keyboard("{Enter}");
   expect(document.activeElement).toBe(screen.getByRole("button", { name }));
   expect(documentFit(state())).toBe(before);
@@ -109,7 +112,7 @@ it("keeps Show alone when even the smallest panel exceeds the last 205 mm", asyn
   open(2400);
   for (const x of [320, 945, 1570, 2195]) add("monitor", x, 465);
   renderWithI18n(<Alerts titleId="alerts" />);
-  const card = within(screen.getByRole("article"));
+  const card = within(screen.getAllByRole("article")[0]!);
   expect(await card.findByText(/maximum width of 2400\smm/)).toBeTruthy();
   expect(card.getByText(/101\smm/)).toBeTruthy();
   expect(card.getAllByRole("button")).toEqual([

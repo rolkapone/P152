@@ -87,6 +87,31 @@ function sample(catalog: Catalog, name: string): Sample[] {
   if (name === "empty") return [];
   if (name === "reference") return reference;
   if (name === "reverse") return [...reference].reverse();
+  if (name === "depth-both" || name === "depth-only") {
+    const half = name === "depth-both" ? 275 : 325;
+    return [
+      ["monitor", 0, 130 - half, { standBaseD: 260 }],
+      ["keyboard", 0, 330 - half],
+    ];
+  }
+  if (name === "depth-tip")
+    return [
+      ["monitor", 0, -145],
+      ["keyboard", 0, 85],
+    ];
+  if (name === "depth-busy")
+    return [
+      ["monitor", -350, -145],
+      ["monitor", 300, -145, { standBaseD: 260 }],
+      ["keyboard", 300, 55],
+      ["speakers", 360, -145, { toeIn: 0 }],
+      ["pc-case", -780, 0],
+      ["mousepad", 250, 65],
+      ["mouse", 605, 60],
+      ["lamp", -540, 95],
+      ["controller-stand", -330, 100],
+      ["controller-stand", 795, 150],
+    ];
   if (name === "fit-start")
     return [
       ["monitor", -180, -165],
@@ -151,7 +176,18 @@ export function objectSample(catalog: Catalog, setup: SetupV1, name: string): Se
   );
   const plate =
     name === "twenty" ? { ...desk, params: { ...desk.params, width: 2400, depth: 1000 } } : desk;
-  const parsed = parseSetup(JSON.stringify({ ...setup, desk: plate, objects }), catalog);
+  const alertSettings = { ...setup.alertSettings };
+  if (name.startsWith("depth-")) {
+    const busy = name.startsWith("depth-busy");
+    const deep = name.startsWith("depth-only");
+    const tip = name.startsWith("depth-tip");
+    plate.params = { ...plate.params, width: busy ? 1800 : 1200, depth: deep || tip ? 650 : 550 };
+    alertSettings.depthMarginMm = deep ? 300 : tip ? 100 : 200;
+  }
+  const parsed = parseSetup(
+    JSON.stringify({ ...setup, desk: plate, objects, alertSettings }),
+    catalog,
+  );
   if (!parsed.ok) throw new Error("Invalid object fixture");
   return parsed.value;
 }

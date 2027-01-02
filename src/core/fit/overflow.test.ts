@@ -222,11 +222,11 @@ describe.each(["right", "left"])("%s return", (orientation) => {
   });
 });
 
-it("counts only errors when blocked, otherwise all warnings and tips", () => {
+it("counts only errors when blocked, otherwise only warnings", () => {
   const advice = [{ severity: "warning" }, { severity: "info" }] as const;
   expect(fitVerdict([], 0)).toEqual({ status: "empty", count: 0 });
   expect(fitVerdict([], 1)).toEqual({ status: "fits", count: 0 });
-  expect(fitVerdict(advice, 1)).toEqual({ status: "fits", count: 2 });
+  expect(fitVerdict(advice, 1)).toEqual({ status: "fits", count: 1 });
   expect(fitVerdict([...advice, { severity: "error" }], 1)).toEqual({
     status: "doesntFit",
     count: 1,

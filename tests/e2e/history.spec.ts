@@ -79,7 +79,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       const local = page.locator("[data-undo-fix]");
       await expect(local).toBeFocused();
       await expect(button(page, /^Undo Center two 21.5 in monitors/)).toBeEnabled();
-      await expect(page.getByText("Everything fits.")).toBeVisible();
+      await expect(button(page, "It fits")).toBeVisible();
+      await expect(page.getByRole("article")).toHaveText([/Monitor 1 · 445/, /Monitor 2 · 445/]);
       await capture(page, "solution");
       await page
         .getByRole("combobox", { name: "Selected item" })

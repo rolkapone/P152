@@ -73,6 +73,8 @@ describe("opt-in placement without free space (US-014)", () => {
         side: sign > 0 ? "right" : "left",
         mm: expect.closeTo((27 * 25.4 * 8) / Math.sqrt(337) + 7 - 50, 9),
       },
+      { code: "viewingDistance", objectId: uuid(1), mm: 300 + 165 - 20 },
+      { code: "viewingDistance", objectId: uuid(3), mm: 300 + 165 - 20 },
     ]);
   });
 
@@ -86,6 +88,8 @@ describe("opt-in placement without free space (US-014)", () => {
     expect(evaluateFit(next, catalog)).toMatchObject([
       { code: "overflow", side: "left" },
       { code: "overlap", objectId: uuid(2), otherId: uuid(1), mm: 40 },
+      { code: "viewingDistance", objectId: uuid(1) },
+      { code: "viewingDistance", objectId: uuid(2) },
     ]);
   });
 
