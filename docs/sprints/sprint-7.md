@@ -31,8 +31,28 @@
 
 | Story | Statut | Cycles | PR |
 |---|---|---|---|
-| US-013 | DONE | 0 / 3 | [PR 80](https://github.com/rolkapone/P152/pull/80) |
-| US-019 | DONE | 1 / 3 | [PR 81](https://github.com/rolkapone/P152/pull/81) |
-| US-018 | IN REVIEW | 0 / 3 | — |
-| US-016 | IN PROGRESS | 0 / 3 | — |
-| US-024 | TODO | 0 / 3 | — |
+| US-013 | DONE | 1 / 3 | [PR 80](https://github.com/rolkapone/P152/pull/80), [PR 85](https://github.com/rolkapone/P152/pull/85) |
+| US-019 | DONE | 2 / 3 | [PR 81](https://github.com/rolkapone/P152/pull/81), [PR 85](https://github.com/rolkapone/P152/pull/85) |
+| US-018 | DONE | 1 / 3 | [PR 83](https://github.com/rolkapone/P152/pull/83) |
+| US-016 | DONE | 1 / 3 | [PR 84](https://github.com/rolkapone/P152/pull/84) |
+| US-024 | IN REVIEW | 1 / 3 | PR de cette branche |
+
+## Mesures
+
+- Version réunie : 1 327 tests unitaires et 162 parcours navigateur réussis, en 1366 et 1920 px, clair et sombre, clavier et axe compris.
+- Poids : index 213,3 kB gz sur 215, SceneCanvas 271,9 sur 310 ([ADR-APP-11](../architecture/ADR-APP-11.md)). La marge de l’index est presque épuisée.
+- Cas extrême de 50 bras superposés : 61 images/s sur RTX 5070, contre 39 avant le plafond de hachures.
+- Sécurité d’US-018 : revue indépendante d’abord bloquante, huit constats corrigés et testés. Threat model v1.6.
+- Non vérifié : lecteur d’écran réel, Firefox, Safari, ordinateur de milieu de gamme.
+
+## Rétro
+
+**Ce qui a marché.** Un deuxième GPT, qui n’avait pas écrit le code, a relu chaque story et trouvé des défauts que les tests verts cachaient. La CI en huit parts prend environ 10 minutes au lieu de 26.
+
+**Difficultés.** Plusieurs campagnes de tests lancées ensemble ont dépassé leurs délais. Relancées seules, elles passent.
+
+| Action pour le Sprint 8 | Responsable |
+|---|---|
+| Relecture indépendante de chaque story avant sa fusion. | Pilotage |
+| Un seul contrôle complet à la fois sur le poste, un port par dossier. | Pilotage |
+| Alléger l’index ou revoir son plafond avant d’ajouter Help. | Dev |

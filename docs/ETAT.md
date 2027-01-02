@@ -1,12 +1,12 @@
 # ETAT — P152 « Deskfit » (point d'entrée unique)
 
-Mis à jour le 2027-01-02, Sprint 6 validé. Lire ce fichier en premier, puis uniquement les fichiers de la story.
+Mis à jour le 2027-01-02, Sprint 7 codé, à valider par le PO. Lire ce fichier en premier, puis uniquement les fichiers de la story.
 
 ## Sprint 7 en cours
 
 **[Sprint 7](sprints/sprint-7.md) · 14 pts** : US-013 (3), US-019 (3), US-018 (3), US-016 (3), US-024 (2). Le MVP est à **74 / 99 pts** (25 restants). Le [Sprint 6](sprints/sprint-6.md) est validé (13 / 13 pts).
 
-**Prochaine étape** — coder US-013 d’après la [maquette validée](design/ui/maquettes/sprint-7.html), puis US-019. L’[ordre du backlog fonctionnel](backlog.md#ordre-du-backlog-fonctionnel) suit les [décisions 64, 67 et 73](decisions.md).
+**Prochaine étape** — présenter le Sprint 7 au PO. Les cinq stories sont codées et relues, leurs points comptent après validation. L’[ordre du backlog fonctionnel](backlog.md#ordre-du-backlog-fonctionnel) suit les [décisions 64, 67 et 73](decisions.md).
 
 ## Stories
 | Story | Statut | Voie | Prochain agent | PR |
@@ -32,7 +32,8 @@ Mis à jour le 2027-01-02, Sprint 6 validé. Lire ce fichier en premier, puis un
 | US-012 déplacement à la souris | DONE (S5) | STANDARD | — | [#70](https://github.com/rolkapone/P152/pull/70), [#71](https://github.com/rolkapone/P152/pull/71) |
 | US-014 débordement, US-015 chevauchements | DONE (S6) | STANDARD | — | [#75](https://github.com/rolkapone/P152/pull/75), [#76](https://github.com/rolkapone/P152/pull/76) |
 | US-017 affichage | DONE (S6) | STANDARD | — | [#77](https://github.com/rolkapone/P152/pull/77) |
-| Autres ouvertes (SEC-03b, SEC-04, SEC-05, SEC-06 reste, US-013, US-016, US-018 à US-025) | TODO | à attribuer | Scrum Master | — |
+| US-013, US-019, US-018, US-016, US-024 | À VALIDER (S7) | voir le [board](sprints/sprint-7.md#board) | PO | #80 à #85 et réglages |
+| Autres ouvertes (SEC-03b, SEC-04, SEC-05, SEC-06 reste, US-020 à US-023, US-025) | TODO | à attribuer | Scrum Master | — |
 
 Le [backlog](backlog.md) recense aussi les 16 points du Sprint 1 (US-001 à US-004 et SEC-01) et renvoie à chaque fiche.
 
@@ -51,7 +52,7 @@ Le [backlog](backlog.md) recense aussi les 16 points du Sprint 1 (US-001 à US-0
 ## Seuils actifs
 - **Bundle shell** — 215 kB gz pour index et 310 kB gz pour SceneCanvas ([ADR-APP-11](architecture/ADR-APP-11.md), décision 74). [Mesures SEC-13](reviews/SEC-13.md) de 183,6 et 263,2 kB gz respectivement.
 - Perf : ≥ 60 FPS desktop milieu de gamme ; écran minimal 1366×768 (zone libre 806 px).
-- Règle d'équipe — ne jamais utiliser `waitForTimeout` ni exécuter deux Playwright ou deux `pnpm check` en parallèle.
+- Règle d'équipe — ne jamais utiliser `waitForTimeout` ni exécuter deux Playwright ou deux `pnpm check` en parallèle sur le même port ou un poste chargé.
 - Docs : ETAT ≤ 8 Ko, fiche de story ≤ 8 Ko, autres ≤ 40 Ko.
 
 ## Points de vigilance
