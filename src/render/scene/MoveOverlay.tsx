@@ -103,6 +103,7 @@ export function createDisplay(
     );
     return (spec.type === "speakers" ? boxes : [boxes.flat()]).map((local) => ({
       local,
+      fixed: spec.type === "monitor-arm" ? boxes[0]!.length : 0,
       points: local.map(() => new Vector3()),
     }));
   });
@@ -125,14 +126,14 @@ export function createDisplay(
       c = Math.cos(angle),
       s = Math.sin(angle);
     let path = "";
-    for (const { local, points } of volumes[index]!) {
+    for (const { local, points, fixed } of volumes[index]!) {
       for (let i = 0; i < local.length; i++) {
         const v = local[i]!;
         project(
           points[i]!.set(
-            v.x * c + v.z * s + transform.x,
+            (i < fixed ? v.x : v.x * c + v.z * s) + transform.x,
             v.y + desk.heightMm + support,
-            v.z * c - v.x * s + transform.z,
+            (i < fixed ? v.z : v.z * c - v.x * s) + transform.z,
           ),
         );
       }

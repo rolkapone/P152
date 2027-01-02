@@ -20,7 +20,7 @@ export function SceneOverlay() {
   const covered = useShellLayout((state) => state.narrow && (state.leftOpen || state.rightOpen));
   return (
     <div className={cx(styles.overlay)}>
-      <div inert={covered} className={cx(covered && styles.covered)}>
+      <div data-scene-controls="" inert={covered} className={cx(covered && styles.covered)}>
         {status === "loading" && <SceneLoading />}
         {(status === "loading" || status === "ready") && (
           <Suspense fallback={status === "ready" ? <SceneLoading /> : null}>

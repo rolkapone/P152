@@ -49,6 +49,27 @@ export function editSelection(
     const { direction, mm } = change;
     const dxMm = direction === "left" ? -mm : direction === "right" ? mm : 0;
     const dzMm = direction === "up" ? -mm : direction === "down" ? mm : 0;
+    // A previous desk can leave the centre beyond both axes or inside an L cutout.
+    // Land on the nearest edge in the requested direction, including either side of an L.
+    const { x, z } = item.transform;
+    if (!item.mount && !isOnDesk(desk, x, z) && !isOnDesk(desk, x + dxMm, z + dzMm)) {
+      if (arm && dzMm) return err("invalid");
+      let nearest = Infinity;
+      let target: { x: number; y: number } | undefined;
+      for (const rect of deskFootprint(desk)) {
+        const u = Math.max(rect.minX, Math.min(rect.maxX, x));
+        const v = Math.max(rect.minZ, Math.min(rect.maxZ, z));
+        const distance = (x - u) ** 2 + (z - v) ** 2;
+        if (distance >= nearest || (u - x) * dxMm + (v - z) * dzMm <= 0) continue;
+        nearest = distance;
+        target = {
+          x: Math.round(desk.widthMm / 2 + u),
+          y: arm ? desk.depthMm : Math.round(desk.depthMm / 2 - v),
+        };
+      }
+      if (!target) return err("outside");
+      return editObject(setup, catalog, id, { kind: "position", ...target }, now);
+    }
     return editObject(setup, catalog, id, { kind: "translate", dxMm, dzMm }, now);
   }
   if (setup.objects.length >= MAX_OBJECTS) return err("limit");

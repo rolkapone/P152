@@ -402,6 +402,19 @@ describe("ViewRig: change of desk (US-006 UX-10, UX-11)", () => {
   const LARGE_L = deskSpec(corner, { width: 1800, depth: 1600, armDepth: 700, wingWidth: 700 })!;
   const COMPACT = deskSpec(rect, { width: 1000, depth: 600 })!;
 
+  it("clamps the displayed target when history restores a smaller desk", () => {
+    const { rig, advance } = makeRig(true, () => STUDIO);
+    rig.setDesk(LARGE_L);
+    void rig.controls.moveTo(rig.limits.pan.max[0], rig.endPose().target[1], 0, false);
+    advance(16);
+    const before = rig.endPose();
+    rig.setDesk(COMPACT, false, [], true);
+    advance(16);
+    expect(before.target[0]).toBeGreaterThan(rig.limits.pan.max[0]);
+    expect(rig.endPose().target[0]).toBeCloseTo(rig.limits.pan.max[0], 6);
+    expect(rig.endPose().azimuth).toBeCloseTo(before.azimuth, 6);
+  });
+
   /** Screen rectangle of the corners of a desk outline (floor and top), CSS px of STUDIO. */
   function outlineRect(
     camera: PerspectiveCamera,

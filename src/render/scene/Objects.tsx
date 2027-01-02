@@ -44,6 +44,11 @@ export function Objects({ objects, desk, overlay, materials, contact }: Props) {
     const layout = useShellLayout.subscribe((next, prev) => {
       if (next.freeZone !== prev.freeZone) invalidate();
     });
+    // The lazy scene dock may mount after the last on-demand frame.
+    const viewport = root.closest("[data-scene-status]");
+    const mounts = new MutationObserver(() => invalidate());
+    const container = viewport?.querySelector("[data-scene-controls]");
+    if (container) mounts.observe(container, { childList: true });
     const unbind = bindMovement({
       canvas: gl.domElement,
       camera,
@@ -63,6 +68,7 @@ export function Objects({ objects, desk, overlay, materials, contact }: Props) {
       stop();
       layout();
       controls();
+      mounts.disconnect();
       unbind();
       display.current = null;
     };
