@@ -1,35 +1,66 @@
-# P152
+<p align="center">
+  <img src="docs/images/deskfit-hero.jpg" alt="Deskfit showing a 180 by 80 cm gaming desk in 3D with a curved monitor on an arm, a PC case, speakers and a lamp. The verdict reads: It fits." width="100%">
+</p>
 
-3D desk-setup planner (React + TypeScript + Vite + three.js). See `docs/` for vision, backlog and architecture.
+# Deskfit
 
-## Prerequisites (Windows: PowerShell or Git Bash)
+**Deskfit is a 3D web app that tells you whether a desk setup fits before you buy it.**
 
-- Node.js 24 LTS, version 24.15.0 or later within 24.x (`.nvmrc`)
-- pnpm 10: `npm i -g pnpm@10.34.7`
-- Git with Git LFS (`git lfs install`, bundled with Git for Windows)
+Choose a desk, add your monitors, PC case and accessories at their real size, and move them around. Deskfit checks the layout as you go. When something is too big, it shows where, by how much, and what you could change.
 
-## Commands
+<p align="center">
+  <img src="docs/images/deskfit-compare.jpg" alt="Two 27 inch monitors extend 116 mm past each side of a 100 by 60 cm desk. The same monitors fit on a 160 by 80 cm desk." width="100%">
+</p>
 
-| Command                               | What it does                                                                                                                    |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm install`                        | Install dependencies (CI: `pnpm install --frozen-lockfile`)                                                                     |
-| `pnpm dev`                            | Dev server on http://localhost:5173                                                                                             |
-| `pnpm test`                           | Unit tests (Vitest); `pnpm test:cov` adds coverage                                                                              |
-| `pnpm lint`                           | ESLint; `pnpm format` / `pnpm format:check` Prettier                                                                            |
-| `pnpm typecheck`                      | `tsc --noEmit`                                                                                                                  |
-| `pnpm build`                          | Production build in `dist/`                                                                                                     |
-| `pnpm check`                          | Everything CI runs on the app (format, lint, types, tests + coverage, build, bundle guard); not E2E, assets, audit nor licences |
-| `pnpm check:assets`                   | Fails on files > 1 MiB not stored in Git LFS                                                                                    |
-| `pnpm check:bundle`                   | Fails if test hooks (`__p152test`, `__p152perf`, `VITE_E2E`) are found in `dist/` (run after `pnpm build`)                      |
-| `pnpm build:e2e` then `pnpm test:e2e` | E2E build (test hooks) + Playwright; first run: `pnpm exec playwright install chromium`                                         |
-| `pnpm audit --audit-level high`       | Dependency audit (blocking in CI, job `sec-dependencies`)                                                                       |
+## What you can do
 
-Copy `.env.example` to `.env` for local settings (never committed).
-Commits follow Conventional Commits (`feat:`, `fix:`, `chore:`...).
-Property tests (fast-check) run with a fixed seed (`tests/unit/setup/fastCheck.ts`); explore other inputs locally with `FC_SEED=<32-bit integer> pnpm test`.
+- **Start from a real size.** Seven desk sizes, including corner desks, or your own dimensions.
+- **Add your gear.** Monitors, monitor arms, PC cases, keyboards, mice, desk mats, speakers, lamps and controller stands, all adjustable.
+- **Arrange it in 3D.** Drag, rotate and duplicate objects with the mouse or the keyboard.
+- **See what doesn't fit.** Deskfit measures anything that extends past the desk or overlaps, and checks that the desk is deep enough.
+- **Fix it in one click.** Each suggested change is checked first, so it never causes a new problem.
+- **Keep your work.** Setups are saved in your browser and can be exported to a file. Undo and redo cover every change.
 
-Supply chain: `pnpm-workspace.yaml` holds `onlyBuiltDependencies` (install-script allow-list) and `minimumReleaseAge` (3 days). Local CI run results: `docs/ci/local-run-US-001.md`.
+There is no account, and your setup stays on your computer.
+
+## Status
+
+Deskfit is in development and is not online yet. It targets desktop browsers, and its interface is in English. The 3D models are simple placeholders with accurate dimensions. Detailed models, colours, materials and lighting come after the first version.
+
+## Run it locally
+
+You need [Node.js](https://nodejs.org) 24.15 or later in the 24.x line, pnpm 10 and Git LFS.
+
+```sh
+npm i -g pnpm@10.34.7
+git lfs install
+pnpm install
+pnpm dev
+```
+
+Then open http://localhost:5173.
+
+## Development
+
+Deskfit is built with React, TypeScript, three.js (React Three Fiber) and Vite.
+
+| Command                               | What it does                                                                                  |
+| ------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `pnpm dev`                            | Starts the development server                                                                 |
+| `pnpm test`                           | Runs the unit tests. `pnpm test:cov` adds coverage                                            |
+| `pnpm check`                          | Runs formatting, lint, types, unit tests with coverage, the build and the bundle size check   |
+| `pnpm build`                          | Builds for production in `dist/`                                                              |
+| `pnpm build:e2e` then `pnpm test:e2e` | Runs the browser tests. The first time, run `pnpm exec playwright install chromium`           |
+| `pnpm check:assets`                   | Fails on files over 1 MiB that are not in Git LFS                                             |
+| `pnpm audit --audit-level high`       | Checks the dependencies for known vulnerabilities                                             |
+
+- Copy `.env.example` to `.env` for local settings. It is never committed.
+- Commits follow [Conventional Commits](https://www.conventionalcommits.org).
+- Property tests use a fixed seed. Try other inputs with `FC_SEED=<32-bit integer> pnpm test`.
+- `pnpm-workspace.yaml` lists the packages allowed to run install scripts and makes new releases wait three days.
+
+The [vision](docs/vision.md), [backlog](docs/backlog.md) and [architecture](docs/architecture/index.md) are written in French. To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Licence
 
-Proprietary, all rights reserved (see `LICENSE`). Third-party components keep their own licences (`THIRD_PARTY_LICENSES.md`, generated by the build).
+Copyright © 2026 Carol MBONZIMA. All rights reserved. The code is public to read, but you need written permission to use, copy or modify it. See [LICENSE](LICENSE). Third-party components keep their own licences.
