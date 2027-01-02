@@ -122,13 +122,14 @@ function batches(objects: readonly PlacedObject[], deskHeightMm: number): Batch[
   const groups = new Map<string, Batch>();
   for (const [index, item] of objects.entries()) {
     const { spec, transform } = item;
-    const key = JSON.stringify(spec);
+    // A clamp and its moving metal share one draw, with an independent swivel per arm.
+    const key = spec.type === "monitor-arm" ? "arm:" + index : JSON.stringify(spec);
     const group: Batch = groups.get(key) ?? { spec, poses: [], owners: [] };
     group.owners.push(index);
     const y = deskHeightMm + objectRestHeightMm(item, objects);
     group.poses.push(
       new Matrix4()
-        .makeRotationY(transform.rotationY * DEG2RAD)
+        .makeRotationY(spec.type === "monitor-arm" ? 0 : transform.rotationY * DEG2RAD)
         .setPosition(mmToM(transform.x), mmToM(y), mmToM(transform.z)),
     );
     groups.set(key, group);
@@ -392,16 +393,31 @@ export class ObjectLayer {
     const planes: Matrix4[] = [];
     try {
       for (const batch of batches(objects, deskHeightMm)) {
-        const shapeKey = JSON.stringify({ ...batch.spec, materials: undefined });
+        const shapeKey = JSON.stringify({
+          ...batch.spec,
+          materials: undefined,
+          arm: batch.spec.type === "monitor-arm" ? batch.owners[0] : undefined,
+        });
         const parts = this.shapes.take(releases, shapeKey, () => geometries(batch.spec));
         for (const part of parts) {
+          const swivel = part.swivel;
+          const initial = objects[batch.owners[0]!]!.transform.rotationY * DEG2RAD;
+          swivel?.(initial);
           const mesh = this.slot(batch, part, releases);
           meshes.push(mesh);
           owners.set(mesh, batch.owners);
           const stride = mesh.count / batch.owners.length;
-          batch.owners.forEach((owner, i) =>
-            rows[owner]!.ranges.push(instanceRange(mesh, i * stride, stride)),
-          );
+          batch.owners.forEach((owner, i) => {
+            const apply = instanceRange(mesh, i * stride, stride);
+            rows[owner]!.ranges.push(
+              swivel
+                ? (x, y, z, turn = 0) => {
+                    swivel(initial + turn);
+                    apply(x, y, z);
+                  }
+                : apply,
+            );
+          });
         }
         addContacts(batch, planes, contacts, this.contact.liftY * 0.3);
       }

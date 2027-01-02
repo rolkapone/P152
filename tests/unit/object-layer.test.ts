@@ -146,6 +146,31 @@ describe("the object layer follows the document (US-008)", () => {
     const geometry = f.mesh("monitor:screen").geometry;
     geometry.computeBoundingBox();
     expect(geometry.boundingBox!.max.y * 1000).toBeCloseTo(508.11, 2);
+    // The rear plate reaches from 30 to 40 mm behind the pivot, even in a live turn.
+    const checkClamp = () => {
+      const mesh = f.mesh("monitor-arm:metal");
+      const matrix = new Matrix4();
+      mesh.getMatrixAt(0, matrix);
+      const position = mesh.geometry.getAttribute("position");
+      const back = Array.from(
+        { length: 36 },
+        (_, i) => new Vector3().fromBufferAttribute(position, 36 + i).applyMatrix4(matrix).z * 1000,
+      );
+      expect(Math.min(...back)).toBeCloseTo(-360);
+      expect(Math.max(...back)).toBeCloseTo(-350);
+    };
+    checkClamp();
+    const objects = f.scene.getState().objects;
+    for (const degrees of [315, 270, 180, 0, 270]) {
+      f.layer.rotate(0, 1, degrees, objects);
+      checkClamp();
+    }
+    expect(origins(f.mesh("monitor:screen"))).toEqual([[-465, 740, 121]]);
+    f.document.getState().select(arm!.id);
+    f.document.getState().edit({ kind: "rotation", value: 270 });
+    f.draw();
+    checkClamp();
+    expect(origins(f.mesh("monitor:screen"))).toEqual([[-465, 740, 121]]);
     f.release();
   });
 

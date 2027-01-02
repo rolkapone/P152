@@ -109,6 +109,54 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+test("desk history preserves manual pan and zoom both ways", async ({ page }) => {
+  await start(page);
+  await page.getByRole("tab", { name: "Desk", exact: true }).press("Enter");
+  await page.getByText("Compact desk", { exact: true }).first().click();
+  const atWidth = (width: number) =>
+    expect
+      .poll(() => page.evaluate(() => window.__p152perf!.deskSize()?.width))
+      .toBeCloseTo(width, 1);
+  await atWidth(1000);
+  const pose = () => page.evaluate(() => window.__p152perf!.cameraPose());
+  const initial = await pose();
+  await scene(page).press("Shift+ArrowLeft");
+  await expect.poll(pose).not.toEqual(initial);
+  const panned = await pose();
+  await scene(page).press("=");
+  await expect.poll(pose).not.toEqual(panned);
+  const before = await pose();
+  for (const [key, w] of [
+    ["Control+z", 1400],
+    ["Control+y", 1000],
+  ] as const) {
+    await scene(page).press(key);
+    await atWidth(w);
+    const after = await pose();
+    for (const [i, n] of before.entries()) expect(after[i]).toBeCloseTo(n, 6);
+  }
+});
+
+test("a rejected first step cannot merge its repeats with an earlier press", async ({ page }) => {
+  await start(page, "Mouse");
+  const x = field(page, "X mm");
+  await x.fill("1380");
+  await x.press("Enter");
+  await scene(page).press("ArrowRight");
+  await expect(x).toHaveValue("1390");
+  await page.keyboard.down("Control");
+  await page.keyboard.down("ArrowRight");
+  await expect(x).toHaveValue("1390");
+  await page.keyboard.up("Control");
+  await page.keyboard.down("ArrowRight");
+  await page.keyboard.up("ArrowRight");
+  await expect(x).toHaveValue("1400");
+  await page.keyboard.press("Control+z");
+  await expect(x).toHaveValue("1390");
+  await page.keyboard.press("Control+z");
+  await expect(x).toHaveValue("1380");
+});
+
 test("fields keep native undo and holds of arrows and R undo in one step each", async ({
   page,
 }) => {

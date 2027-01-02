@@ -46,8 +46,10 @@ export function objectFootprint(
     const x = width / 2;
     const u = Math.cos(turn);
     const v = Math.sin(turn);
-    const corner = (dx: number, dz: number) =>
-      at(centerX + u * dx + v * dz, centerZ - v * dx + u * dz);
+    const corner = (dx: number, dz: number): PointMm =>
+      spec.type === "monitor-arm" && role === "base"
+        ? [transform.x + dx, transform.z + dz]
+        : at(centerX + u * dx + v * dz, centerZ - v * dx + u * dz);
     return {
       role,
       corners: [corner(-x, back), corner(x, back), corner(x, front), corner(-x, front)],

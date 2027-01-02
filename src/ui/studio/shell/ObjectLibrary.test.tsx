@@ -48,6 +48,27 @@ async function library({ invalidAt = -1, existing = 0 } = {}) {
   return { user, container };
 }
 
+it("lists the whole speaker pair including spacing, toe-in and rotation", async () => {
+  const { user } = await library();
+  await user.click(button("Speakers"));
+  const { edit } = initialDocument;
+  act(() => {
+    edit({ kind: "param", key: "spacing", value: 1000 });
+    edit({ kind: "param", key: "toeIn", value: 0 });
+  });
+  const pair = screen.getByRole("button", { name: /^Speakers X/ });
+  expect(pair.textContent).toContain("1150 × 200 mm");
+  act(() => {
+    edit({ kind: "rotation", value: 90 });
+  });
+  expect(pair.textContent).toContain("200 × 1150 mm");
+  act(() => {
+    edit({ kind: "param", key: "toeIn", value: 30 });
+  });
+  // 200 cos(30) + 150 sin(30), 1000 + 150 cos(30) + 200 sin(30)
+  expect(pair.textContent).toContain("248 × 1230 mm");
+});
+
 it("adds once per click, Enter or Space and keeps the selected item across panels", async () => {
   const { user, container } = await library();
   const monitor = button("Monitor");

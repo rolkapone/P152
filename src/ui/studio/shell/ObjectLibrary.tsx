@@ -1,6 +1,12 @@
 import { useId, useState, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { MAX_OBJECTS, deskSpecOf, resolveSceneObjects, type ObjectSpec } from "../../../core";
+import {
+  MAX_OBJECTS,
+  deskSpecOf,
+  objectFootprint,
+  resolveSceneObjects,
+  type ObjectSpec,
+} from "../../../core";
 import { selectionKey, useSceneView, useSetupDocument } from "../../../state";
 import { objectNames } from "./objectNames";
 import { Icon } from "../../components/Icon";
@@ -134,6 +140,14 @@ function DeskObjects() {
     <div className={cx(styles.items, styles.card)}>
       {resolveSceneObjects(catalog, setup.objects).map(({ id, transform, spec }) => {
         const chosen = selectedId === id;
+        let { widthMm, depthMm } = spec;
+        if (spec.type === "speakers") {
+          const corners = objectFootprint(spec, transform).flatMap((part) => part.corners);
+          const xs = corners.map(([x]) => x),
+            zs = corners.map(([, z]) => z);
+          widthMm = Math.max(...xs) - Math.min(...xs);
+          depthMm = Math.max(...zs) - Math.min(...zs);
+        }
         return (
           <button
             key={id}
@@ -167,8 +181,8 @@ function DeskObjects() {
               </span>{" "}
               <span>
                 {t("selection.size", {
-                  width: Math.round(spec.widthMm),
-                  depth: Math.round(spec.depthMm),
+                  width: Math.round(widthMm),
+                  depth: Math.round(depthMm),
                 })}
               </span>
             </span>

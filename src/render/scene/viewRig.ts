@@ -344,6 +344,7 @@ export class ViewRig implements ViewController {
     desk: DeskSpec,
     groupReframes = false,
     objects: readonly PlacedObject[] = this.objects,
+    restoring = false,
   ): void {
     const same = sameDesk(desk, this.deskSpec);
     if (same && objects === this.objects) return;
@@ -354,6 +355,33 @@ export class ViewRig implements ViewController {
     this.objects = objects;
     this.desk = deskVolumeOf(desk, objects);
     this.deskLimits = cameraLimits(this.config, this.desk);
+    if (restoring) {
+      // Keep the pose on screen, even during damping or a pending custom resize.
+      this.cancelReframe();
+      this.tween = null;
+      this.deskSpec = desk;
+      this.deskWidth = mmToM(desk.widthMm);
+      this.controls.getTarget(this.target, false);
+      this.controls.getSpherical(this.spherical, false);
+      this.currentLimits = same
+        ? withMaxDistance(
+            this.deskLimits,
+            Math.max(this.currentLimits.maxDistance, this.deskLimits.maxDistance),
+          )
+        : this.deskLimits;
+      this.applyControlLimits();
+      this.applyPose(
+        {
+          target: this.target.toArray(),
+          radius: this.spherical.radius,
+          polar: this.spherical.phi,
+          azimuth: this.spherical.theta,
+        },
+        false,
+      );
+      this.invalidate();
+      return;
+    }
     if (translated) return;
     if (same) {
       // Leave manual poses and pending custom-size reframes alone. A running transition

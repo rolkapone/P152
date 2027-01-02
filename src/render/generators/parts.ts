@@ -6,6 +6,7 @@ import { mmToM } from "../math/units";
 
 export type Artwork = "screen" | "case-details";
 export interface SlotGeometry {
+  readonly swivel?: (angle: number) => void;
   readonly slot: string;
   readonly geometry: BufferGeometry;
   readonly artwork?: Artwork;
