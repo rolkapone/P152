@@ -8,12 +8,12 @@
 | Dont stories sécurité (SEC-01 à SEC-05) | 9 (Must 8, Should 1) |
 | Points « Could » MVP (hors total, bonus) | 9 (US-021, US-023, SEC-06) |
 | Maintenance et licence hors total MVP (ajoutées le 2026-11-01) | SEC-07 1, SEC-08 2, SEC-09 3, SEC-13 5, SEC-06a 3 (extrait de SEC-06 : SEC-06 passe à 2) = 14 pts, comptés dans la vitesse mais pas dans les 99 |
-| Points livrés | **61 / 99 = 61,6 %**. Par sprint : 16, 16, 3, 11 et 15 pts MVP. |
-| Vitesse moyenne | **15 pts par sprint**, maintenance incluse (16 + 16 + 12 + 16 + 15 sur cinq sprints). |
-| Dernier sprint validé | [Sprint 5](sprints/sprint-5.md#revue) validé le 2 janvier 2027, **15 / 15 pts livrés** : US-009 (5), US-011 (5), US-012 (5). |
-| Sprint en cours | [Sprint 6](sprints/sprint-6.md) · **13 pts engagés** : US-014 (3), US-015 (5), US-017 (5). |
-| Projection MVP | 38 pts restants, soit environ 3 sprints à la vitesse moyenne observée si toute la capacité va au MVP. L’estimation dépendra de la part de maintenance. |
-| Dernière mise à jour | 2027-01-02, Sprint 5 validé. |
+| Points livrés | **74 / 99 = 74,7 %**. Par sprint : 16, 16, 3, 11, 15 et 13 pts MVP. |
+| Vitesse moyenne | **15 pts par sprint**, maintenance incluse (16 + 16 + 12 + 16 + 15 + 13 sur six sprints, soit 14,7). |
+| Dernier sprint validé | [Sprint 6](sprints/sprint-6.md#revue) validé le 2 janvier 2027, **13 / 13 pts livrés** : US-014 (3), US-015 (5), US-017 (5). |
+| Sprint en cours | [Sprint 7](sprints/sprint-7.md) · **14 pts prévus**, conception en cours : US-013 (3), US-019 (3), US-018 (3), US-016 (3), US-024 (2). |
+| Projection MVP | 25 pts restants, soit environ 2 sprints à la vitesse moyenne observée si toute la capacité va au MVP. L’estimation dépendra de la part de maintenance. |
+| Dernière mise à jour | 2027-01-02, Sprint 6 validé. |
 
 Détail du recalcul : 83 pts (kickoff) + SEC-01 (3) + SEC-02 (1) + SEC-03a (2 depuis la fin du Sprint 1) + SEC-03b (1) + SEC-04 (1) + SEC-05 (1) + US-024 (2, réglages d'alertes) + US-025 (2, Help et préférences d'affichage) = 96, puis +3 (US-005 5 → 8, restylage natif v0.4) = **99**. Les autres éléments issus de US-004 (dette, mineurs QA) sont des critères ajoutés à des stories existantes ou à SEC-06 (Could), sans point supplémentaire.
 Hypothèse : le premier déploiement public n'a lieu qu'à la fin du MVP (SEC-03a avant le premier push, SEC-03b avant ce déploiement, SEC-05 juste avant la release).
@@ -40,13 +40,13 @@ Aucune question ouverte pour le Sprint 2 : la question 1 (bornes du bureau) est 
 
 **Le placement à la main fait partie du cœur du MVP.** Le bras à pince de base reste dans [US-009](archive/stories/US-009.md). Les variantes de bras et de positions d’écran seront estimées à part, plus tard, avec les assets ([US-125](backlog-plus-tard.md#us-125)). Le périmètre et les points restent inchangés.
 
-L’ordre suit les [décisions 64, 67 et 73](decisions.md). Le Sprint 6 est engagé, le reste est une projection.
+L’ordre suit les [décisions 64, 67 et 73](decisions.md). Le Sprint 7 est en conception, le reste est une projection.
 
 | Sprint | Stories | Pts |
 |---|---|---:|
 | S5 (livré) | US-009, US-011, US-012 | 15 |
-| S6 (engagé) | US-014, US-015, US-017 | 13 |
-| S7 | US-013, US-016, US-018, US-024, US-019 | 14 |
+| S6 (livré) | US-014, US-015, US-017 | 13 |
+| S7 (conception) | US-013, US-019, US-018, US-016, US-024 | 14 |
 | S8 | US-025, US-020, US-022, SEC-04, SEC-03b, SEC-05 | 11 |
 
 US-025 précède US-020, qui en dépend. Tout saut ou changement d’ordre requiert l’accord du PO.
@@ -82,10 +82,10 @@ Statuts au 2 janvier 2027. Chaque ligne renvoie à la fiche de la story. La voie
 | US-011 | Panneau de propriétés de l'objet | [UI] | STANDARD | 5 | DONE | S5 | [fiche](archive/stories/US-011.md) |
 | US-012 | Déplacer un objet à la souris | [3D] | STANDARD | 5 | DONE | S5 | [fiche](archive/stories/US-012.md) |
 | US-013 | Sélectionner, pivoter, dupliquer, supprimer | [UI][3D] | — | 3 | TODO | — | [fiche](stories/US-013.md) |
-| US-014 | Détection de débordement du bureau | [3D] | STANDARD | 3 | DONE | S6 | [fiche](stories/US-014.md) |
-| US-015 | Détection d'encombrement et collisions | [3D] | STANDARD | 5 | DONE | S6 | [fiche](stories/US-015.md) |
+| US-014 | Détection de débordement du bureau | [3D] | STANDARD | 3 | DONE | S6 | [fiche](archive/stories/US-014.md) |
+| US-015 | Détection d'encombrement et collisions | [3D] | STANDARD | 5 | DONE | S6 | [fiche](archive/stories/US-015.md) |
 | US-016 | Alertes de profondeur utile | [3D] | — | 3 | TODO | — | [fiche](stories/US-016.md) |
-| US-017 | Affichage des alertes | [UI][3D] | STANDARD | 5 | IN REVIEW | S6 | [fiche](stories/US-017.md) |
+| US-017 | Affichage des alertes | [UI][3D] | STANDARD | 5 | DONE | S6 | [fiche](archive/stories/US-017.md) |
 | US-024 | Réglages des alertes (écran « Alert settings ») | [UI] | — | 2 | TODO | — | [fiche](stories/US-024.md) |
 | US-018 | Sauvegarde locale et restauration | [UI] | — | 3 | TODO | — | [fiche](stories/US-018.md) |
 | US-019 | Annuler / rétablir | [UI] | — | 3 | TODO | — | [fiche](stories/US-019.md) |
@@ -100,4 +100,4 @@ Statuts au 2 janvier 2027. Chaque ligne renvoie à la fiche de la story. La voie
 - **Epic D — Modélisation 3D.** Les 9 modèles procéduraux originaux sont compris dans les 8 et 5 points d’US-008 et US-009. Leurs [budgets par objet](design/3d/assets-mvp.md#synthèse) s’appliquent dès le MVP. [US-124 en R4](backlog-plus-tard.md#us-124) couvre la création de modèles originaux plus détaillés, hors des 99 points du MVP.
 
 - **Epic F — Alertes « ça rentre ? »** (US-014 à US-017, US-024) : seules les alertes de niveau **Error** rendent le verdict « Doesn't fit » ; les **Warning** et **Info** sont des conseils ("tips"). Error = débordement, chevauchement, profondeur de bureau insuffisante ; Warning = encombrement > seuil, zone libre insuffisante ; Info = confort (décision 8, [decisions.md](decisions.md)).
-- **Vigilance [US-014](stories/US-014.md).** En vue Top, la perspective peut faire paraître le haut d’une tour hors du plateau. Vérifier son emprise au sol. Sur un plateau de 1 400 mm, une tour de 210 mm centrée à −535 mm garde 60 mm à gauche (700 − 535 − 105).
+- **Vigilance [US-014](archive/stories/US-014.md).** En vue Top, la perspective peut faire paraître le haut d’une tour hors du plateau. Vérifier son emprise au sol. Sur un plateau de 1 400 mm, une tour de 210 mm centrée à −535 mm garde 60 mm à gauche (700 − 535 − 105).
