@@ -16,7 +16,7 @@ export function useAdaptiveQuality(onChange: (quality: Quality) => void) {
   const windowState = useRef(idleQuality(level));
   const intervals = useRef(0);
   const previous = useRef(0);
-  const dimensions = useRef({ width: 0, height: 0, dpr: 0 });
+  const dimensions = useRef({ width: 0, height: 0, dpr: 0, native: 0 });
   const pending = useRef(0);
   const reset = useCallback(() => {
     windowState.current = idleQuality(level);
@@ -53,11 +53,17 @@ export function useAdaptiveQuality(onChange: (quality: Quality) => void) {
     // A canvas resize or density change can reframe the camera independently
     // of window.resize. Exclude that frame as well as breaking the streak.
     const last = dimensions.current;
+    // React applies a new display density one draw later than the browser reports it.
+    const native = window.devicePixelRatio;
     const resized =
-      last.width !== size.width || last.height !== size.height || last.dpr !== viewport.dpr;
+      last.width !== size.width ||
+      last.height !== size.height ||
+      last.dpr !== viewport.dpr ||
+      last.native !== native;
     last.width = size.width;
     last.height = size.height;
     last.dpr = viewport.dpr;
+    last.native = native;
     const clock = import.meta.env.VITE_E2E === "true" ? window.__p152perf?.qualityTime : undefined;
     const now = clock ?? performance.now();
     const active =

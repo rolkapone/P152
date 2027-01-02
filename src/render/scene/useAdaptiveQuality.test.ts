@@ -19,6 +19,7 @@ vi.mock("@react-three/fiber", () => ({
 const initial = useSceneView.getState();
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
   useSceneView.setState(initial, true);
 });
@@ -52,6 +53,8 @@ test("idle refreshes and resizes interrupt slow gestures, continuous slow moveme
     () => scene.size.width++,
     () => scene.size.height++,
     () => scene.viewport.dpr++,
+    // Seen here before React passes the new density on to the renderer.
+    () => vi.stubGlobal("devicePixelRatio", 2),
   ]) {
     for (let i = 0; i < 40; i++) move(50);
     interrupt();

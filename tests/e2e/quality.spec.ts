@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { waitForScene } from "./helpers/perf";
+import { expectIdle, waitForScene } from "./helpers/perf";
 
 test("slow camera motion reduces DPR then shadows without editing the setup", async ({
   page,
@@ -63,6 +63,7 @@ test("slow camera motion reduces DPR then shadows without editing the setup", as
   for (const size of [2048, 512]) {
     await page.evaluate(() => window.__p152perf!.simulateSlowMotion());
     await expect.poll(render).toEqual([0.75, size]);
+    await expectIdle(page);
     expect(await state()).toEqual(before);
   }
   await expect(page.locator("[data-error] path").first()).toHaveAttribute("d", /^M/);

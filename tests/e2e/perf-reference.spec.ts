@@ -31,14 +31,8 @@ test("20 objects in orbit at 1366 × 768", async ({ page }, info) => {
       const ext = gl.getExtension("WEBGL_debug_renderer_info");
       const renderer = gl.getParameter(ext?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) as string;
       const samples = [];
-      // World translation only: a lens change alone cannot fake the orbit.
-      const position = () => probe.cameraPose().slice(12, 15);
-      for (let i = 0; i < 3; i++) {
-        const from = position();
-        const measure = await probe.measure({ frames });
-        const travel = Math.hypot(...position().map((v, axis) => v - from[axis]!));
-        samples.push({ ...measure, cameraDisplacementM: travel });
-      }
+      // cameraDisplacementM: world translation, a lens change alone cannot fake the orbit.
+      for (let i = 0; i < 3; i++) samples.push(await probe.measure({ frames }));
       const fps = samples.map((s) => s.fps).sort((a, b) => a - b)[1]!;
       return {
         count,

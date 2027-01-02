@@ -35,6 +35,8 @@ export interface PerfMeasure {
   readonly frames: number;
   readonly avgFrameMs: number;
   readonly maxFrameMs: number;
+  /** Camera travel during the timed frames only. */
+  readonly cameraDisplacementM: number;
   readonly drawCalls: number;
   readonly triangles: number;
 }
@@ -145,6 +147,7 @@ export default function PerfProbe() {
         // Start after the baseline render. Time completed frame intervals.
         let startFrames = frames;
         let start: number | undefined;
+        const from = new Vector3();
         let last = 0;
         let maxFrameMs = 0;
         const tick = () => {
@@ -152,6 +155,7 @@ export default function PerfProbe() {
           if (start === undefined) {
             startFrames = frames;
             start = last = now;
+            from.copy(camera.position);
           }
           maxFrameMs = Math.max(maxFrameMs, now - last);
           last = now;
@@ -169,6 +173,7 @@ export default function PerfProbe() {
             frames: count,
             avgFrameMs: (seconds * 1000) / Math.max(count, 1),
             maxFrameMs,
+            cameraDisplacementM: camera.position.distanceTo(from),
             drawCalls,
             triangles,
           });

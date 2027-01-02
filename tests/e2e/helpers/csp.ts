@@ -36,11 +36,13 @@ export async function withCspGuard(context: BrowserContext, run: () => Promise<v
 export async function provokeCsp(page: Page) {
   await page.evaluate(
     () =>
-      new Promise<void>((resolve) => {
+      new Promise<void>((resolve, reject) => {
         document.addEventListener("securitypolicyviolation", () => resolve(), { once: true });
         const script = document.createElement("script");
-        script.textContent = "throw new Error('inline script ran')";
+        script.textContent = "document.documentElement.dataset.inlineRan = ''";
         document.head.append(script);
+        // Inline scripts run synchronously on insertion: no event will come if the CSP let it pass.
+        if ("inlineRan" in document.documentElement.dataset) reject(new Error("inline script ran"));
       }),
   );
 }
