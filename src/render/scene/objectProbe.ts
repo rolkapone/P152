@@ -97,7 +97,12 @@ export class ObjectProbe {
           previous: this.scene.getObjectByName("objects")?.children[0],
           empty: next.objects.length === 0,
         };
-        useSetupDocument.setState({ setup: next });
+        useSetupDocument.setState({
+          setup: next,
+          selectedId: null,
+          automaticIds: new Set(),
+          lastFix: null,
+        });
         this.invalidate();
       });
     },

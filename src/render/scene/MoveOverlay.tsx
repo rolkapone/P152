@@ -1,3 +1,4 @@
+import { FitMarks, createFitDisplay } from "./FitMarks";
 import type { Ref } from "react";
 import type { TFunction } from "i18next";
 import { Vector3, type Camera } from "three";
@@ -18,6 +19,7 @@ export function MoveOverlay({ ref }: { ref: Ref<HTMLDivElement> }) {
           <path />
           <path />
         </g>
+        <FitMarks />
         <g data-guides="">
           <path />
           <path />
@@ -130,6 +132,7 @@ export function createDisplay(
     }
     return path;
   }
+  const fit = createFitDisplay(root, desk, objects, project, hull, outline, t);
   const mark = new Vector3();
   function at(x: number, y: number) {
     const p = project(mark.set(x - desk.widthMm / 2, desk.heightMm, desk.depthMm / 2 - y));
@@ -167,7 +170,8 @@ export function createDisplay(
         }
       width = w;
       height = h;
-      if (index !== -1 || hover !== -1 || !labels.hidden) camera.updateMatrixWorld();
+      camera.updateMatrixWorld();
+      fit(index, labels);
       selected(outline(index));
       hovered(hover === index ? "" : outline(hover));
       if (!labels.hidden) guides("M" + at(0, y) + "L" + at(x, y) + "L" + at(x, 0));

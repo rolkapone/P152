@@ -71,14 +71,17 @@ describe("StudioShell (W2, design v0.4)", () => {
     const toolbar = screen.getByRole("banner");
     const name = within(toolbar).getByText("My desk setup");
     expect(name.getAttribute("title")).toBe("My desk setup");
-    const verdict = within(toolbar).getByRole("status");
+    const verdict = within(toolbar).getByRole("button", { name: "Nothing to check yet" });
     expect(verdict.textContent).toBe("Nothing to check yet");
+    expect(within(toolbar).getByText("Based on the dimensions you entered").id).toBe(
+      verdict.getAttribute("aria-describedby"),
+    );
     expect(verdict.hasAttribute("tabindex")).toBe(false);
     expect(verdict.querySelector("svg[data-icon='circle-dashed']")).not.toBeNull();
     const buttons = within(toolbar)
       .getAllByRole("button")
-      .map((b) => b.getAttribute("aria-label"));
-    expect(buttons).toEqual([LEFT, RIGHT]);
+      .map((b) => b.getAttribute("aria-label") ?? b.textContent);
+    expect(buttons).toEqual([LEFT, "Nothing to check yet", RIGHT]);
   });
 
   it("renders no dead control: no Undo, Redo, File, Help, Saved nor Alert settings (UX-12)", () => {
@@ -226,7 +229,7 @@ describe("StudioShell (W2, design v0.4)", () => {
     expect(properties?.textContent).toContain("Nothing selected");
     expect(properties?.textContent).toContain("Select an object to edit its size and position.");
     const alertsTitle = within(alerts as HTMLElement).getByRole("heading", { level: 2 });
-    expect(alertsTitle.textContent).toBe("Alerts");
+    expect(alertsTitle.textContent).toBe("Alerts 0");
     expect(alertsTitle.getAttribute("tabindex")).toBe("-1");
     expect(alerts?.textContent).toContain("Nothing to check yet");
     expect(alerts?.textContent).toContain("Add an object to see if it fits.");
@@ -241,7 +244,7 @@ describe("StudioShell (W2, design v0.4)", () => {
       </StudioShell>,
     );
     const names: string[] = [];
-    for (let i = 0; i < 7; i += 1) {
+    for (let i = 0; i < 8; i += 1) {
       await user.tab();
       const active = document.activeElement as HTMLElement;
       names.push(
@@ -255,6 +258,7 @@ describe("StudioShell (W2, design v0.4)", () => {
       "Skip to 3D view",
       "Skip to alerts",
       LEFT,
+      "Nothing to check yet",
       RIGHT,
       "tab",
       "tabpanel",
@@ -279,7 +283,7 @@ describe("StudioShell (W2, design v0.4)", () => {
     expect(document.activeElement).toBe(screen.getByRole("group", { name: "3D view" }));
     await user.click(screen.getByRole("link", { name: "Skip to alerts" }));
     expect(toggle(RIGHT).getAttribute("aria-expanded")).toBe("true");
-    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Alerts" }));
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Alerts 0" }));
   });
 
   it("Skip to 3D view falls back on the error title, then on the main region", async () => {
@@ -315,7 +319,7 @@ describe("StudioShell (W2, design v0.4)", () => {
     await user.click(toggle(RIGHT));
     expect(toggle(LEFT).getAttribute("aria-expanded")).toBe("false");
     expect(toggle(RIGHT).getAttribute("aria-expanded")).toBe("true");
-    act(() => screen.getByRole("heading", { name: "Alerts" }).focus());
+    act(() => screen.getByRole("heading", { name: "Alerts 0" }).focus());
     await user.keyboard("{Escape}");
     expect(toggle(RIGHT).getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(toggle(RIGHT));
@@ -326,7 +330,7 @@ describe("StudioShell (W2, design v0.4)", () => {
   it("Escape in a docked panel does nothing", async () => {
     const user = userEvent.setup();
     renderShell();
-    act(() => screen.getByRole("heading", { name: "Alerts" }).focus());
+    act(() => screen.getByRole("heading", { name: "Alerts 0" }).focus());
     await user.keyboard("{Escape}");
     expect(toggle(RIGHT).getAttribute("aria-expanded")).toBe("true");
   });

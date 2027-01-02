@@ -35,7 +35,7 @@
   position: absolute;
   left: calc(var(--dl, 0px) + var(--space-2));
   right: calc(var(--dr, 0px) + var(--space-2));
-  top: var(--space-16);
+  top: calc(var(--space-16) + var(--space-4));
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -57,7 +57,7 @@
 }
 @media (max-width: 639px) {
   .overlay [data-dimensions]:not([hidden]) {
-    top: calc(var(--space-16) + var(--space-8));
+    top: calc(2 * var(--space-16));
   }
 }
 .overlay [data-dimensions][data-below]:not([hidden]) {
@@ -86,4 +86,11 @@
 :global(canvas[data-cursor="grabbing"]),
 :global(canvas[data-dragging]) {
   cursor: grabbing;
+}
+.overlay[data-selected-alert] [data-selected] path {
+  stroke: var(--scene-selection);
+  stroke-width: 10;
+}
+.overlay[data-selected-alert] [data-selected] path + path {
+  stroke-width: 7;
 }

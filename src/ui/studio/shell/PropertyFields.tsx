@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   canMount,
@@ -79,12 +79,10 @@ function Choice({
 function Mount({ item, spec, setup, catalog, names, selectArm }: Props & { spec: MonitorSpec }) {
   const { t } = useTranslation();
   const help = useId();
-  const [message, setMessage] = useState("");
   const current = item.mount?.parentId;
   const follows = (id: string) => t("move.follows", { name: names.get(id) });
   function change(value: string) {
-    if (useSetupDocument.getState().edit({ kind: "mount", value: value || null }))
-      setMessage(value ? follows(value) : t("properties.stand"));
+    useSetupDocument.getState().edit({ kind: "mount", value: value || null });
   }
   return (
     <Group>
@@ -111,9 +109,6 @@ function Mount({ item, spec, setup, catalog, names, selectArm }: Props & { spec:
           </button>
         </div>
       )}
-      <span role="status" aria-live="polite" className={cx(styles.silent)}>
-        {message}
-      </span>
     </Group>
   );
 }

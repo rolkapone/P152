@@ -4,6 +4,7 @@ import { monitorArcPoint, type MonitorSpec } from "../../core";
 import { box, slotGeometry, type SlotGeometry } from "./parts";
 
 // Even subdivision includes the centre and both endpoints at every supported radius.
+export const STAND_PLATE_MM = 9;
 const SLICES = 40;
 const SCREEN_LIFT_MM = 0.32;
 
@@ -79,7 +80,7 @@ export function monitorGeometries(spec: MonitorSpec): SlotGeometry[] {
   if (base) {
     slots.push(
       slotGeometry("stand", [
-        box(base.widthMm, 9, base.depthMm, 0, 4.5, 0, 4),
+        box(base.widthMm, STAND_PLATE_MM, base.depthMm, 0, STAND_PLATE_MM / 2, 0, 4),
         box(48, y, 28, 0, y / 2 + 7, -d / 2 - 23, 6, 2),
         box(90, 90, 24, 0, base.heightMm - 45, -d / 2 - 5, 6, 2),
       ]),

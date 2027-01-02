@@ -10,24 +10,22 @@ const chunks = (main: number, scene: number) => [
 ];
 
 describe("bundle size budget", () => {
-  it("has ceilings about 10 % above the measured sizes (176.5 and 267.2 kB gz)", () => {
-    expect(BUDGETS.main.maxGzipBytes).toBe(195_000);
-    expect(BUDGETS.scene.maxGzipBytes).toBe(295_000);
-    expect(BUDGETS.main.maxGzipBytes / 176_500).toBeGreaterThan(1.08);
-    expect(BUDGETS.scene.maxGzipBytes / 267_200).toBeLessThan(1.12);
+  it("has the ceilings recorded in ADR-APP-11", () => {
+    expect(BUDGETS.main.maxGzipBytes).toBe(215_000);
+    expect(BUDGETS.scene.maxGzipBytes).toBe(310_000);
   });
 
   it("passes within budget, at the ceiling included", () => {
     expect(checkBudgets(chunks(176_500, 267_200), HTML)).toEqual([]);
-    expect(checkBudgets(chunks(195_000, 295_000), HTML)).toEqual([]);
+    expect(checkBudgets(chunks(215_000, 310_000), HTML)).toEqual([]);
   });
 
   it("fails when the main chunk or the 3D chunk is over its ceiling", () => {
-    expect(checkBudgets(chunks(195_001, 1), HTML)).toEqual([
-      "main chunk index-AbC123.js: 195.0 kB gz > budget 195.0 kB gz",
+    expect(checkBudgets(chunks(215_001, 1), HTML)).toEqual([
+      "main chunk index-AbC123.js: 215.0 kB gz > budget 215.0 kB gz",
     ]);
-    const [problem] = checkBudgets(chunks(1, 300_000), HTML);
-    expect(problem).toMatch(/^scene chunk SceneCanvas-XyZ789\.js: 300\.0 kB gz > budget 295\.0/);
+    const [problem] = checkBudgets(chunks(1, 320_000), HTML);
+    expect(problem).toMatch(/^scene chunk SceneCanvas-XyZ789\.js: 320\.0 kB gz > budget 310\.0/);
   });
 
   it("fails when the 3D chunk is missing (no longer lazy) or loaded by index.html", () => {

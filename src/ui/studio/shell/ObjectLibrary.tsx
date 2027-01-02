@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MAX_OBJECTS, type ObjectSpec } from "../../../core";
 import { useSetupDocument } from "../../../state";
+import { objectNames } from "./objectNames";
 import { Icon } from "../../components/Icon";
 import { cx } from "../../components/cx";
 import styles from "./Shell.module.css";
@@ -16,24 +17,10 @@ const groups = [
 const messages = {
   added: "objects.added",
   invalid: "objects.error",
-  noRoom: "objects.noRoom",
-  noRoomCase: "objects.noRoomCase",
-  noRoomArm: "objects.noRoomArm",
-  noRoomSpeakers: "objects.noRoomSpeakers",
-  noRoomLamp: "objects.noRoomLamp",
-  noRoomStand: "objects.noRoomStand",
 } as const;
 
-const refusals: Partial<Record<Type, keyof typeof messages>> = {
-  "pc-case": "noRoomCase",
-  "monitor-arm": "noRoomArm",
-  speakers: "noRoomSpeakers",
-  lamp: "noRoomLamp",
-  "controller-stand": "noRoomStand",
-};
-
 interface Feedback {
-  type: Type;
+  name: string;
   result: keyof typeof messages;
   attempt: number;
 }
@@ -55,8 +42,13 @@ export function ObjectLibrary() {
   function activate(type: Type) {
     const outcome = add(type);
     if (outcome === "limit") return;
-    const result = outcome === "noRoom" ? (refusals[type] ?? outcome) : outcome;
-    setLast((prev) => ({ type, result, attempt: (prev?.attempt ?? 0) + 1 }));
+    const result = outcome === "added" ? "added" : "invalid";
+    const { setup, catalog, selectedId } = useSetupDocument.getState();
+    const name =
+      outcome === "added" && setup && catalog && selectedId
+        ? objectNames(setup, catalog, t).get(selectedId)!
+        : t(`objects.${type}`);
+    setLast((prev) => ({ name, result, attempt: (prev?.attempt ?? 0) + 1 }));
   }
 
   return (
@@ -104,7 +96,7 @@ export function ObjectLibrary() {
               ? t("objects.limit", { max: MAX_OBJECTS })
               : last &&
                 t(messages[last.result], {
-                  name: t(`objects.${last.type}`),
+                  name: last.name,
                 })}
           </p>
         )}

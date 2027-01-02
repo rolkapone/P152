@@ -19,7 +19,7 @@ async function openDrawer(page: Page) {
 }
 
 // One scene startup per desktop configuration, checking both placement orders across the suite.
-test("library buttons place all five models, including mat supports, then fall back at the centre", async ({
+test("library buttons place all five models, including mat supports, then stagger the second mat", async ({
   page,
 }, info) => {
   const reverse = info.project.name === "chromium-1920";
@@ -62,15 +62,19 @@ test("library buttons place all five models, including mat supports, then fall b
     });
   await expectDeskInFreeZone(page, true);
 
-  // Two 900 × 400 mats cannot fit side by side or front to back on 1400 × 700.
+  // Two 900 × 400 mats cannot fit on 1400 × 700. Stagger by 40 from the first at x = 115.
   await button(page, "Desk mat").click();
   await expect
     .poll(() => origins(page, "mousepad:surface"))
     .toEqual([
       [115, 740, 105],
-      [0, 740, 0],
+      [115 + 40, 740, 105],
     ]);
   await expect(page.getByText("6 objects on desk", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Doesn't fit · 1 issue" })).toBeVisible();
+  await expect(page.getByRole("article")).toContainText(
+    "Desk mat 2 and Desk mat 1 overlap by 400 mm.",
+  );
   await page.setViewportSize({ width: 683, height: 384 });
   await openDrawer(page);
   await expect(page.getByRole("toolbar", { name: "View" })).toHaveCount(0);
@@ -86,7 +90,7 @@ test("library buttons place all five models, including mat supports, then fall b
   await expect(mouse).toHaveAccessibleDescription(limit);
   await expect(page.getByText(limit, { exact: true })).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("main").getByRole("status")).toHaveText(
-    "Mouse added. 50 objects on desk. " + limit,
+    /^Mouse 45 added\. 50 objects on desk\. Limit of 50 objects reached\. Doesn't fit · \d+ issues?\.$/,
   );
   await page.keyboard.press("Enter");
   await expect(page.getByText("50 objects on desk", { exact: true })).toBeVisible();
@@ -186,19 +190,16 @@ test("two monitors share the rear row of the default desk", async ({ page }) => 
   await expect(page.getByText("2 objects on desk", { exact: true })).toBeVisible();
 });
 
-test("a second monitor beside the tower is refused without changing the scene", async ({
-  page,
-}) => {
+test("a second monitor beside the tower is placed with an issue", async ({ page }) => {
   await openLibrary(page);
   for (const name of names) await button(page, name).click();
   await expect.poll(() => origins(page, "mousepad:surface")).toEqual([[115, 740, 105]]);
   await button(page, "Monitor").click();
-  await expect(page.getByRole("alert")).toHaveText(
-    "Not enough room for another monitor. Try a wider desk.",
-  );
-  await expect(page.getByText("5 objects on desk", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Doesn't fit/ })).toBeVisible();
+  await expect(page.getByText("6 objects on desk", { exact: true })).toBeVisible();
   await expect(button(page, "Monitor")).toBeFocused();
-  expect(await origins(page, "monitor:stand")).toEqual([[45, 740, -220]]);
+  await expect.poll(() => origins(page, "monitor:stand")).toHaveLength(2);
+  expect((await origins(page, "monitor:stand"))[0]).toEqual([45, 740, -220]);
 });
 
 test("the PC case cannot hide either monitor on the default desk", async ({ page }) => {
@@ -211,12 +212,10 @@ test("the PC case cannot hide either monitor on the default desk", async ({ page
   ];
   await expect.poll(() => origins(page, "monitor:stand")).toEqual(pair);
   await button(page, "PC case").click();
-  await expect(page.getByRole("alert")).toHaveText(
-    "Not enough room for the PC case. Try a wider desk.",
-  );
-  await expect(page.getByText("2 objects on desk", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Doesn't fit/ })).toBeVisible();
+  await expect(page.getByText("3 objects on desk", { exact: true })).toBeVisible();
   await expect(button(page, "PC case")).toBeFocused();
-  expect(await origins(page, "pc-case:feet")).toEqual([]);
+  await expect.poll(() => origins(page, "pc-case:feet")).toHaveLength(1);
   expect(await origins(page, "monitor:stand")).toEqual(pair);
 });
 

@@ -16,6 +16,7 @@ export interface OverflowAlert {
   readonly inner: boolean;
   readonly mm: number;
   /** One clipped outline per part in desk coordinates. Projections may overlap. */
+  readonly heights: readonly (readonly [number, number])[];
   readonly polygons: readonly Polygon[];
 }
 
@@ -35,12 +36,13 @@ function notch(
 ) {
   const across: Distance = ([x]) => (right ? wing.minX - x : x - wing.maxX);
   const forward: Distance = ([, z]) => z - wing.minZ;
-  const polygons = parts
-    .map((part) => clipPolygon(clipPolygon(part, across), forward))
+  const cuts = parts
+    .map((part, index) => ({ polygon: clipPolygon(clipPolygon(part, across), forward), index }))
     .filter(
-      (polygon) =>
+      ({ polygon }) =>
         polygon.some((p) => across(p) > ROUND_OFF) && polygon.some((p) => forward(p) > ROUND_OFF),
     );
+  const polygons = cuts.map((c) => c.polygon);
   if (!polygons.length) return;
 
   // The same translation must clear every part without pushing another over the far edge.
@@ -52,7 +54,13 @@ function notch(
   const useX = canX === canZ ? dx < dz - ROUND_OFF : canX;
   const side: Side = useX ? (right ? "left" : "right") : "front";
   const cross = useX ? forward : across;
-  return { side, mm: useX ? dx : dz, polygons, outsideNotch: (p: PointMm) => -cross(p) };
+  return {
+    side,
+    indices: cuts.map((c) => c.index),
+    mm: useX ? dx : dz,
+    polygons,
+    outsideNotch: (p: PointMm) => -cross(p),
+  };
 }
 
 export function overflow({ desk, scene }: FitContext): OverflowAlert[] {
@@ -66,9 +74,9 @@ export function overflow({ desk, scene }: FitContext): OverflowAlert[] {
   };
   const alerts: OverflowAlert[] = [];
   for (const { id, parts: volumes, edgeClamp } of scene) {
-    const parts = volumes
-      .filter((part) => !edgeClamp || part.role !== "overhang")
-      .map((part) => part.corners);
+    const solid = volumes.filter((part) => !edgeClamp || part.role !== "overhang");
+    const parts = solid.map((part) => part.corners);
+    const height = (i: number): [number, number] => [solid[i]!.minY, solid[i]!.maxY];
     const cut = wing && notch(parts, wing, edges, wing.maxX === bounds.maxX);
     for (const side of SIDES) {
       const distance = edges[side];
@@ -76,11 +84,15 @@ export function overflow({ desk, scene }: FitContext): OverflowAlert[] {
       const inner = cut?.side === side ? cut : undefined;
       if (!inner && outer <= TOLERANCE_MM + ROUND_OFF) continue;
       const polygons = inner?.polygons ?? [];
+      const heights = inner?.indices.map(height) ?? [];
       if (outer > ROUND_OFF) {
-        for (const part of parts) {
+        for (const [i, part] of parts.entries()) {
           const clipped = clipPolygon(part, distance);
           const patch = inner ? clipPolygon(clipped, inner.outsideNotch) : clipped;
-          if (patch.length) polygons.push(patch);
+          if (patch.length) {
+            polygons.push(patch);
+            heights.push(height(i));
+          }
         }
       }
       alerts.push({
@@ -90,6 +102,7 @@ export function overflow({ desk, scene }: FitContext): OverflowAlert[] {
         side,
         mm: Math.max(outer, inner?.mm ?? 0),
         inner: !!inner,
+        heights,
         polygons,
       });
     }

@@ -44,6 +44,7 @@ import {
 } from "../../state";
 import {
   cameraLimits,
+  frameDesk,
   clampPose,
   clampPoseInto,
   createPose,
@@ -384,6 +385,46 @@ export class ViewRig implements ViewController {
       return;
     }
     this.reframeDesk();
+  }
+
+  showArea(ids: readonly string[]) {
+    const zone = this.freeZone();
+    if (!isUsableZone(zone)) return;
+    const items = this.objects.filter(
+      (item) => "id" in item && typeof item.id === "string" && ids.includes(item.id),
+    );
+    const bare = deskVolumeOf(this.deskSpec);
+    const points = items.length
+      ? deskVolumeOf(this.deskSpec, items).points.slice(bare.points.length)
+      : bare.points;
+    const p = new Vector3();
+    this.camera.updateMatrixWorld();
+    if (
+      points.every((point) => {
+        p.fromArray(point).project(this.camera);
+        const x = ((p.x + 1) * zone.width) / 2,
+          y = ((1 - p.y) * zone.height) / 2;
+        return (
+          Math.abs(p.z) <= 1 &&
+          x >= zone.left + 8 &&
+          x <= zone.width - zone.right - 8 &&
+          y >= zone.top + 8 &&
+          y <= zone.height - 72
+        );
+      })
+    )
+      return;
+    this.cancelReframe();
+    const from = this.endPose();
+    const box = new Box3();
+    for (const point of points) box.expandByPoint(p.fromArray(point));
+    const target = box.getCenter(p).toArray();
+    copyLensInto(this.lensFrom, this.lens);
+    const to = this.frameWith((free) => {
+      const pose = clampPose({ ...from, target }, free);
+      return frameDesk(this.config, pose, this.camera.aspect, free, this.zone, { ...bare, points });
+    });
+    this.glideTo(from, to);
   }
 
   private cancelReframe(): void {

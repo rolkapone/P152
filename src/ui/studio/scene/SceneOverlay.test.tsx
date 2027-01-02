@@ -78,14 +78,14 @@ it("announces each accepted addition once, including the final limit, and never 
   );
   await renderReady();
   act(() => void add("mouse"));
-  expect(liveRegion().textContent).toBe("Mouse added. 1 object on desk.");
+  expect(liveRegion().textContent).toBe("Mouse added. 1 object on desk. It fits.");
   act(() => void add("mouse"));
-  expect(liveRegion().textContent).toBe("Mouse added. 2 objects on desk.");
+  expect(liveRegion().textContent).toBe("Mouse 2 added. 2 objects on desk. It fits.");
   act(() => {
     for (let i = 2; i < 50; i++) add("mouse");
   });
   expect(liveRegion().textContent).toBe(
-    "Mouse added. 50 objects on desk. Limit of 50 objects reached.",
+    "Mouse 50 added. 50 objects on desk. Limit of 50 objects reached. It fits.",
   );
   const last = liveRegion().firstChild;
   act(() => void add("monitor"));
@@ -488,7 +488,7 @@ it("UX-1/3/7/8 announces numbered instances once and stays silent during preview
     useSceneView.setState({ moveEvent: { kind: "placed", id, x: 700, y: 180 } });
   });
   expect(liveRegion().textContent).toBe(
-    "Keyboard 2 moved. 700 mm from left edge, 180 mm from front edge.",
+    "Keyboard 2 moved. 700 mm from left edge, 180 mm from front edge. It fits · 1 tip.",
   );
   act(() => {
     useSceneView.setState({ moveEvent: { kind: "failed", id } });

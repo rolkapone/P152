@@ -37,7 +37,7 @@ test("lays out the window: toolbar, docked panels, scene in full frame, no page 
   const scene = await box(page, page.getByRole("main"));
   expect(scene).toEqual({ x: 0, y: 0, width: viewport.width, height: viewport.height });
 
-  const verdict = page.getByRole("banner").getByRole("status");
+  const verdict = page.getByRole("banner").getByRole("button", { name: "Nothing to check yet" });
   await expect(verdict).toHaveText("Nothing to check yet");
   const pill = await box(page, verdict);
   expect(pill.x + pill.width).toBeLessThanOrEqual(viewport.width);
@@ -137,11 +137,14 @@ for (const size of [
     await expect(sidebar(page)).toBeHidden();
     await expect(inspector(page)).toBeVisible();
     // Never over the toolbar: the verdict stays visible above the drawer.
-    const verdict = await box(page, page.getByRole("banner").getByRole("status"));
+    const verdict = await box(
+      page,
+      page.getByRole("banner").getByRole("button", { name: "Nothing to check yet" }),
+    );
     const drawer = await box(page, inspector(page));
     expect(drawer.y).toBeGreaterThanOrEqual(verdict.y + verdict.height);
 
-    await inspector(page).getByRole("heading", { name: "Alerts" }).focus();
+    await inspector(page).getByRole("heading", { name: "Alerts 0" }).focus();
     await page.keyboard.press("Escape");
     await expect(inspector(page)).toBeHidden();
     await expect(right).toBeFocused();
@@ -156,7 +159,7 @@ test("reflows at 320 px: no horizontal scroll, verdict and toggles fully visible
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(320);
   for (const locator of [
-    page.getByRole("banner").getByRole("status"),
+    page.getByRole("banner").getByRole("button", { name: "Nothing to check yet" }),
     toggle(page, "Desk and objects panel"),
     toggle(page, "Properties and alerts panel"),
   ]) {
@@ -164,7 +167,9 @@ test("reflows at 320 px: no horizontal scroll, verdict and toggles fully visible
     expect(rect.x).toBeGreaterThanOrEqual(0);
     expect(rect.x + rect.width).toBeLessThanOrEqual(320);
   }
-  await expect(page.getByRole("banner").getByRole("status")).toHaveText("Nothing to check yet");
+  await expect(
+    page.getByRole("banner").getByRole("button", { name: "Nothing to check yet" }),
+  ).toHaveText("Nothing to check yet");
 });
 
 test("Tab order: skip links, toggles, tab, the desk list, 3D view, view bar, tip (UX-4, UX-5)", async ({
@@ -173,7 +178,7 @@ test("Tab order: skip links, toggles, tab, the desk list, 3D view, view bar, tip
   await page.goto("/");
   await waitForScene(page);
   const names: string[] = [];
-  for (let i = 0; i < 13; i += 1) {
+  for (let i = 0; i < 14; i += 1) {
     await page.keyboard.press("Tab");
     names.push(
       await page.evaluate(() => {
@@ -189,6 +194,7 @@ test("Tab order: skip links, toggles, tab, the desk list, 3D view, view bar, tip
     "Skip to 3D view",
     "Skip to alerts",
     "Desk and objects panel",
+    "Nothing to check yet",
     "Properties and alerts panel",
     "tab",
     "radio", // the desk list of the Desk tab: one Tab stop (US-006 UX-2)
@@ -219,7 +225,7 @@ test("skip links appear on focus and move the focus (UX-4)", async ({ page }) =>
   await page.getByRole("link", { name: "Skip to alerts" }).focus();
   await page.keyboard.press("Enter");
   await expect(inspector(page)).toBeVisible();
-  await expect(inspector(page).getByRole("heading", { name: "Alerts" })).toBeFocused();
+  await expect(inspector(page).getByRole("heading", { name: "Alerts 0" })).toBeFocused();
 });
 
 test("view keys do nothing while the focus is in the toolbar or a panel (UX-22)", async ({

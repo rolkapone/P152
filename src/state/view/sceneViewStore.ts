@@ -38,6 +38,7 @@ export interface ViewCommandResult {
 
 /** Implemented by the renderer. */
 export interface ViewController {
+  showArea?(ids: readonly string[]): void;
   run(command: ViewCommand): ViewCommandResult;
 }
 
@@ -61,6 +62,7 @@ export interface SceneViewState {
   /** View bar and keyboard. Returns false when the view is not ready. */
   runViewCommand(command: ViewCommand, source: ViewEventSource): boolean;
   /** Shortcut for the view bar buttons. */
+  showArea(ids: readonly string[]): void;
   showView(view: ViewName): boolean;
   /** "Try again" of the error screens. */
   retry(): void;
@@ -100,6 +102,9 @@ export function createSceneViewStore() {
         lastEvent: { seq, command, source, limitReached },
       });
       return true;
+    },
+    showArea(ids) {
+      if (!get().holding) controller?.showArea?.(ids);
     },
     showView(view) {
       return get().runViewCommand({ type: "view", view }, "toolbar");

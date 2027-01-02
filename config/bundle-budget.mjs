@@ -1,14 +1,15 @@
 // Size budget of the production bundle (US-005 T7, ADR-APP-11 "budget du shell", to be
 // validated by the PO). Gzip sizes (zlib default level, as served by the host), in bytes
 // (1 kB = 1000 B). Measured on 2026-10-31: main chunk 176.5 kB gz, 3D chunk 267.2 kB gz;
-// ceilings about 10 % above. Used by scripts/check-bundle.mjs (pnpm check) and its test.
+// ceilings about 10 % above. Raised on 2027-01-02 for the fit alerts (US-017, PO decision 74).
+// Used by scripts/check-bundle.mjs (pnpm check) and its test.
 import { gzipSync } from "node:zlib";
 
 export const BUDGETS = Object.freeze({
   /** Entry chunk: shell, React, React Aria, i18n, state (no three.js). */
-  main: { pattern: /^index-[\w-]+\.js$/, maxGzipBytes: 195_000 },
+  main: { pattern: /^index-[\w-]+\.js$/, maxGzipBytes: 215_000 },
   /** 3D chunk, loaded with lazy() after the shell: three.js, R3F, the scene. */
-  scene: { pattern: /^SceneCanvas-[\w-]+\.js$/, maxGzipBytes: 295_000 },
+  scene: { pattern: /^SceneCanvas-[\w-]+\.js$/, maxGzipBytes: 310_000 },
 });
 
 export const gzipSize = (content) => gzipSync(content).length;

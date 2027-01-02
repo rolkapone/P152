@@ -21,7 +21,9 @@ test("loading: the shell stays visible and usable while the 3D view loads (UX-13
   await page.goto("/");
   await expect(page.getByRole("progressbar")).toBeVisible();
   await expect(page.getByText("Loading 3D scene…").first()).toBeVisible();
-  await expect(page.getByRole("banner").getByRole("status")).toHaveText("Nothing to check yet");
+  await expect(
+    page.getByRole("banner").getByRole("button", { name: "Nothing to check yet" }),
+  ).toHaveText("Nothing to check yet");
   const left = page.getByRole("button", { name: "Desk and objects panel", exact: true });
   await left.click();
   await expect(left).toHaveAttribute("aria-expanded", "false");
@@ -52,7 +54,9 @@ test("failed: neutral text, Try again, then Reload page from the 2nd failure (UX
   await expect(alert.getByRole("button")).toHaveText(["Try again"]);
   await expect(page.getByRole("toolbar", { name: "View" })).toHaveCount(0);
   // The rest of the window stays usable (UX §2.4).
-  await expect(page.getByRole("banner").getByRole("status")).toBeVisible();
+  await expect(
+    page.getByRole("banner").getByRole("button", { name: "Nothing to check yet" }),
+  ).toBeVisible();
   const right = page.getByRole("button", { name: "Properties and alerts panel", exact: true });
   await right.click();
   await expect(right).toHaveAttribute("aria-expanded", "false");

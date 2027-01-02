@@ -1,7 +1,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { useSceneView, useSetupDocument, type SceneObject } from "../../state";
+import { useShellLayout, useSceneView, useSetupDocument, type SceneObject } from "../../state";
 import { createDisplay } from "./MoveOverlay";
 import { bindMovement } from "./movement";
 import type { Material, DeskSpec, StudioConfig } from "../../core";
@@ -38,6 +38,9 @@ export function Objects({ objects, desk, overlay, materials, contact }: Props) {
     const stop = useSetupDocument.subscribe((next, prev) => {
       if (next.selectedId !== prev.selectedId) invalidate();
     });
+    const layout = useShellLayout.subscribe((next, prev) => {
+      if (next.freeZone !== prev.freeZone) invalidate();
+    });
     const unbind = bindMovement({
       canvas: gl.domElement,
       camera,
@@ -55,6 +58,7 @@ export function Objects({ objects, desk, overlay, materials, contact }: Props) {
     });
     return () => {
       stop();
+      layout();
       unbind();
       display.current = null;
     };
