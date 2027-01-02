@@ -21,15 +21,19 @@ export function selectionKey(event: KeyLike & { repeat: boolean }) {
     (ctrlKey && shiftKey)
   )
     return false;
+  const phase = event.repeat ? "repeat" : "press";
   if (Object.hasOwn(directions, key)) {
-    changeSelection({
-      kind: "step",
-      direction: directions[key as keyof typeof directions],
-      mm: ctrlKey ? 100 : shiftKey ? 1 : 10,
-    });
+    changeSelection(
+      {
+        kind: "step",
+        direction: directions[key as keyof typeof directions],
+        mm: ctrlKey ? 100 : shiftKey ? 1 : 10,
+      },
+      phase,
+    );
   } else if (ctrlKey) return false;
   else if (key.toLowerCase() === "r")
-    changeSelection({ kind: "turn", degrees: shiftKey ? -15 : 15 }, true);
+    changeSelection({ kind: "turn", degrees: shiftKey ? -15 : 15 }, phase);
   else if (!shiftKey && key === "Delete" && !event.repeat) changeSelection({ kind: "delete" });
   else if (!shiftKey && key === "Escape") select(null);
   else return false;

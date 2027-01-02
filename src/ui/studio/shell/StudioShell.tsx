@@ -3,7 +3,7 @@
  * unified toolbar (panel toggles, "Deskfit" wordmark, document name, verdict), sidebar on the
  * left, inspector on the right, and the 3D view (`children`) filling the whole frame beneath
  * them. DOM order = reading and Tab order (UX-5 as adapted by the PO: both toggles in the
- * toolbar): skip links, toggles, left panel, 3D view, right panel. Undo / Redo, File, Help
+ * toolbar): skip links, toggles, left panel, 3D view, right panel. File, Help
  * and "Saved" are not rendered until their feature exists (PO decision 29).
  *
  * - Panels: docked from 1024 px (remembered), drawers below (closed on load, one at a time,
@@ -16,6 +16,7 @@ import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode 
 import { useTranslation } from "react-i18next";
 import { useShellLayout, type PanelSide } from "../../../state";
 import { cx } from "../../components/cx";
+import { HistoryButtons } from "./HistoryButtons";
 import { Inspector } from "./Inspector";
 import { watchNarrowWindow } from "./layout";
 import { PanelToggle, toggleId } from "./PanelToggle";
@@ -87,6 +88,7 @@ export function StudioShell({ children }: StudioShellProps) {
         <p className={cx(styles.documentName)} title={documentName}>
           {documentName}
         </p>
+        <HistoryButtons />
         <Verdict />
         <PanelToggle side="right" controls={INSPECTOR_ID} />
       </header>
