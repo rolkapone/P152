@@ -85,6 +85,7 @@ export default defineConfig(
     ignores: [
       "dist",
       "dist-e2e",
+      "tools/deploy/**",
       "playwright-report",
       "test-results",
       "coverage",

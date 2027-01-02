@@ -1,0 +1,167 @@
+name: Deskfit production
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+concurrency:
+  group: deskfit-production
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.repository == 'rolkapone/P152' && !github.event.repository.fork && github.ref_type == 'tag' && github.event.created && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      main: ${{ steps.ci.outputs.main }}
+      tag: ${{ steps.ci.outputs.tag }}
+      run: ${{ steps.ci.outputs.run }}
+      name: ${{ steps.ci.outputs.name }}
+      id: ${{ steps.ci.outputs.id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /config/security-headers.mjs
+            /scripts/check-dist.ts
+            /scripts/check-release.ts
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Require explicit enablement, current main, green push CI and ci-ok
+        id: ci
+        env:
+          DEPLOY_ENABLED: ${{ vars.DEPLOY_ENABLED }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/check-release.ts >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.ci.outputs.run }}
+          name: ${{ steps.ci.outputs.name }}
+          path: ${{ runner.temp }}/dist
+      - name: Verify the entire static directory against the CI fingerprint
+        working-directory: ${{ runner.temp }}
+        env:
+          ARTIFACT: ${{ steps.ci.outputs.name }}
+        run: node "$GITHUB_WORKSPACE/scripts/check-dist.ts" "$ARTIFACT"
+
+  publish:
+    needs: prepare
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      project: ${{ steps.target.outputs.project }}
+    steps:
+      # Clean runner. Only trusted main supplies code. dist is data outside the checkout.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /config/security-headers.mjs
+            /scripts/check-dist.ts
+            /scripts/check-release.ts
+            /tools/deploy/package.json
+            /tools/deploy/package-lock.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify the approved tool source and destination
+        id: target
+        env:
+          EXPECTED_MAIN: ${{ needs.prepare.outputs.main }}
+          PROJECT: ${{ vars.CLOUDFLARE_PROJECT_NAME }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_MAIN" || { echo "::error::main a changé"; exit 1; }
+          [[ "$PROJECT" =~ ^[a-z0-9][a-z0-9-]{0,62}$ ]] || { echo "::error::Projet Pages invalide"; exit 1; }
+          echo "project=$PROJECT" >> "$GITHUB_OUTPUT"
+      - name: Install locked Wrangler without lifecycle scripts
+        working-directory: tools/deploy
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.prepare.outputs.run }}
+          name: ${{ needs.prepare.outputs.name }}
+          path: ${{ runner.temp }}/dist
+      - name: Verify the entire static directory against the CI fingerprint
+        working-directory: ${{ runner.temp }}
+        env:
+          ARTIFACT: ${{ needs.prepare.outputs.name }}
+        run: node "$GITHUB_WORKSPACE/scripts/check-dist.ts" "$ARTIFACT"
+      - name: Recheck CI, artifact identity and live remote tag and main immediately before upload
+        env:
+          DEPLOY_ENABLED: ${{ vars.DEPLOY_ENABLED }}
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_MAIN: ${{ needs.prepare.outputs.main }}
+          EXPECTED_TAG: ${{ needs.prepare.outputs.tag }}
+          RUN_ID: ${{ needs.prepare.outputs.run }}
+          ARTIFACT_ID: ${{ needs.prepare.outputs.id }}
+          ARTIFACT: ${{ needs.prepare.outputs.name }}
+        run: node scripts/check-release.ts --recheck
+      - name: Publish only the verified static directory
+        working-directory: ${{ runner.temp }}
+        env:
+          PROJECT: ${{ steps.target.outputs.project }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${CLOUDFLARE_ACCOUNT_ID:?}" "${CLOUDFLARE_API_TOKEN:?}"
+          "$GITHUB_WORKSPACE/tools/deploy/node_modules/.bin/wrangler" pages deploy "$RUNNER_TEMP/dist" --project-name "$PROJECT" --branch main
+
+  check:
+    needs: [prepare, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      # Use the exact main snapshot approved for this release, even if main has since advanced.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.main }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /config/security-headers.mjs
+            /scripts/check-dist.ts
+            /scripts/check-headers.ts
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.prepare.outputs.run }}
+          name: ${{ needs.prepare.outputs.name }}
+          path: ${{ runner.temp }}/dist
+      - name: Verify the entire static directory against the CI fingerprint
+        working-directory: ${{ runner.temp }}
+        env:
+          ARTIFACT: ${{ needs.prepare.outputs.name }}
+        run: node "$GITHUB_WORKSPACE/scripts/check-dist.ts" "$ARTIFACT"
+      - name: Verify every public file and response policy
+        env:
+          PROJECT: ${{ needs.publish.outputs.project }}
+        run: node scripts/check-headers.ts "https://$PROJECT.pages.dev" --dist "$RUNNER_TEMP/dist" --retry

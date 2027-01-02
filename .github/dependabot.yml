@@ -18,6 +18,14 @@ updates:
     commit-message: { prefix: chore, include: scope }
     labels: [dependencies]
 
+  - package-ecosystem: npm
+    directory: /tools/deploy
+    schedule: { interval: weekly, day: monday, time: "05:00", timezone: Europe/Paris }
+    cooldown: { default-days: 3, semver-major-days: 7 }
+    versioning-strategy: increase
+    commit-message: { prefix: ci, include: scope }
+    labels: [dependencies, ci]
+
   - package-ecosystem: github-actions # met à jour les SHA épinglés et leur commentaire de version
     directory: /
     schedule: { interval: weekly, day: monday, time: "05:00", timezone: Europe/Paris }
