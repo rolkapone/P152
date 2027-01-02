@@ -70,6 +70,8 @@ for (const colorScheme of ["light", "dark"] as const) {
         "Monitor 2 extends 256 mm past the right edge of the desk.",
       );
       await page.keyboard.press("Tab");
+      await expect(button(page, "Alert settings")).toBeFocused();
+      await page.keyboard.press("Tab");
       const show = button(page, "Show Monitor 2");
       await expect(show).toBeFocused();
       const camera = await pose(page);

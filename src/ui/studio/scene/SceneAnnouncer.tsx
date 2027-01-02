@@ -170,6 +170,10 @@ export function SceneAnnouncer() {
         );
         return;
       }
+      if (action?.kind === "alertSettings") {
+        say(t("alertSettings.saved", { verdict: verdict() }));
+        return;
+      }
       if (action?.kind === "new" || action?.kind === "import") {
         say(withVerdict(t(action.kind === "new" ? "file.created" : "file.imported")));
         return;

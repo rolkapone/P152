@@ -149,3 +149,19 @@
     border: var(--border-width) solid CanvasText;
   }
 }
+
+.draft {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 116px;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.draft small {
+  grid-column: 1 / -1;
+  font: var(--font-subheadline);
+  align-items: center;
+}
+.draft small:not(.error) {
+  color: var(--color-text-muted);
+}

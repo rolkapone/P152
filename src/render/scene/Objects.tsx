@@ -36,7 +36,11 @@ export function Objects({ objects, desk, overlay, materials, contact }: Props) {
     const screen = createDisplay(root, desk, objects, layer, camera, invalidate, t);
     display.current = screen;
     const stop = useSetupDocument.subscribe((next, prev) => {
-      if (next.selectedId !== prev.selectedId) invalidate();
+      if (
+        next.selectedId !== prev.selectedId ||
+        next.setup?.alertSettings !== prev.setup?.alertSettings
+      )
+        invalidate();
     });
     const controls = useSceneView.subscribe((s, p) => {
       if (s.holding !== p.holding) invalidate();

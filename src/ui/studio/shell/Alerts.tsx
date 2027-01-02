@@ -9,6 +9,7 @@ import { objectNames } from "./objectNames";
 import { changeText, describeAlert } from "./fitText";
 import { toggleId } from "./PanelToggle";
 import styles from "./Alerts.module.css";
+import { AlertSettings } from "./AlertSettings";
 import shell from "./Shell.module.css";
 
 function groupAlerts(alerts: readonly FitAlert[]) {
@@ -109,6 +110,7 @@ function Finding({ alert, names, apply, rowKey, active }: RowProps) {
       rowKey === "0-0" &&
       title &&
       (document.activeElement === title ||
+        document.activeElement === title.nextElementSibling ||
         document.activeElement === section?.querySelector("article button"))
     ) {
       title.scrollIntoView?.({ block: "start" });
@@ -195,9 +197,12 @@ export function Alerts({ titleId }: { titleId: string }) {
   }
   return (
     <section ref={root} className={shell.section} aria-labelledby={titleId}>
-      <h2 id={titleId} className={shell.groupTitle} tabIndex={-1}>
-        {t("shell.inspector.alerts")} <span className={styles.count}>{alerts.length}</span>
-      </h2>
+      <div className={styles.header}>
+        <h2 id={titleId} className={shell.groupTitle} tabIndex={-1}>
+          {t("shell.inspector.alerts")} <span className={styles.count}>{alerts.length}</span>
+        </h2>
+        {setup && <AlertSettings settings={setup.alertSettings} />}
+      </div>
       {last?.kind === "fix" && (
         <div className={styles.undo}>
           <span>{changeText(t, last.change, names).summary}</span>
