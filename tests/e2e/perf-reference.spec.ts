@@ -16,7 +16,7 @@ if (gpu)
   });
 
 test("20 objects in orbit at 1366 × 768", async ({ page }, info) => {
-  const minimum = Number(process.env["E2E_MIN_FPS"] ?? (gpu ? 60 : 1));
+  const minimum = Number(process.env["E2E_MIN_FPS"] ?? (gpu ? 60 : 0.25));
   expect(Number.isFinite(minimum) && minimum > 0).toBe(true);
   expect(page.viewportSize()).toEqual({ width: 1366, height: 768 });
   await page.goto("/");

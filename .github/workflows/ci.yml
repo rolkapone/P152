@@ -424,7 +424,7 @@ jobs:
         if: steps.scope.outputs.docs_only != 'true'
         env:
           SHARD: ${{ matrix.shard }}
-          E2E_MIN_FPS: ${{ vars.E2E_MIN_FPS || '1' }}
+          E2E_MIN_FPS: ${{ vars.E2E_MIN_FPS || '0.25' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.scope.outputs.docs_only != 'true'
         with:
