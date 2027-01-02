@@ -22,6 +22,8 @@ export type PanelSide = "left" | "right";
 /** Insets of the free zone inside the 3D view, and the size of the view, in CSS pixels. */
 export interface FreeZone {
   readonly top: number;
+  readonly bottom?: number;
+  readonly guided?: boolean;
   readonly left: number;
   readonly right: number;
   readonly width: number;
@@ -68,6 +70,8 @@ export const EMPTY_FREE_ZONE: FreeZone = Object.freeze({
 
 const sameZone = (a: FreeZone, b: FreeZone) =>
   a.top === b.top &&
+  a.bottom === b.bottom &&
+  a.guided === b.guided &&
   a.left === b.left &&
   a.right === b.right &&
   a.width === b.width &&

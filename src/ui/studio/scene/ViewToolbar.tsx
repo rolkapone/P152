@@ -25,45 +25,45 @@ function moveFocusWithArrows(event: KeyboardEvent<HTMLDivElement>) {
 }
 
 export function ViewToolbar({ resetRef }: { readonly resetRef?: Ref<HTMLButtonElement> }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("dock");
   const snap = useSceneView((state) => state.snap);
   const activeView = useSceneView((state) => state.activeView);
   const showView = useSceneView((state) => state.showView);
   return (
     <div
       role="toolbar"
-      aria-label={t("scene.toolbar.label")}
+      aria-label={t("toolbar.label")}
       aria-orientation="horizontal"
       className={cx("material-thin", "float", styles.bar)}
       onKeyDown={moveFocusWithArrows}
     >
-      <Tooltip content={t("scene.toolbar.resetHint")} placement="top start">
+      <Tooltip content={t("toolbar.resetHint")} placement="top start">
         <ToolbarButton
           ref={resetRef}
           icon="rotate-ccw"
-          label={t("scene.toolbar.reset")}
+          label={t("toolbar.reset")}
           onPress={() => showView("reset")}
         />
       </Tooltip>
-      <Tooltip content={t("scene.toolbar.topHint")}>
+      <Tooltip content={t("toolbar.topHint")}>
         <ToolbarToggleButton
           icon="view-top"
-          label={t("scene.toolbar.top")}
+          label={t("toolbar.top")}
           isSelected={activeView === "top"}
           onChange={() => showView("top")}
         />
       </Tooltip>
-      <Tooltip content={t("scene.toolbar.frontHint")} placement="top end">
+      <Tooltip content={t("toolbar.frontHint")} placement="top end">
         <ToolbarToggleButton
           icon="view-front"
-          label={t("scene.toolbar.front")}
+          label={t("toolbar.front")}
           isSelected={activeView === "front"}
           onChange={() => showView("front")}
         />
       </Tooltip>
       <ToolbarToggleButton
         icon="grid"
-        label={t("move.snap")}
+        label={t("toolbar.snap")}
         isSelected={snap}
         onChange={(snap) => useSceneView.setState({ snap })}
       />

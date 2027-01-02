@@ -1,0 +1,229 @@
+.welcome {
+  width: 640px;
+  max-width: calc(100% - var(--space-6));
+  max-height: calc(100% - var(--space-6));
+  margin: auto auto 5vh;
+  padding: var(--space-6) var(--space-8) var(--space-4);
+  border: none;
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-3);
+  color: var(--color-text);
+  background: light-dark(var(--color-surface), var(--color-surface-2));
+  text-align: center;
+  font: var(--font-subheadline);
+  scroll-padding: var(--space-3);
+}
+.welcome::backdrop {
+  background: color-mix(in srgb, var(--color-text) 10%, transparent);
+}
+.welcome h2 {
+  margin: calc(var(--space-1) / 2) var(--space-8) var(--space-1);
+  font: var(--font-title-1);
+  letter-spacing: var(--tracking-title-1);
+}
+.welcome p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font: var(--font-callout);
+  line-height: 1.5;
+}
+.welcome ol,
+.welcome div,
+.welcome li,
+.welcome b,
+.welcome button,
+.guide,
+.guide button,
+.guide strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.welcome ol,
+.welcome div {
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.welcome ol {
+  padding: 0;
+  margin: calc(var(--space-6) - var(--space-half)) 0;
+  gap: var(--space-3);
+  font-weight: var(--weight-semibold);
+}
+.welcome li + li::before {
+  content: "";
+  width: var(--space-6);
+  height: var(--border-width);
+  background: var(--color-separator);
+}
+.welcome b,
+.guide button:first-of-type {
+  background: var(--color-accent-subtle);
+  color: var(--color-accent-subtle-text);
+}
+.welcome b {
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: 50%;
+}
+.welcome button,
+.guide button {
+  flex: none;
+  font: var(--font-subheadline);
+  font-weight: var(--weight-semibold);
+  min-height: var(--control-md);
+  min-width: var(--control-md);
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: inherit;
+  background: var(--color-fill);
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-spring);
+}
+.welcome button:hover,
+.guide button:hover {
+  background: var(--color-fill-hover);
+}
+.welcome button:active,
+.guide button:active {
+  transform: scale(var(--press-scale));
+}
+.welcome div button {
+  min-height: var(--control-lg);
+  padding-inline: var(--space-5);
+}
+.welcome div button:first-child {
+  background: var(--color-accent-solid);
+  color: var(--color-on-accent-solid);
+}
+.welcome div button:first-child:hover {
+  background: var(--color-accent-solid-hover);
+}
+.welcome .skip {
+  margin: var(--space-2) auto 0;
+  color: var(--color-accent-subtle-text);
+  background: transparent;
+}
+.welcome .close {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  padding: 0;
+}
+.welcome [role="alert"] {
+  display: block;
+  margin-bottom: var(--space-3);
+  color: var(--color-error);
+}
+.slot {
+  padding: var(--space-3) var(--space-2);
+}
+@container app (min-width:1024px) {
+  :global([data-layout]):has(:global(#studio-sidebar[data-open="true"])) .slot {
+    margin-left: var(--panel-left-w);
+  }
+  :global([data-layout]):has(:global(#studio-inspector[data-open="true"])) .slot {
+    margin-right: var(--panel-right-w);
+  }
+}
+/* A drawer and the guide no longer fit side by side. Give the guide its
+   own measured row, leaving the full remainder to the scrollable drawer. */
+@media (max-width: 639px) {
+  :global([data-layout]):has(.slot) {
+    grid-template-rows: auto auto minmax(0, 1fr);
+    /* The translated, closed bottom sheet must not make the frame scrollable. */
+    overflow: clip;
+  }
+  :global(#guide-host):has(.slot) {
+    position: relative;
+    grid-column: 1;
+  }
+  :global([data-layout]):has(.slot) > :global(aside) {
+    grid-row: 3;
+  }
+  .slot {
+    padding-block: var(--space-1);
+  }
+}
+@container app (640px <= width <= 1023px) {
+  :global([data-layout]):has(:global(#studio-sidebar[data-open="true"])) .slot {
+    margin-left: calc(var(--drawer-max-w) + var(--float-inset));
+  }
+  :global([data-layout]):has(:global(#studio-inspector[data-open="true"])) .slot {
+    margin-right: calc(var(--popover-w) + var(--float-inset));
+  }
+}
+.guide {
+  pointer-events: auto;
+  width: 540px;
+  max-width: 100%;
+  margin: auto;
+  padding: calc(var(--space-4) - var(--space-half)) var(--space-4);
+  gap: var(--space-3);
+  border-radius: var(--radius-xl);
+  font: var(--font-subheadline);
+  color: var(--color-text);
+}
+.guide div {
+  flex: 1;
+}
+.guide strong {
+  justify-content: flex-start;
+  font: var(--font-headline);
+  color: var(--color-accent-subtle-text);
+}
+.guide p {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+}
+.guide button:last-child {
+  padding: 0;
+  color: inherit;
+  background: none;
+}
+.guide button:last-child:hover {
+  background: var(--color-fill);
+}
+@media (max-width: 1120px) {
+  .guide {
+    gap: var(--space-1);
+    padding: var(--space-3);
+  }
+}
+@media (max-width: 800px) {
+  .guide {
+    flex-wrap: wrap;
+  }
+  .guide div {
+    flex-basis: 100%;
+  }
+  .welcome {
+    padding: var(--space-10) var(--space-3) var(--space-3);
+  }
+  .welcome li + li::before {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  .welcome {
+    margin: auto auto var(--space-2);
+    padding: var(--space-2);
+  }
+  .welcome h2 {
+    font: var(--font-title-2);
+    margin: 0 var(--space-10);
+  }
+  .welcome ol {
+    margin: var(--space-1) 0;
+  }
+  .welcome .close {
+    top: var(--space-2);
+    right: var(--space-2);
+  }
+  .welcome .skip {
+    min-height: var(--control-sm);
+    margin-top: 0;
+  }
+}

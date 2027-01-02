@@ -91,6 +91,12 @@ describe("isUsableZone", () => {
 });
 
 describe("framingFor", () => {
+  it("reserves the Welcome area instead of the dock before the first frame", () => {
+    const zone = { ...STUDIO, bottom: 350 };
+    const framing = framingFor(Math.PI / 2, zone);
+    expect(((1 - framing.bottom) * 768) / 2).toBeCloseTo(768 - 350 - FREE_ZONE_MARGIN_PX);
+    for (const bottom of [-1, NaN, 700]) expect(isUsableZone({ ...zone, bottom })).toBe(false);
+  });
   it("without a zone: the whole view, 5 % margin, view bar reserve (US-004 framing)", () => {
     for (const polar of [0, 0.6, Math.PI / 2]) {
       const shift = lensShiftFor(polar);

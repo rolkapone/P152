@@ -13,7 +13,13 @@
  */
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useSetupDocument, useShellLayout, type PanelSide } from "../../../state";
+import {
+  replayGuide,
+  useGuide,
+  useSetupDocument,
+  useShellLayout,
+  type PanelSide,
+} from "../../../state";
 import { cx } from "../../components/cx";
 import { FileControls, type FileActions } from "./FileControls";
 import { HelpButton } from "./HelpButton";
@@ -55,6 +61,8 @@ export function StudioShell({ children, files, onReplayGuide }: StudioShellProps
   const rightOpen = useShellLayout((state) => state.rightOpen);
   const dockZone = useShellLayout((state) => state.dockZone);
   const documentName = useSetupDocument((s) => s.setup?.name) ?? t("shell.documentName");
+  const welcoming = useGuide((s) => s.phase === "welcome");
+  const guide = useRef<HTMLDivElement>(null);
   const header = useRef<HTMLElement>(null);
   const left = useRef<HTMLElement>(null);
   const main = useRef<HTMLElement>(null);
@@ -66,8 +74,11 @@ export function StudioShell({ children, files, onReplayGuide }: StudioShellProps
   useLayoutEffect(() => {
     const measure = () => {
       const docked = !useShellLayout.getState().narrow;
+      const guideHeight = guide.current?.offsetHeight ?? 0;
       useShellLayout.getState().setFreeZone({
-        top: header.current?.offsetHeight ?? 0,
+        ...(guideHeight && { guided: true }),
+        top: (header.current?.offsetHeight ?? 0) + guideHeight,
+        ...(welcoming && { bottom: Math.min(innerHeight * 0.47, 350) }),
         left: docked && leftOpen ? (left.current?.offsetWidth ?? 0) : 0,
         right: docked && rightOpen ? (right.current?.offsetWidth ?? 0) : 0,
         width: main.current?.clientWidth ?? 0,
@@ -78,9 +89,10 @@ export function StudioShell({ children, files, onReplayGuide }: StudioShellProps
     if (typeof ResizeObserver !== "function" || !main.current) return;
     const observer = new ResizeObserver(measure);
     observer.observe(main.current);
+    if (guide.current) observer.observe(guide.current);
     if (header.current) observer.observe(header.current);
     return () => observer.disconnect();
-  }, [narrow, leftOpen, rightOpen]);
+  }, [narrow, leftOpen, rightOpen, welcoming]);
 
   return (
     <div className={cx(styles.app)} data-layout={narrow ? "narrow" : "wide"}>
@@ -94,7 +106,7 @@ export function StudioShell({ children, files, onReplayGuide }: StudioShellProps
         </p>
         <FileControls files={files} />
         <HistoryButtons />
-        <HelpButton onReplayGuide={onReplayGuide} />
+        <HelpButton onReplayGuide={onReplayGuide ?? (files ? replayGuide : undefined)} />
         <Verdict />
         <PanelToggle side="right" controls={INSPECTOR_ID} />
       </header>
@@ -111,6 +123,7 @@ export function StudioShell({ children, files, onReplayGuide }: StudioShellProps
       >
         <Sidebar />
       </aside>
+      <div id="guide-host" className={styles.guideHost} ref={guide} />
       <main
         ref={main}
         id={SCENE_ID}

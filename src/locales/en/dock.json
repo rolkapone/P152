@@ -1,0 +1,28 @@
+{
+  "toolbar": {
+    "label": "View",
+    "reset": "Reset view",
+    "top": "Top",
+    "front": "Front",
+    "resetHint": "Reset view (0)",
+    "topHint": "View from above (1)",
+    "frontHint": "View from the front (2)",
+    "snap": "Snap"
+  },
+  "tip": {
+    "text": "Drag to turn the view, scroll to zoom, right-drag to move the view.",
+    "dismiss": "Got it",
+    "hide": "Hide tip"
+  },
+  "selection": {
+    "actions": "{{name}} actions",
+    "handle": "Rotate freely",
+    "left": "−15°",
+    "right": "+15°",
+    "leftHint": "Rotate left 15° (Shift+R)",
+    "rightHint": "Rotate right 15° (R)",
+    "duplicate": "Duplicate",
+    "delete": "Delete",
+    "deleteHint": "Delete (Delete key)"
+  }
+}

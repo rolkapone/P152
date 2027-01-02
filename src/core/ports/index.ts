@@ -33,6 +33,7 @@ export interface UiPreferences {
   readonly reduceTransparency: boolean;
   /** The 3D view tip ("Drag to turn the view…") was dismissed. */
   readonly sceneTipDismissed: boolean;
+  readonly welcomeSeen: boolean;
   /** The left panel (Desk and objects) was collapsed on a wide screen (US-005, UX-6). */
   readonly sidebarCollapsed: boolean;
   /** The right panel (Properties and alerts) was collapsed on a wide screen (US-005, UX-6). */

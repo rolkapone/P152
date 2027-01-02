@@ -11,7 +11,14 @@ import {
 } from "../core";
 import { createLocalSetup, CURRENT, RECOVERED } from "../persistence/localSetup";
 import { downloadSetup, readSelection } from "../persistence/setupFiles";
-import { connectSaving, useSaving, useSetupDocument, prepareMove } from "../state";
+import {
+  useGuide,
+  usePreferences,
+  connectSaving,
+  useSaving,
+  useSetupDocument,
+  prepareMove,
+} from "../state";
 
 const catalog = bundledCatalog();
 const id = (n: number) => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");
@@ -37,12 +44,34 @@ beforeEach(() => {
 });
 afterEach(() => {
   stop?.();
+  useGuide.setState(useGuide.getInitialState(), true);
+  usePreferences.setState({ welcomeSeen: false });
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   window.localStorage.clear();
   useSetupDocument.setState(initial, true);
   useSaving.setState(useSaving.getInitialState(), true);
+});
+
+it("decides before the first write and never welcomes a restored empty desk", async () => {
+  const write = Storage.prototype.setItem;
+  const phases: unknown[] = [];
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, k, v) {
+    phases.push(useGuide.getState().phase);
+    write.call(this, k, v);
+  });
+  await start();
+  expect(phases).toEqual(["welcome"]);
+  stop();
+  await start();
+  expect(useGuide.getState().phase).toBeNull();
+});
+
+it("respects the welcome preference without a document", async () => {
+  usePreferences.getState().seeWelcome();
+  await start();
+  expect(useGuide.getState().phase).toBeNull();
 });
 
 it("persists only committed documents after 400 ms and flushes on hide and pagehide", async () => {

@@ -9,6 +9,7 @@ import type { PreferencesRepository, UiPreferences } from "../../core";
 export const PREFERENCE_KEYS = {
   theme: "p152:v1:pref:theme",
   reduceTransparency: "p152:v1:pref:reduceTransparency",
+  welcomeSeen: "p152:v1:pref:welcomeSeen",
   sceneTipDismissed: "p152:v1:pref:sceneTipDismissed",
   sidebarCollapsed: "p152:v1:pref:sidebarCollapsed",
   inspectorCollapsed: "p152:v1:pref:inspectorCollapsed",
@@ -17,6 +18,7 @@ export const PREFERENCE_KEYS = {
 export const DEFAULT_PREFERENCES: UiPreferences = Object.freeze({
   theme: "system",
   reduceTransparency: false,
+  welcomeSeen: false,
   sceneTipDismissed: false,
   sidebarCollapsed: false,
   inspectorCollapsed: false,
@@ -47,6 +49,7 @@ export function createLocalPreferences(
         return {
           theme: theme === "light" || theme === "dark" ? theme : "system",
           reduceTransparency: flag("reduceTransparency"),
+          welcomeSeen: flag("welcomeSeen"),
           sceneTipDismissed: flag("sceneTipDismissed"),
           sidebarCollapsed: flag("sidebarCollapsed"),
           inspectorCollapsed: flag("inspectorCollapsed"),

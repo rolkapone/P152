@@ -6,9 +6,19 @@ import { CSP } from "../../config/security-headers.mjs";
  * `securitypolicyviolation` event or console error mentioning the Content Security Policy.
  * The app is served with the production headers (config/security-headers.mjs).
  */
-export const test = base.extend<{ cspGuard: void }>({
+export const test = base.extend<{ cspGuard: void; firstLaunch: boolean }>({
+  firstLaunch: [false, { option: true }],
   cspGuard: [
-    async ({ context, page }, use) => {
+    async ({ context, page, firstLaunch }, use) => {
+      if (!firstLaunch) {
+        await context.addInitScript(() => {
+          try {
+            localStorage.setItem("p152:v1:pref:welcomeSeen", "1");
+          } catch {
+            // Tests with unavailable storage also start directly in the Studio.
+          }
+        });
+      }
       const violations: string[] = [];
       await context.exposeFunction("__reportCspViolation", (detail: string) => {
         violations.push(`securitypolicyviolation: ${detail}`);
