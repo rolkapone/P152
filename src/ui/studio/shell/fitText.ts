@@ -120,6 +120,7 @@ export function changeText(t: TFunction, change: FixChange, names: Names) {
       };
       return {
         title: stand ? t("alerts.setStand", { depth: change.value }) : t("alerts.resize", values),
+        historyTitle: stand ? t("alerts.resize", values) : undefined,
         detail: stand ? values.name : undefined,
         confirmation: stand ? t("alerts.standDone") : undefined,
         summary: t("alerts.resized", values),

@@ -157,6 +157,17 @@ for (const colorScheme of ["light", "dark"] as const) {
       const live = page.getByRole("status");
       await expect(live).toHaveCount(1);
       await expect(live).toHaveText("Top view.");
+      const announcements = await live.evaluateHandle((node) => {
+        const messages: string[] = [];
+        const observer = new MutationObserver((records) => {
+          for (const record of records) {
+            for (const child of record.addedNodes) messages.push(child.textContent ?? "");
+            if (record.type === "characterData") messages.push(node.textContent ?? "");
+          }
+        });
+        observer.observe(node, { childList: true, subtree: true, characterData: true });
+        return { messages, observer };
+      });
       const [from, to] = await page.evaluate(() => {
         const p = window.__p152perf!;
         return [p.projectMm(0, 740, -145), p.projectMm(0, 740, -215)] as const;
@@ -167,9 +178,15 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page.locator("[data-dimensions]")).toBeVisible();
       await expect(heading(page)).toHaveText("Alerts 1");
       await expect(live).toHaveText("Top view.");
+      expect(await announcements.evaluate(({ messages }) => messages)).toEqual([]);
       await page.mouse.up();
       await expect(heading(page)).toHaveText("Alerts 0");
       await expect(live).toHaveText(/^Monitor moved\..*It fits\.$/);
+      const messages = await announcements.evaluate(({ messages, observer }) => {
+        observer.disconnect();
+        return messages;
+      });
+      expect(messages).toEqual([await live.textContent()]);
     });
 
     test("ten objects, multiple errors, numbered names and plural verbs", async ({ page }) => {

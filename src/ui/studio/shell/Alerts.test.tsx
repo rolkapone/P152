@@ -7,6 +7,7 @@ import { createSetup, type ObjectSpec } from "../../../core";
 import { documentFit, useSetupDocument, useShellLayout, useSceneView } from "../../../state";
 import { SceneAnnouncer } from "../scene/SceneAnnouncer";
 import { Alerts } from "./Alerts";
+import { HistoryButtons } from "./HistoryButtons";
 import { StudioShell } from "./StudioShell";
 
 const catalog = bundledCatalog();
@@ -106,6 +107,36 @@ it("announces a single revision, focuses Undo then the exact restored fix", asyn
     "Both monitors centered at 21.5 in each. It fits.",
     "Undone. Center two 21.5 in monitors. Doesn't fit · 1 issue.",
   ]);
+});
+
+it("names the affected monitor in both history controls and the stand undo announcement", async () => {
+  open(1600);
+  initial.resizeDesk("depth", 550);
+  add("monitor", 400, 420);
+  add("monitor", 1200, 420);
+  initial.edit({ kind: "param", key: "standBaseD", value: 260 });
+  add("keyboard", 1200, 180);
+  initial.edit({ kind: "rotation", value: 352 });
+  useShellLayout.getState().openPanel("right");
+  renderWithI18n(
+    <>
+      <HistoryButtons />
+      <Alerts titleId="alerts" />
+      <SceneAnnouncer />
+    </>,
+  );
+  const user = userEvent.setup();
+  // Keyboard spans 440 sin(8°) + 140 cos(8°) ≈ 199.87 mm. 550 - 100 - 199.87 → 250.
+  const shrink = await screen.findByRole("button", { name: /^Set stand depth to 250\smm/ });
+  expect(shrink.textContent).toContain("Monitor 2");
+  await user.click(shrink);
+  const action = "Set Monitor 2 base depth to 250 mm";
+  expect(screen.getByRole("button", { name: "Undo " + action })).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  expect(screen.getByRole("button", { name: "Redo " + action })).toBeTruthy();
+  expect(screen.getByRole("status").textContent).toBe(
+    "Undone. " + action + ". Doesn't fit · 1 issue.",
+  );
 });
 
 it("keeps Show alone when even the smallest panel exceeds the last 205 mm", async () => {

@@ -41,10 +41,10 @@ function item(
     product: null,
   };
 }
-function scene(items: SetupObject[], depth = 550, depthMarginMm = 200): SetupV1 {
+function scene(items: SetupObject[], depth = 550, depthMarginMm = 200, width = 1200): SetupV1 {
   return {
     ...empty,
-    desk: { ...empty.desk, params: { width: 1200, depth } },
+    desk: { ...empty.desk, params: { width, depth } },
     objects: items.map((o, i) => ({ ...o, id: id(i + 1) })),
     alertSettings: { ...empty.alertSettings, depthMarginMm },
   };
@@ -145,6 +145,57 @@ describe("desk depth", () => {
     expect(depths(scene([monitor, keyboard]))[0]!.mm).toBeCloseTo(panelWidth + 140 + 200 - 550);
   });
 
+  it("ignores tangency and a sliver of a tilted panel, even after a 1 mm step", () => {
+    // At 45° the rightmost corner is at -250 + (305.86 + 20) / √2 = -19.58.
+    // The keyboard starts at -19, -20 or -21. The last cut is only 2 × 1.42 mm deep.
+    for (const x of [201, 200, 199]) {
+      const s = scene([item("monitor", -250, -60, {}, 45), item("keyboard", x, 0)], 600, 100);
+      expect(evaluateFit(s, catalog)).toMatchObject([{ code: "viewingDistance" }]);
+    }
+  });
+
+  it("counts the panel alone beside the stand and ignores half a millimetre of stand", () => {
+    // Stand ends at -70. The turned keyboard starts at x - 70.
+    // 40 + 440 + 100 fits in 700, whereas 190 + 440 + 100 needs another 30.
+    const at = (x: number) =>
+      scene([item("monitor", -200, -200), item("keyboard", x, 0, {}, 90)], 700, 100, 1400);
+    for (const x of [100, 0, -0.5]) expect(evaluateFit(at(x), catalog)).toEqual([]);
+    expect(depths(at(-1))).toMatchObject([{ mm: expect.closeTo(30, 8) }]);
+  });
+
+  it("clips both sides of the notch before counting a single pair", () => {
+    // 49″ panel, 70° clockwise. Its left tip is at x ≈ 198.31. On either side of
+    // x = 200 the shared slice ends by 201, so its span is < 3 / (sin70 cos70) < 10.
+    // 10 + 440 + 100 < 600. Neither branch needs to grow.
+    const k = item("keyboard", 131, -350, {}, 270);
+    const m = item("monitor", 405, -170, { diagonalIn: 49 }, 290);
+    const s = { ...scene([m, k], 1400, 100, 1600), desk: corner };
+    expect(evaluateFit(s, catalog)).toMatchObject([{ code: "viewingDistance" }]);
+    // A perpendicular panel straddling the junction needs both strips. Report the
+    // limiting depth once: the 600 mm arm, not a second issue for the 1400 mm return.
+    const across = item("monitor", 200, -150, { diagonalIn: 49 }, 90);
+    const width = (49 * 25.4 * 16) / Math.sqrt(337) + 14;
+    expect(depths({ ...s, objects: [across, s.objects[1]!] })).toMatchObject([
+      { edge: "main", mm: expect.closeTo(width + 440 + 100 - 600, 8) },
+    ]);
+  });
+
+  it("offers the last catalogue step when the residual is within tolerance", () => {
+    const s = scene(
+      [item("monitor", 0, -90, { diagonalIn: 34 }, 281), item("keyboard", 0, 369)],
+      950,
+      100,
+      1600,
+    );
+    const angle = (79 * Math.PI) / 180;
+    const width = (34 * 25.4 * 16) / Math.sqrt(337) + 14;
+    const projected = width * Math.sin(angle) + 40 * Math.cos(angle);
+    expect(depths(s)[0]!.mm).toBeCloseTo(projected + 140 + 100 - 950, 8);
+    const options = fixes(s);
+    expect(options.map((f) => f.change)).toMatchObject([{ kind: "resizeDesk", mm: 1000 }]);
+    expect(depths(recheckFix(s, catalog, options[0]!)!.setup)).toEqual([]);
+  });
+
   it.each([-1, 1])("stops at the inside of the L and separates the return (%i)", (sign) => {
     const desk = {
       ...corner,
@@ -218,6 +269,26 @@ describe("screen to front edge", () => {
     expect(tips(s)[0]!.mm).toBeCloseTo(350 - 20 * Math.SQRT2);
   });
 
+  it("uses only the front face and tolerates a corner just across the notch", () => {
+    // Back left x ≈ 195.74, front left x ≈ 209.42. The whole face is above the return.
+    const onWing = (x: number, z: number, angle: number) => ({
+      ...scene([item("monitor", x, z, {}, angle)]),
+      desk: corner,
+    });
+    expect(evaluateFit(onWing(490, -450, 20), catalog)).toEqual([]);
+    const a = (20 * Math.PI) / 180;
+    const w = (27 * 25.4 * 8) / Math.sqrt(337) + 7;
+    const gap = 700 - 360 - w * Math.sin(a) - 20 * Math.cos(a);
+    // Front left x ≈ 199.74 then 200.74: neither pose overflows the notch.
+    for (const x of [494, 495])
+      expect(evaluateFit(onWing(x, 360, 340), catalog)).toMatchObject([
+        { code: "viewingDistance", mm: expect.closeTo(gap, 8) },
+      ]);
+    // A face parallel to the depth axis has zero width but still has a nearest end.
+    expect(tips(scene([item("monitor", 0, 0, {}, 90)], 700))[0]!.mm).toBeCloseTo(350 - w);
+    expect(tips(scene([item("monitor", 0, -150, {}, 180)], 700))).toEqual([]);
+  });
+
   it("rejects a desk extension that would replace a panel overflow with a new Tip", () => {
     // The second panel extends 5 mm beyond the front. Growing by 50 would expose a 45 mm gap.
     const s = scene([screen, keyboard, item("monitor", 450, 260)]);
@@ -225,6 +296,73 @@ describe("screen to front edge", () => {
       { kind: "resizeObject", param: "standBaseD", value: 210 },
     ]);
   });
+});
+
+// Independent oracle for turns strictly between 0° and 90°. In the object's frame
+// |x cos - z sin| ≤ w and |x sin + z cos| ≤ d. Solve both for z on [left, right]
+// and cap by the extreme corner. Reflect x to get the back extent.
+function rectangle(w: number, d: number, angle: number) {
+  const c = Math.cos((angle * Math.PI) / 180),
+    s = Math.sin((angle * Math.PI) / 180);
+  const reach = w * c + d * s;
+  function front(left: number, right: number) {
+    if (Math.min(reach, right) - Math.max(-reach, left) <= 0.5) return -Infinity;
+    return Math.min(w * s + d * c, (w + right * c) / s, (d - left * s) / c);
+  }
+  return { reach, front };
+}
+
+it("bounds the shortage by the actual common strip on both sides of a 1 mm move", () => {
+  let clear = 0,
+    blocked = 0,
+    transitions = 0;
+  fc.assert(
+    fc.property(
+      fc.integer({ min: 50, max: 80 }),
+      fc.integer({ min: 1, max: 89 }),
+      fc.integer({ min: 1, max: 89 }),
+      fc.integer({ min: 0, max: 540 }),
+      (cm, turn, angle, offset) => {
+        const depth = 10 * cm;
+        const panel = rectangle((27 * 25.4 * 8) / Math.sqrt(337) + 7, 20, turn);
+        const base = rectangle(130, 95, turn);
+        const keys = rectangle(220, 70, angle);
+        const reach = Math.max(panel.reach, base.reach);
+        const monitor = item("monitor", -240, -100, {}, turn);
+        function at(x: number) {
+          // Coordinates relative to the monitor. All X extents fit within the 1200 mm desk.
+          const left = Math.max(-reach, x - keys.reach);
+          const right = Math.min(reach, x + keys.reach);
+          const m =
+            Math.max(panel.front(left, right), base.front(left, right)) +
+            Math.max(panel.front(-right, -left), base.front(-right, -left));
+          const k = keys.front(left - x, right - x) + keys.front(x - right, x - left);
+          const missing = m + k + 100 - depth;
+          const setup = scene(
+            [monitor, item("keyboard", x - 240, 80, {}, angle)],
+            depth,
+            empty.alertSettings.depthMarginMm,
+          );
+          const alerts = depths(setup);
+          if (missing <= 0.5) {
+            expect(alerts).toEqual([]);
+            clear++;
+          } else {
+            expect(alerts).toMatchObject([{ mm: expect.closeTo(missing, 7) }]);
+            blocked++;
+          }
+          return alerts.length;
+        }
+        if (at(offset) !== at(offset + 1)) transitions++;
+      },
+    ),
+    // At 45° both clipped spans shrink 1 mm per lateral mm. Their sum
+    // crosses 500.5 mm between offsets 301 and 302 (502.30 → 500.30).
+    { seed: 160153, numRuns: 1000, examples: [[60, 45, 45, 301]] },
+  );
+  expect(clear).toBeGreaterThan(0);
+  expect(blocked).toBeGreaterThan(0);
+  expect(transitions).toBeGreaterThan(0);
 });
 
 it("rechecks every offered depth fix on seeded layouts, without a new finding", () => {

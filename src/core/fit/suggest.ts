@@ -4,6 +4,7 @@ import type { Catalog } from "../catalog/validate";
 import { deskSpecOf, setDesk } from "../commands/desk";
 import { editObject, type ObjectEdit } from "../commands/properties";
 import { isOnDesk } from "../geometry/deskFootprint";
+import { TOLERANCE_MM } from "../geometry/sat";
 import { MAX_COORDINATE_MM } from "../schema/limits";
 import type { SetupObject, SetupV1 } from "../schema/setupV1";
 import { evaluateFit, type FitAlert, type OverflowAlert } from "./evaluate";
@@ -219,7 +220,8 @@ export function suggestFixes(
   const affected: string[] = [];
   switch (alert.code) {
     case "deskDepth": {
-      grow("front", alert.mm);
+      // Round to the first catalogue step that the depth rule accepts.
+      grow("front", alert.mm - TOLERANCE_MM);
       const monitor = byId(alert.monitorId);
       if (monitor && !monitor.mount && (monitor.params["stand"] ?? "stand") === "stand") {
         affected.push(alert.monitorId, alert.keyboardId);
