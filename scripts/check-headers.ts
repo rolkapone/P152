@@ -59,8 +59,9 @@ function read(base: string, path: string, status: number, preview: boolean, sign
       }
       // With nosniff, browsers block scripts and styles served under another type.
       const type = types[/\.(js|css)$/.exec(path)?.[1] ?? ""];
-      if (type && !type.test(res.headers["content-type"] ?? ""))
-        return fail("Content-Type incorrect");
+      const given = res.headersDistinct["content-type"] ?? [];
+      if (type && (given.length !== 1 || !type.test(given[0]!)))
+        return fail("Content-Type incorrect ou en double");
       if (!preview && res.headersDistinct["x-robots-tag"])
         return fail("X-Robots-Tag en production");
       const chunks: Buffer[] = [];

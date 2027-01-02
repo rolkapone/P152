@@ -35,7 +35,14 @@ describe("HTTP release check", () => {
     if (fault === "modified" && asset) res.setHeader("Content-Security-Policy", "default-src *");
     if (path.endsWith(".js")) res.setHeader("Content-Type", "text/javascript; charset=utf-8");
     if (path.endsWith(".css"))
-      res.setHeader("Content-Type", fault === "type" ? "text/plain" : "text/css");
+      res.setHeader(
+        "Content-Type",
+        fault === "type"
+          ? "text/plain"
+          : fault === "types"
+            ? ["text/css", "text/plain"]
+            : "text/css",
+      );
     if (fault === "duplicate") res.setHeader("X-Content-Type-Options", ["nosniff", "nosniff"]);
     if (fault === "robots") res.setHeader("X-Robots-Tag", "noindex");
     if (fault === "cache") res.setHeader("Cache-Control", "no-cache");
@@ -75,6 +82,7 @@ describe("HTTP release check", () => {
     ["modified", "/assets/test.js — Content-Security-Policy modifié"],
     ["duplicate", "X-Content-Type-Options en double"],
     ["type", "/assets/test.css — Content-Type incorrect"],
+    ["types", "/assets/test.css — Content-Type incorrect"],
     ["robots", "X-Robots-Tag en production"],
     ["cache", "Cache-Control modifié"],
     ["fallback", "HTTP 200, attendu 404"],

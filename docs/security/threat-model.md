@@ -191,7 +191,7 @@ Relu. `public/appearance.js:3-10` accepte seulement light, dark et le drapeau 1.
 
 **M-11 · CSP ou en-têtes absents** (E, brut MEDIUM)
 
-Local testé. `config/security-headers.mjs` produit `_headers` et configure Vite. Scripts et styles de même origine sans exécution en ligne. `tests/unit/security-headers.test.ts`, `check-headers.test.ts`, `ci.yml:314-361`. **Résiduel** LOW local. Réponses Pages, redirections et Observatory ouverts. Les types de contenu ne sont pas vérifiés par le script (§6.6).
+Local testé. `config/security-headers.mjs` produit `_headers` et configure Vite. Scripts et styles de même origine sans exécution en ligne. `tests/unit/security-headers.test.ts`, `check-headers.test.ts`, `ci.yml:314-361`. **Résiduel** LOW local. Réponses Pages, redirections et Observatory ouverts. Le script contrôle aussi le type des scripts et des styles.
 
 **M-12 · Sondes de test publiées** (E/I, brut LOW)
 
@@ -217,7 +217,7 @@ Testé. `tests/unit/fonts.test.ts:19-55` vérifie l’empreinte du sous-ensemble
 
 **M-16 · Paquet compromis ou vulnérable** (T/E, brut HIGH)
 
-CI configurée. Verrou gelé, délai de trois jours et scripts limités dans `pnpm-workspace.yaml`. Wrangler 4.177.0 verrouillé séparément sous `tools/deploy/`, installation sans scripts. `ci.yml:225-280` prévoit audits et OSV. **Résiduel** MEDIUM. Les outils exécutent du code tiers, dont des modules natifs. Scans des deux verrous ouverts. [Historique Vite](scans/SEC-13-vite.md).
+CI configurée. Verrou gelé, délai de trois jours et scripts limités dans `pnpm-workspace.yaml`. Wrangler 4.177.0 verrouillé séparément sous `tools/deploy/`, installation sans scripts. `ci.yml:225-280` prévoit audits et OSV. **Résiduel** MEDIUM. Les outils exécutent du code tiers, dont des modules natifs. Scans locaux des deux verrous sans vulnérabilité connue le 2 janvier 2027, à refaire sur `main`. [Historique Vite](scans/SEC-13-vite.md).
 
 **M-17 · Action ou outil tiers remplacé** (T/E, brut HIGH)
 
@@ -229,7 +229,7 @@ Relu. `ci.yml` traite les PR sans clé Pages. `deploy.yml:3-15` filtre dépôt e
 
 **M-19 · Secret dans le dépôt ou le site** (I, brut HIGH)
 
-CI configurée. `.gitignore`, `ci.yml:98-125,362-373` prévoient exclusions et recherche dans l’historique puis le site. Seule l’étape d’envoi lit les secrets Pages dans `deploy.yml:120-129`. **Résiduel** LOW sous contrôle. Scan actuel et réglages distants non vérifiés. Révoquer et remplacer tout secret exposé immédiatement.
+CI configurée. `.gitignore`, `ci.yml:98-125,362-373` prévoient exclusions et recherche dans l’historique puis le site. Seule l’étape d’envoi lit les secrets Pages dans `deploy.yml:120-129`. **Résiduel** LOW sous contrôle. Recherche sans résultat sur la PR du MVP, à refaire sur `main`. Réglages distants non vérifiés. Révoquer et remplacer tout secret exposé immédiatement.
 
 **M-20 · Modification discrète des contrôles ou du verrou** (T, brut MEDIUM)
 
@@ -282,7 +282,7 @@ Partiel. Géométries procédurales, [registre des licences](../design/3d/licenc
 #### Entrées non fiables
 
 - **Oui** pour le lecteur unique des documents, le filtrage des préférences, les bornes à l’import, le rendu texte et les erreurs fixes (M-01 à M-06, M-31). **Oui** pour la réouverture des exports (M-08).
-- **Oui en local** pour les en-têtes et l’absence des sondes dans le build (M-11 et M-12). **Non vérifié** sur l’URL publique. Scans des dépendances et des secrets sans constat ouvert HIGH ou CRITICAL (M-16 et M-19, [relevé](release-mvp.md#scans)).
+- **Oui en local** pour les en-têtes et l’absence des sondes dans le build (M-11 et M-12). **Non vérifié** sur l’URL publique. Scans du 2 janvier sans constat ouvert HIGH ou CRITICAL, à refaire sur `main` (M-16 et M-19, [relevé](release-mvp.md#scans)).
 
 #### Tests à ajouter
 

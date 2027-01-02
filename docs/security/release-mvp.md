@@ -24,7 +24,7 @@ Un autre onglet qui change la sauvegarde déclenche une nouvelle lecture et un c
 ## Contrôles effectués
 
 - **352 tests réussis dans 23 fichiers**, dont les **34 cas refusés** du [jeu malveillant](../../tests/fixtures/setups/malicious/cases.ts) via [l’import unitaire](../../tests/unit/setupFiles.test.ts). Taille, clés interdites, nombres extrêmes, montage cyclique, texte HTML en clé inconnue et version future. Autres essais sur données aléatoires, stockage altéré, préférences, géométrie et règles de publication.
-- **Import dans la vraie interface.** Chaque fichier du jeu malveillant passe par le menu File : refus affiché, bureau inchangé, aucun élément ajouté à la page ([test](../../tests/e2e/import-malicious.spec.ts)).
+- **Import dans la vraie interface.** Chaque fichier du jeu malveillant passe par le menu File : refus affiché, bureau inchangé, même nombre d’éléments dans la page une fois le message fermé ([test](../../tests/e2e/import-malicious.spec.ts)).
 - **Version de production reconstruite localement** dans un dossier temporaire. Sur 21 fichiers, aucun marqueur de test interdit ni fichier de correspondance avec les sources. Contrôles du contenu, de l’empreinte et des en-têtes réussis sur Vite local, y compris l’erreur 404. Le dossier `dist/` préexistant était différent.
 - **Relecture** des affichages, liens, modules chargés à la demande et du circuit GitHub → Cloudflare. Les tests simulent les décisions de publication. Aucun envoi effectué. [Preuves et tests proposés](threat-model.md#66-synthèse-mvp).
 
