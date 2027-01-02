@@ -20,6 +20,7 @@ describe("HTTP release check", () => {
     "404.html": "missing",
     "assets/test.js": "export {}",
     "assets/scene.js": "export const scene = 1",
+    "assets/test.css": "a{}",
     "fonts/font.woff2": Buffer.from([0, 255, 1, 128]),
     "LICENSE.txt": "notice",
   };
@@ -32,6 +33,9 @@ describe("HTTP release check", () => {
     for (const [name, value] of Object.entries(headers)) res.setHeader(name, value);
     if (fault === "absent" && missing) res.removeHeader("Cross-Origin-Resource-Policy");
     if (fault === "modified" && asset) res.setHeader("Content-Security-Policy", "default-src *");
+    if (path.endsWith(".js")) res.setHeader("Content-Type", "text/javascript; charset=utf-8");
+    if (path.endsWith(".css"))
+      res.setHeader("Content-Type", fault === "type" ? "text/plain" : "text/css");
     if (fault === "duplicate") res.setHeader("X-Content-Type-Options", ["nosniff", "nosniff"]);
     if (fault === "robots") res.setHeader("X-Robots-Tag", "noindex");
     if (fault === "cache") res.setHeader("Cache-Control", "no-cache");
@@ -70,6 +74,7 @@ describe("HTTP release check", () => {
     ["absent", "/__deskfit-missing__ — Cross-Origin-Resource-Policy absent"],
     ["modified", "/assets/test.js — Content-Security-Policy modifié"],
     ["duplicate", "X-Content-Type-Options en double"],
+    ["type", "/assets/test.css — Content-Type incorrect"],
     ["robots", "X-Robots-Tag en production"],
     ["cache", "Cache-Control modifié"],
     ["fallback", "HTTP 200, attendu 404"],
@@ -106,6 +111,7 @@ describe("HTTP release check", () => {
           "/404",
           "/assets/test.js",
           "/assets/scene.js",
+          "/assets/test.css",
           "/fonts/font.woff2",
           "/LICENSE.txt",
           "/__deskfit-missing__",

@@ -36,4 +36,4 @@
 | SEC-04 | MERGÉ | 2 / 3 | [PR 92](https://github.com/rolkapone/P152/pull/92) |
 | US-020 | IN REVIEW | 2 / 3 | — |
 | SEC-03b | PRÉPARÉ, activation à venir | 1 / 3 | [PR 90](https://github.com/rolkapone/P152/pull/90) |
-| SEC-05 | TODO | 0 / 3 | — |
+| SEC-05 | IN REVIEW, URL publique à contrôler après la mise en ligne | 1 / 3 | — |

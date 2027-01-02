@@ -4,6 +4,8 @@ import {
   importError,
   parseSetup,
   serializeSetup,
+  MAX_SETUP_BYTES,
+  utf8ByteLength,
   type Catalog,
   type SetupV1,
 } from "../core";
@@ -25,7 +27,10 @@ export function readSelection(input: HTMLInputElement, catalog: Catalog) {
 }
 
 export function downloadSetup(setup: SetupV1) {
-  const blob = new Blob([serializeSetup(setup)], { type: "application/json" });
+  const text = serializeSetup(setup);
+  // Never hand out a copy that Deskfit would refuse to open again.
+  if (utf8ByteLength(text, MAX_SETUP_BYTES) > MAX_SETUP_BYTES) throw new Error("too large");
+  const blob = new Blob([text], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   try {
     const link = document.createElement("a");

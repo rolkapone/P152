@@ -340,6 +340,9 @@ it("resets the input and revokes the temporary Blob URL after the click", async 
   const revokeObjectURL = vi.fn();
   vi.stubGlobal("URL", { createObjectURL: () => "blob:local", revokeObjectURL });
   const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  const extensions = { note: "a".repeat(1024 * 1024) };
+  expect(() => downloadSetup({ ...empty, extensions })).toThrow("too large");
+  expect(click).not.toHaveBeenCalled();
   downloadSetup(empty);
   expect(click).toHaveBeenCalledOnce();
   expect(revokeObjectURL).not.toHaveBeenCalled();

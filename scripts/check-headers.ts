@@ -20,6 +20,14 @@ function origin(input: string) {
   return url.origin;
 }
 
+/** No line break in the log: a server could otherwise forge GitHub Actions commands. */
+const oneLine = (error: unknown) => String((error as Error).message).replace(/\p{Cc}+/gu, " ");
+
+const types: Record<string, RegExp> = {
+  js: /^(text|application)\/javascript\s*(;|$)/i,
+  css: /^text\/css\s*(;|$)/i,
+};
+
 function read(base: string, path: string, status: number, preview: boolean, signal: AbortSignal) {
   const url = new URL(path, base);
   const get = url.protocol === "https:" ? httpsGet : httpGet;
@@ -49,6 +57,10 @@ function read(base: string, path: string, status: number, preview: boolean, sign
         if (fields.length !== 1) return fail(name + " en double");
         if (fields[0] !== value) return fail(name + " modifié, attendu " + value);
       }
+      // With nosniff, browsers block scripts and styles served under another type.
+      const type = types[/\.(js|css)$/.exec(path)?.[1] ?? ""];
+      if (type && !type.test(res.headers["content-type"] ?? ""))
+        return fail("Content-Type incorrect");
       if (!preview && res.headersDistinct["x-robots-tag"])
         return fail("X-Robots-Tag en production");
       const chunks: Buffer[] = [];
@@ -117,7 +129,7 @@ export async function checkHeaders(
           cause: error,
         });
       if (i === attempts) throw error;
-      console.warn("Propagation " + i + "/" + attempts + " — " + (error as Error).message);
+      console.warn("Propagation " + i + "/" + attempts + " — " + oneLine(error));
       await delay(4000, undefined, { signal: deadline }).catch((cause) => {
         throw new Error("Délai global de 90 s dépassé", { cause });
       });
@@ -139,7 +151,7 @@ if (import.meta.main) {
     await checkHeaders(positionals[0]!, values);
     console.log("En-têtes et fichiers conformes, racine, index et erreur 404 vérifiés.");
   } catch (error) {
-    console.error("Échec du contrôle des en-têtes — " + (error as Error).message);
+    console.error("Échec du contrôle des en-têtes — " + oneLine(error));
     process.exitCode = 1;
   }
 }
