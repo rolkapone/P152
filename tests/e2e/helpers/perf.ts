@@ -15,7 +15,7 @@ export interface PerfMeasure extends P152Perf {
 }
 
 /**
- * Deterministic budgets checked in CI (frame rates are not: SwiftShader, ADR-OPS-05).
+ * Hardware-independent budgets, in addition to the software-rendering floor (US-022).
  * - ADR-3D-08, desktop "high" tier, reference scene (desk + 20 objects): 150 draw calls, 300 k triangles.
  * - Base studio scene of US-004 (empty desk), assets/catalog/scene/studio.json `perf.budget`.
  */

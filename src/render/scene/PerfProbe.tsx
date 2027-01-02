@@ -5,7 +5,7 @@
  *
  * - `drawCalls`, `triangles`: worst frame since the last `measure()` / page load, shadow
  *   pass included (renderer.info, reset at each frame);
- * - `measure(ms)`: renders continuously for `ms` (shadow pass included once) and returns the
+ * - `measure(ms | {frames})`: renders continuously (shadow pass included once) and returns the
  *   frame rate and the worst counters, because the scene is otherwise rendered on demand;
  * - `deskRect(includeObjects)`: screen rectangle of the desk and optionally the equipment,
  *   from the actual mesh vertices and instance transforms in CSS px (US-005, US-010);
@@ -15,8 +15,18 @@
  * The desk is changed through the Desk panel in the E2E tests (US-006), never through here.
  */
 import { addAfterEffect, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo } from "react";
-import { Box3, InstancedMesh, Matrix4, Vector3, type Mesh, type PerspectiveCamera } from "three";
+import { useEffect, useMemo, useRef } from "react";
+import {
+  Box3,
+  InstancedMesh,
+  Matrix4,
+  Vector3,
+  type DirectionalLight,
+  type Mesh,
+  type PerspectiveCamera,
+} from "three";
+import { useSetupDocument } from "../../state";
+import type { SetupV1 } from "../../core";
 import { requestShadowUpdate } from "./imperative";
 import { ObjectProbe, type ObjectControls } from "./objectProbe";
 
@@ -37,6 +47,10 @@ export interface ScreenRect {
 }
 
 export interface P152Perf {
+  readonly qualityTime: number | null | undefined;
+  readonly shadowSize: number;
+  simulateSlowMotion(): Promise<void>;
+  documentState(): { setup: SetupV1; history: string; selectedId: string | null };
   readonly objects: ObjectControls;
   readonly drawCalls: number;
   readonly triangles: number;
@@ -44,7 +58,7 @@ export interface P152Perf {
   readonly geometries: number;
   readonly textures: number;
   readonly dpr: number;
-  measure(durationMs?: number): Promise<PerfMeasure>;
+  measure(sample?: number | { frames: number }): Promise<PerfMeasure>;
   deskRect(includeObjects?: boolean): ScreenRect | null;
   deskSize(): { width: number; depth: number; height: number } | null;
   readonly fitSamples: { ms: number; alerts: number }[];
@@ -72,6 +86,22 @@ export default function PerfProbe() {
     [gl, camera, scene, invalidate],
   );
   useFrame((_, delta) => objects.frame(delta));
+  // Move the real camera before projection, replacing only the quality clock.
+  const slow = useRef<{ startX: number; frame: number; done: () => void } | null>(null);
+  useFrame(({ camera }) => {
+    const run = slow.current;
+    if (!run) return;
+    run.frame++;
+    // Five frames at 2 FPS span two seconds of uninterrupted camera motion.
+    if (run.frame <= 5) {
+      camera.position.x = run.startX + run.frame * 0.001;
+      invalidate();
+    } else {
+      camera.position.x = run.startX;
+      slow.current = null;
+      run.done();
+    }
+  }, -0.75);
 
   useEffect(() => {
     let frames = 0;
@@ -83,10 +113,18 @@ export default function PerfProbe() {
     let textures = 0;
     let dragFrames: number[] | null = null;
     let lastFrame = gl.info.render.frame;
+    const pixel = new Uint8Array(4);
+    let synchronize = false;
     const stop = addAfterEffect(() => {
       // Fiber may end a demand loop with a callback that did not actually draw.
       if (lastFrame === gl.info.render.frame) return;
       lastFrame = gl.info.render.frame;
+      // On an uncapped browser RAF can enqueue work faster than WebGL completes
+      // it. Include a blocking one-pixel read in each reference frame.
+      if (synchronize) {
+        const ctx = gl.getContext();
+        ctx.readPixels(0, 0, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, pixel);
+      }
       frames += 1;
       dragFrames?.push(performance.now());
       geometries = gl.info.memory.geometries;
@@ -96,25 +134,36 @@ export default function PerfProbe() {
       objects.afterFrame();
     });
 
-    const measure = (durationMs = 2000): Promise<PerfMeasure> =>
+    let measuring = false;
+    const measure: P152Perf["measure"] = (sample = 2000) =>
       new Promise((resolve) => {
+        measuring = true;
+        synchronize = typeof sample !== "number";
         drawCalls = 0;
         triangles = 0;
         requestShadowUpdate(gl);
-        const startFrames = frames;
-        const start = performance.now();
-        let last = start;
+        // Start after the baseline render. Time completed frame intervals.
+        let startFrames = frames;
+        let start: number | undefined;
+        let last = 0;
         let maxFrameMs = 0;
-        const tick = (now: number) => {
+        const tick = () => {
+          const now = performance.now();
+          if (start === undefined) {
+            startFrames = frames;
+            start = last = now;
+          }
           maxFrameMs = Math.max(maxFrameMs, now - last);
           last = now;
-          if (now - start < durationMs) {
+          const count = frames - startFrames;
+          if (typeof sample === "number" ? now - start < sample : count < sample.frames) {
             invalidate();
             requestAnimationFrame(tick);
             return;
           }
-          const count = frames - startFrames;
           const seconds = (now - start) / 1000;
+          measuring = false;
+          synchronize = false;
           resolve({
             fps: count / seconds,
             frames: count,
@@ -184,6 +233,27 @@ export default function PerfProbe() {
       camera.getWorldDirection(new Vector3()).toArray();
 
     window.__p152perf = {
+      get qualityTime() {
+        // A benchmark must stay on the original tier even on SwiftShader.
+        return measuring ? null : slow.current ? slow.current.frame * 500 : undefined;
+      },
+      get shadowSize() {
+        const key = scene.getObjectByName("studio-key") as DirectionalLight;
+        return key.shadow.map?.width ?? 0;
+      },
+      simulateSlowMotion: () =>
+        new Promise((done) => {
+          slow.current = { startX: camera.position.x, frame: 0, done };
+          invalidate();
+        }),
+      documentState() {
+        const { setup, past, future, selectedId } = useSetupDocument.getState();
+        if (!setup) throw new Error("Scene not ready");
+        const history = JSON.stringify({ past, future }, (_, value: unknown) =>
+          value instanceof Set ? [...value] : value,
+        );
+        return { setup, history, selectedId };
+      },
       objects: objects.controls,
       get drawCalls() {
         return drawCalls;

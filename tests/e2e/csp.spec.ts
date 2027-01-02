@@ -1,4 +1,15 @@
 import { CSP, expect, test } from "./fixtures";
+import { provokeCsp } from "./helpers/csp";
+
+// Negative control, run explicitly with E2E_PROVOKE_CSP=1. The fixture MUST fail
+// at teardown, even when only a secondary tab violates the production policy.
+if (process.env["E2E_PROVOKE_CSP"] === "1") {
+  test("negative control: blocked inline script", async ({ context }) => {
+    const second = await context.newPage();
+    await second.goto("/");
+    await provokeCsp(second);
+  });
+}
 
 // SEC-03a: the server sends the production headers and React Aria injects no inline <style>.
 test("the document is served with the production security headers", async ({ page }) => {

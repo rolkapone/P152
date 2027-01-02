@@ -12,7 +12,7 @@ git archive --format=tar HEAD | docker run --rm -i --cpus=4 --memory=8g --shm-si
   corepack enable
   pnpm install --frozen-lockfile
   pnpm build:e2e
-  for i in {1..10}; do echo "Suite $i/10"; pnpm test:e2e; done
+  for i in {1..10}; do echo "Suite $i/10"; xvfb-run -a pnpm test:e2e; done
 '
 if ($LASTEXITCODE) { throw 'Campagne CI interrompue' }
 ```

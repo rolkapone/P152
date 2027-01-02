@@ -2,6 +2,9 @@ import { defineConfig, devices } from "@playwright/test";
 
 // One port per worktree: with a shared port, reuseExistingServer would test another branch.
 const PORT = Number(process.env["E2E_PORT"] ?? 4173);
+// Pin both ends to IPv4 loopback. On Windows, concurrent ::1 requests stalled
+// while receiving even the preview HTML, before the scene could load.
+const baseURL = `http://127.0.0.1:${PORT}`;
 const isCI = Boolean(process.env["CI"]);
 // E2E_GPU=1 (local only): render on the graphics card, much faster than SwiftShader. CI stays the reference.
 const launchOptions =
@@ -38,29 +41,41 @@ export default defineConfig({
     toHaveScreenshot: { maxDiffPixelRatio: 0.02, threshold: 0.2, animations: "disabled" },
   },
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "retain-on-failure",
     colorScheme: "light",
     reducedMotion: "reduce",
     locale: "en-US",
-    launchOptions,
   },
   projects: [
     {
       name: "chromium-1366",
-      use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 768 } },
+      use: { ...devices["Desktop Chrome"], launchOptions, viewport: { width: 1366, height: 768 } },
     },
     {
       name: "chromium-1920",
-      use: { ...devices["Desktop Chrome"], viewport: { width: 1920, height: 1080 } },
+      testIgnore: "**/perf-reference.spec.ts",
+      use: { ...devices["Desktop Chrome"], launchOptions, viewport: { width: 1920, height: 1080 } },
+    },
+    {
+      name: "firefox-1366",
+      testMatch: "**/reference.spec.ts",
+      use: {
+        ...devices["Desktop Firefox"],
+        viewport: { width: 1366, height: 768 },
+        // Linux CI uses Mesa with a virtual X display for Firefox WebGL2.
+        headless: !(isCI && process.platform === "linux"),
+        launchOptions: isCI ? { firefoxUserPrefs: { "webgl.force-enabled": true } } : {},
+      },
     },
     ...(withMobile
       ? [
           {
             name: "chromium-mobile",
-            use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } },
+            testIgnore: "**/perf-reference.spec.ts",
+            use: { ...devices["Pixel 7"], launchOptions, viewport: { width: 390, height: 844 } },
           },
         ]
       : []),
@@ -68,8 +83,8 @@ export default defineConfig({
   // Sert le build E2E (pnpm build:e2e doit avoir été exécuté) avec les en-têtes de production
   // (config/security-headers.mjs, via le plugin Vite : preview.headers, ADR-OPS-06).
   webServer: {
-    command: `pnpm exec vite preview --outDir dist-e2e --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}`,
+    command: `pnpm exec vite preview --outDir dist-e2e --host 127.0.0.1 --port ${PORT} --strictPort`,
+    url: baseURL,
     reuseExistingServer: !isCI,
     timeout: 60_000,
   },
