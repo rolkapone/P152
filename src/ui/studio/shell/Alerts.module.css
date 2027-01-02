@@ -45,6 +45,13 @@
   background: var(--color-warning-bg);
   color: var(--color-warning);
 }
+.pill[data-level="info"] {
+  background: var(--color-info-bg);
+  color: var(--color-info);
+}
+.card[data-level="info"] strong {
+  color: var(--color-info);
+}
 .pill[data-level="error"] {
   background: var(--color-error-bg);
   color: var(--color-error);

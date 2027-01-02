@@ -66,7 +66,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       );
       await button(page, issue).press("Space");
       await expect(heading(page)).toBeFocused();
-      await expect(page.getByRole("article")).toContainText(
+      await expect(heading(page)).toHaveText("Alerts 3");
+      await expect(page.getByRole("article").first()).toContainText(
         "Monitor 2 extends 256 mm past the right edge of the desk.",
       );
       await page.keyboard.press("Tab");
@@ -88,7 +89,9 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(wide).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(button(page, "Undo")).toBeFocused();
-      await expect(page.getByText("Everything fits.")).toBeVisible();
+      await expect(button(page, "It fits")).toBeVisible();
+      await expect(heading(page)).toHaveText("Alerts 2");
+      await expect(page.getByRole("article")).toHaveText([/Monitor 1 · 445/, /Monitor 2 · 445/]);
       await expect(hatch(page)).toHaveAttribute("d", "");
       // Widening on the right moves the origin right by 130, not the objects.
       await expect
@@ -252,8 +255,10 @@ for (const colorScheme of ["light", "dark"] as const) {
         await page.getByRole("link", { name: "Skip to alerts" }).press("Enter");
         await expect(heading(page)).toBeFocused();
         await expect(button(page, issue)).toBeInViewport({ ratio: 1 });
+        const cards = page.getByRole("article");
+        await expect(cards).toHaveCount(3);
         expect(
-          await page.getByRole("article").evaluate((el) => el.scrollWidth <= el.clientWidth),
+          await cards.evaluateAll((rows) => rows.every((el) => el.scrollWidth <= el.clientWidth)),
         ).toBe(true);
       }
       await expect(page.getByRole("toolbar")).toHaveCount(0);

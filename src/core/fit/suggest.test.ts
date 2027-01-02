@@ -73,7 +73,12 @@ describe("verified fixes (US-017)", () => {
       gapMm: expect.closeTo(500 - w, 9),
       widthMm: expect.closeTo(500 + w, 9),
     });
-    for (const fix of fixes) expect(evaluateFit(fix.setup, catalog)).toEqual([]);
+    // Both panels still end 300 + 165 - 20 = 445 mm from the front.
+    for (const fix of fixes)
+      expect(evaluateFit(fix.setup, catalog)).toMatchObject([
+        { code: "viewingDistance", objectId: id(1), mm: 445 },
+        { code: "viewingDistance", objectId: id(3), mm: 445 },
+      ]);
   });
 
   it("offers a 60 mm exit for either object and clears the blocked strip too", () => {
@@ -256,7 +261,7 @@ function key(a: FitAlert) {
   ].join("|");
 }
 function measure(a: FitAlert) {
-  return a.code === "occupancy" ? a.fraction : a.code === "keyboardClearance" ? -a.mm : a.mm;
+  return a.code === "occupancy" ? a.fraction : "targetMm" in a ? a.targetMm - a.mm : a.mm;
 }
 
 it("preserves the schema and only removes or improves findings on seeded scenes", () => {

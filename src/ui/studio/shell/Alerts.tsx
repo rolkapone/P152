@@ -8,9 +8,12 @@ import { EmptyState } from "../../components/EmptyState";
 import { objectNames } from "./objectNames";
 import { changeText, describeAlert } from "./fitText";
 import { toggleId } from "./PanelToggle";
+import { focusScene } from "./SkipLinks";
 import styles from "./Alerts.module.css";
 import { AlertSettings } from "./AlertSettings";
 import shell from "./Shell.module.css";
+
+const severityIcon = { error: "circle-x", warning: "alert-triangle", info: "info" } as const;
 
 function groupAlerts(alerts: readonly FitAlert[]) {
   const groups = new Map<
@@ -18,8 +21,8 @@ function groupAlerts(alerts: readonly FitAlert[]) {
     { id: string | null; severity: FitAlert["severity"]; rows: FitAlert[] }
   >();
   for (const a of alerts) {
-    const id = "objectId" in a ? a.objectId : null;
-    const key = a.severity + ":" + id;
+    const id = a.code === "deskDepth" ? a.monitorId : "objectId" in a ? a.objectId : null;
+    const key = a.code === "deskDepth" ? a.code + ":" + a.edge : a.severity + ":" + id;
     const group = groups.get(key) ?? { id, severity: a.severity, rows: [] };
     group.rows.push(a);
     groups.set(key, group);
@@ -28,16 +31,20 @@ function groupAlerts(alerts: readonly FitAlert[]) {
 }
 
 function show(id: string | null, rows: FitAlert[]) {
+  const first = rows[0]!;
+  const depth = first.code === "deskDepth" || first.code === "viewingDistance";
   flushSync(() => useSetupDocument.getState().select(id));
   const layout = useShellLayout.getState();
   if (layout.narrow) {
     layout.closePanel("right");
-    document.getElementById(toggleId("right"))?.focus();
+    if (!depth) document.getElementById(toggleId("right"))?.focus();
   } else if (document.activeElement?.closest("article"))
     document.activeElement.scrollIntoView?.({ block: "nearest" });
-  useSceneView
-    .getState()
-    .showArea(id ? [id, ...rows.flatMap((a) => (a.code === "overlap" ? [a.otherId] : []))] : []);
+  const others = rows.flatMap((a) =>
+    a.code === "deskDepth" ? [a.keyboardId] : a.code === "overlap" ? [a.otherId] : [],
+  );
+  useSceneView.getState().showArea(id ? [id, ...others] : []);
+  if (depth) focusScene();
 }
 
 // Each revision owns its alert instances. Undo restores those same instances and buttons.
@@ -122,10 +129,11 @@ function Finding({ alert, names, apply, rowKey, active }: RowProps) {
       "objectId" in alert &&
       s.setup?.objects.find((o) => o.id === alert.objectId)?.type === "speakers",
   );
-  const { text, measure } = describeAlert(t, alert, names, many);
-  const index = text.lastIndexOf(measure);
+  const { title, text, measure } = describeAlert(t, alert, names, many);
+  const index = alert.code === "deskDepth" ? text.indexOf(measure) : text.lastIndexOf(measure);
   return (
     <div ref={row} className={styles.row}>
+      {title && <b>{title}</b>}
       <p>
         {text.slice(0, index)}
         <strong>{measure}</strong>
@@ -187,6 +195,18 @@ export function Alerts({ titleId }: { titleId: string }) {
   const names = setup && catalog ? objectNames(setup, catalog, t) : new Map<string, string>();
   const root = useRef<HTMLElement>(null);
   const undo = useRef<HTMLButtonElement>(null);
+  const applied = last?.kind === "fix" && changeText(t, last.change, names);
+  function showLabel(first: FitAlert, id: string | null) {
+    if (first.code === "deskDepth")
+      return t("alerts.showPair", {
+        monitor: names.get(first.monitorId),
+        keyboard: names.get(first.keyboardId),
+      });
+    const name = id ? names.get(id) : t("alerts.desk");
+    return t(first.code === "viewingDistance" ? "alerts.showDistance" : "alerts.showName", {
+      name,
+    });
+  }
   function apply(fix: FitFix, key: string) {
     if (flushSync(() => useSetupDocument.getState().applyFix(fix, key))) undo.current?.focus();
   }
@@ -203,9 +223,9 @@ export function Alerts({ titleId }: { titleId: string }) {
         </h2>
         {setup && <AlertSettings settings={setup.alertSettings} />}
       </div>
-      {last?.kind === "fix" && (
+      {applied && (
         <div className={styles.undo}>
-          <span>{changeText(t, last.change, names).summary}</span>
+          <span>{applied.confirmation ?? applied.summary}</span>
           <button ref={undo} data-undo-fix="" type="button" onClick={restore}>
             <Icon name="rotate-ccw" />
             {t("history.undo")}
@@ -228,12 +248,12 @@ export function Alerts({ titleId }: { titleId: string }) {
           <article className={styles.card} key={key} data-level={severity}>
             <div className={styles.heading}>
               <span className={styles.pill} data-level={severity}>
-                <Icon name={severity === "error" ? "circle-x" : "alert-triangle"} />
+                <Icon name={severityIcon[severity]} />
                 {t(`alerts.${severity}`)}
               </span>
               <button
                 type="button"
-                aria-label={t("alerts.showName", { name: id ? names.get(id) : t("alerts.desk") })}
+                aria-label={showLabel(rows[0]!, id)}
                 onClick={() => show(id, rows)}
               >
                 <Icon name="view-top" />
@@ -244,7 +264,7 @@ export function Alerts({ titleId }: { titleId: string }) {
               <Finding
                 key={i}
                 alert={alert}
-                active={open && !busy}
+                active={open && !busy && severity !== "info"}
                 names={names}
                 rowKey={group + "-" + i}
                 apply={apply}

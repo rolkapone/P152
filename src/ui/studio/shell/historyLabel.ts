@@ -22,7 +22,10 @@ export function historyLabel(
   if (kind === "resize")
     return t(`history.${action.axis}`, { mm: after.setup.desk.params[action.axis] });
   const names = objectNames(kind === "delete" ? before.setup : after.setup, catalog, t);
-  if (kind === "fix") return changeText(t, action.change, names).title;
+  if (kind === "fix") {
+    const change = changeText(t, action.change, names);
+    return change.historyTitle ?? change.title;
+  }
   const verb =
     kind === "step"
       ? "move"

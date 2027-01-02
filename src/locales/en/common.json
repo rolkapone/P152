@@ -239,7 +239,17 @@
     "pairSet": "Both monitors centered at {{size}} in each.",
     "moved": "Moved {{name}} {{distance}}.",
     "resized": "{{name}} {{field}} set to {{value}} {{unit}}.",
-    "changed": "{{name}} updated."
+    "changed": "{{name}} updated.",
+    "depthTitle": "Insufficient desk depth",
+    "depthGap": "You need {{gap}} mm more for {{monitor}}, {{keyboard}} and a {{margin}} mm margin.",
+    "depthBadge": "{{gap}} mm short",
+    "setStand": "Set stand depth to {{depth}} mm",
+    "depthDone": "Desk depth changed",
+    "standDone": "Stand depth changed",
+    "distanceTitle": "Screen distance",
+    "distance": "{{name}} · {{gap}} mm to the front edge. For a {{diagonal}}″ screen, try {{target}} mm. This doesn’t affect fit.",
+    "showPair": "Show {{monitor}} and {{keyboard}}",
+    "showDistance": "Show {{name}} · Screen distance"
   },
   "move": {
     "snap": "Snap",
