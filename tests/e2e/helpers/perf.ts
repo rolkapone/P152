@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 /** Contract of window.__p152perf (E2E build only, ADR-APP-08), see src/render/scene/PerfProbe.tsx. */
 export interface P152Perf {
@@ -12,10 +12,11 @@ export interface PerfMeasure extends P152Perf {
   frames: number;
   avgFrameMs: number;
   maxFrameMs: number;
+  cameraDisplacementM: number;
 }
 
 /**
- * Deterministic budgets checked in CI (frame rates are not: SwiftShader, ADR-OPS-05).
+ * Hardware-independent budgets, in addition to the software-rendering floor (US-022).
  * - ADR-3D-08, desktop "high" tier, reference scene (desk + 20 objects): 150 draw calls, 300 k triangles.
  * - Base studio scene of US-004 (empty desk), assets/catalog/scene/studio.json `perf.budget`.
  */
@@ -57,4 +58,18 @@ export async function measurePerf(page: Page, ms = 2000): Promise<PerfMeasure> {
       ).__p152perf.measure(duration),
     ms,
   );
+}
+
+/** Observe browser refreshes. Any continuous invalidate() keeps this check red. */
+export async function expectIdle(page: Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const probe = window.__p152perf!;
+        const frames = probe.frames;
+        for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+        return probe.frames - frames;
+      }),
+    )
+    .toBe(0);
 }

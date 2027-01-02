@@ -38,7 +38,7 @@ Fiche : [stories/SEC-06.md](stories/SEC-06.md).
 - `sameSetupDesk` (`src/core/commands/desk.ts`) compare des params littéraux : normaliser avant de comparer (revue de US-006, non bloquant).
 
 ## US-021 et US-022 (mesures)
-- Palier de qualité : bascule automatique et fiabilité des E2E sous charge (US-022) ; le palier peut aussi être pris par US-021 si le tactile est engagé avant (issu de US-004).
+- [US-022](stories/US-022.md) couvre la bascule automatique sur ordinateur et le parcours de référence Chromium et Firefox. [ADR-3D-08](architecture/ADR-3D-08.md) décrit les seuils et la simulation. À confirmer dans l’image CI limitée, dix passages sans échec, Firefox sous Xvfb et marge du plancher SwiftShader à partir de `fps-20.json`. Le budget de 60 images/s reste à mesurer sur ordinateur de milieu de gamme.
 - La mesure des 30 FPS sur smartphone réel est abandonnée ([décision 68](decisions.md)). Les contrôles mobiles d’[US-007](qa/US-007.md), d’[US-008](qa/US-008.md) et d’[US-010](qa/US-010.md) ont eu lieu en émulation ([décisions 60 et 63](decisions.md)).
 - Suivis distincts d’US-022 à conserver pour les contrastes des icônes, la suite complète Firefox et le pic isolé de 33,3 ms non reproduit sur le bureau 180 × 160. Le contrôle Firefox d’US-007 couvre un parcours clavier ciblé.
 - US-005 et US-006 ont eu respectivement cinq et deux répétitions locales. La [QA US-007](qa/US-007.md) a réussi 1 440 tests sur 1 440 avec `--repeat-each=10` sous Windows. La [campagne de référence en conteneur limité et le stress local](qa/ci-e2e-runner.md) restent à réaliser pour SEC-06.

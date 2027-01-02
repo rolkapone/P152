@@ -1,3 +1,4 @@
+import { withCspGuard } from "./helpers/csp";
 import { expect, test as base } from "@playwright/test";
 import { CSP } from "../../config/security-headers.mjs";
 
@@ -8,30 +9,8 @@ import { CSP } from "../../config/security-headers.mjs";
  */
 export const test = base.extend<{ cspGuard: void }>({
   cspGuard: [
-    async ({ context, page }, use) => {
-      const violations: string[] = [];
-      await context.exposeFunction("__reportCspViolation", (detail: string) => {
-        violations.push(`securitypolicyviolation: ${detail}`);
-      });
-      await context.addInitScript(() => {
-        document.addEventListener("securitypolicyviolation", (e) => {
-          const report = (window as unknown as { __reportCspViolation?: (d: string) => void })
-            .__reportCspViolation;
-          report?.(
-            `${e.violatedDirective} blocked ${e.blockedURI || "inline"} (${e.sourceFile}:${e.lineNumber})`,
-          );
-        });
-      });
-      page.on("console", (msg) => {
-        if (
-          msg.type() === "error" &&
-          /content security policy|refused to (apply|load|execute|connect|create)/i.test(msg.text())
-        ) {
-          violations.push(`console: ${msg.text()}`);
-        }
-      });
-      await use();
-      expect(violations, "CSP violations").toEqual([]);
+    async ({ context }, use) => {
+      await withCspGuard(context, use);
     },
     { auto: true },
   ],

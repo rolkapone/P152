@@ -1,4 +1,5 @@
 import { chromium, type FullConfig } from "@playwright/test";
+import { provokeCsp, withCspGuard } from "./helpers/csp";
 
 /**
  * Warm-up before the workers start (US-004 review): the first load of the 3D view after a
@@ -10,9 +11,14 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   if (baseURL === undefined) return;
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage();
-    await page.goto(baseURL);
-    await page.locator('[data-scene-status="ready"]').waitFor({ timeout: 120_000 });
+    const context = await browser.newContext();
+    await withCspGuard(context, async () => {
+      const page = await context.newPage();
+      await page.goto(baseURL);
+      await page.locator('[data-scene-status="ready"]').waitFor({ timeout: 120_000 });
+      if (process.env["E2E_PROVOKE_CSP"] === "warmup") await provokeCsp(page);
+      await context.close();
+    });
   } finally {
     await browser.close();
   }

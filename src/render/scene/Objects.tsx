@@ -7,8 +7,11 @@ import { bindMovement } from "./movement";
 import type { Material, DeskSpec, StudioConfig } from "../../core";
 import { requestShadowUpdate } from "./imperative";
 import { ObjectLayer } from "./objectLayer";
+import { useAdaptiveQuality } from "./useAdaptiveQuality";
+import type { Quality } from "../math/quality";
 
 interface Props {
+  readonly onQualityChange: (quality: Quality) => void;
   readonly objects: readonly SceneObject[];
   readonly desk: DeskSpec;
   readonly overlay: RefObject<HTMLDivElement | null>;
@@ -17,7 +20,8 @@ interface Props {
 }
 
 /** On-demand projection only. The layer owns the resources of the primitive, including its instances. */
-export function Objects({ objects, desk, overlay, materials, contact }: Props) {
+export function Objects({ objects, desk, overlay, materials, contact, onQualityChange }: Props) {
+  const moved = useAdaptiveQuality(onQualityChange);
   const deskHeightMm = desk.heightMm;
   const camera = useThree((state) => state.camera);
   const { t } = useTranslation();
@@ -61,6 +65,7 @@ export function Objects({ objects, desk, overlay, materials, contact }: Props) {
       layer,
       display: screen,
       refresh() {
+        moved.current = true;
         requestShadowUpdate(gl);
         invalidate();
       },
@@ -76,7 +81,7 @@ export function Objects({ objects, desk, overlay, materials, contact }: Props) {
       unbind();
       display.current = null;
     };
-  }, [gl, layer, desk, objects, camera, invalidate, overlay, t]);
+  }, [gl, layer, desk, objects, camera, invalidate, overlay, t, moved]);
   useFrame(({ size }) => display.current?.draw(size.width, size.height), -0.5);
   useLayoutEffect(() => () => layer.dispose(), [layer]);
   return <primitive object={layer.root} />;

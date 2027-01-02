@@ -1,8 +1,7 @@
 import { expect, test } from "./fixtures";
 import { measurePerf, PERF_BUDGET, readPerf, STUDIO_BUDGET } from "./helpers/perf";
 
-// US-004: base studio scene (desk only). The reference scene of ADR-3D-08 (desk + 20 objects)
-// arrives with the objects (US-009+); the same budgets then apply to it.
+// US-004: base studio scene (desk only).
 test("base scene stays within draw call and triangle budgets", async ({ page }) => {
   await page.goto("/");
   const perf = await readPerf(page);

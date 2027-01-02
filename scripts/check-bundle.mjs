@@ -11,6 +11,7 @@ const FORBIDDEN = [
   "VITE_E2E",
   "Unknown object fixture",
   "Object probe busy",
+  "simulateSlowMotion",
 ];
 function walk(dir) {
   return readdirSync(dir).flatMap((n) => {
