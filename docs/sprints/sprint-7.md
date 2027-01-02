@@ -1,6 +1,6 @@
 # Sprint 7 — Corriger, annuler et retrouver son setup
 
-**14 pts prévus**, dans l’ordre de contenu de la [décision 73](../decisions.md). Conception en cours : la maquette est validée par le PO avant tout code. Aucune dépense.
+**14 pts engagés le 2 janvier 2027** ([décision 78](../decisions.md)), d’après la [maquette validée](../design/ui/maquettes/sprint-7.html). Aucune dépense.
 
 **Objectif.** L’utilisateur ajuste vraiment son agencement : il retire, copie et tourne un objet, annule une erreur et retrouve son setup à son retour.
 
@@ -31,8 +31,8 @@
 
 | Story | Statut | Cycles | PR |
 |---|---|---|---|
-| US-013 | CONCEPTION | 0 / 3 | — |
-| US-019 | CONCEPTION | 0 / 3 | — |
-| US-018 | CONCEPTION | 0 / 3 | — |
-| US-016 | CONCEPTION | 0 / 3 | — |
-| US-024 | CONCEPTION | 0 / 3 | — |
+| US-013 | IN PROGRESS | 0 / 3 | — |
+| US-019 | TODO | 0 / 3 | — |
+| US-018 | TODO | 0 / 3 | — |
+| US-016 | TODO | 0 / 3 | — |
+| US-024 | TODO | 0 / 3 | — |
