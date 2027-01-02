@@ -1,0 +1,11 @@
+{
+  "name": "deskfit-deploy",
+  "private": true,
+  "description": "Pinned Cloudflare CLI, used only by .github/workflows/deploy.yml.",
+  "dependencies": {
+    "wrangler": "4.177.0"
+  },
+  "overrides": {
+    "ws": "8.23.4"
+  }
+}

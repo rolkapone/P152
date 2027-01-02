@@ -11,7 +11,7 @@
 | Points livrés | **88 / 99 = 88,9 %**. Par sprint : 16, 16, 3, 11, 15, 13 et 14 pts MVP. |
 | Vitesse moyenne | **15 pts par sprint**, maintenance incluse (16 + 16 + 12 + 16 + 15 + 13 + 14 sur sept sprints, soit 14,6). |
 | Dernier sprint validé | [Sprint 7](sprints/sprint-7.md#revue) validé le 2 janvier 2027, **14 / 14 pts livrés** : US-013 (3), US-019 (3), US-018 (3), US-016 (3), US-024 (2). |
-| Sprint en cours | Aucun. Sprint 8 proposé, à engager par le PO : US-025 (2), US-020 (3), US-022 (3), SEC-04 (1), SEC-03b (1), SEC-05 (1), soit 11 pts. |
+| Sprint en cours | [Sprint 8](sprints/sprint-8.md) · **11 pts engagés** : US-025 (2), US-020 (3), US-022 (3), SEC-04 (1), SEC-03b (1), SEC-05 (1). |
 | Projection MVP | 11 pts restants, soit un sprint. SEC-03b et SEC-05 dépendent de l’accord du PO pour la mise en ligne. |
 | Dernière mise à jour | 2027-01-02, Sprint 7 validé. |
 
@@ -40,14 +40,14 @@ Aucune question ouverte pour le Sprint 2 : la question 1 (bornes du bureau) est 
 
 **Le placement à la main fait partie du cœur du MVP.** Le bras à pince de base reste dans [US-009](archive/stories/US-009.md). Les variantes de bras et de positions d’écran seront estimées à part, plus tard, avec les assets ([US-125](backlog-plus-tard.md#us-125)). Le périmètre et les points restent inchangés.
 
-L’ordre suit les [décisions 64, 67 et 73](decisions.md). Le Sprint 7 est livré, le Sprint 8 reste à engager.
+L’ordre suit les [décisions 64, 67 et 73](decisions.md). Le Sprint 7 est livré, le Sprint 8 est engagé.
 
 | Sprint | Stories | Pts |
 |---|---|---:|
 | S5 (livré) | US-009, US-011, US-012 | 15 |
 | S6 (livré) | US-014, US-015, US-017 | 13 |
 | S7 (livré) | US-013, US-019, US-018, US-016, US-024 | 14 |
-| S8 (proposé) | US-025, US-020, US-022, SEC-04, SEC-03b, SEC-05 | 11 |
+| S8 (engagé) | US-025, US-020, US-022, SEC-04, SEC-03b, SEC-05 | 11 |
 
 US-025 précède US-020, qui en dépend. Tout saut ou changement d’ordre requiert l’accord du PO.
 

@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deskfit · Sprint 8</title>
+<style>
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:#20242d;color:white;font:14px system-ui}
+section{display:flex;align-items:center;gap:12px;padding:5px 16px;flex-wrap:wrap}
+span{margin-right:auto;color:#c3cade}
+select,button{background:#353b47;color:white;border:1px solid #838c9e;border-radius:9px;font:inherit;padding:4px 10px;min-height:32px;cursor:pointer}
+:focus-visible{outline:2px solid white;outline-offset:1px}
+iframe{width:100%;border:0;flex:1;min-height:0}
+@media(max-width:850px){span{display:none}}
+</style>
+<section aria-label="Mockup controls"><b>Sprint 8</b><span>Studio preview · Simulated scene and files</span>
+<label>Scenario <select id="cases">
+<option>First launch</option><option>1 · Pick a desk</option><option>2 · Add objects</option>
+<option>3 · It fits</option><option>3 · Doesn't fit</option><option>Help</option><option>Privacy</option>
+<option>Saved setup</option><option>Restore failed</option><option>Busy desk · 10 objects</option>
+<option>Storage unavailable</option><option>Loading</option><option>3D view lost</option>
+</select></label><button id="restart">Restart</button><button id="theme">Switch theme</button></section>
+<iframe title="Deskfit studio"></iframe>
+<template>
+<style>
+:root{
+ --paper:white;--glass:#f6f6f8cf;--solid:#f6f6f8;--ink:#1c1c1e;--muted:#505058;--line:#3c3c431f;--border:#777781;
+ --link:#094bb8;--blue:#0a60df;--wash:#ddeafe;--red:#af2318;--pink:#fdecea;--green:#13753f;--mint:#e3f4ea;
+ --top:#e5e1e2;--floor:#f5f2f3;--shade:#28304033;--veil:#19213538;
+ --float:0 1px 3px #1112,0 8px 26px var(--shade)
+}
+.dark{
+ color-scheme:dark;--paper:#2c2c2e;--glass:#1e1e21d9;--solid:#1e1e21;--ink:#f5f5f7;--muted:#c7c7d0;--line:#ffffff27;--border:#9999a4;
+ --link:#b3d1ff;--wash:#17335e;--red:#ff998e;--pink:#431f19;--green:#55d999;--mint:#12301f;
+ --top:#101116;--floor:#26282e;--shade:#0007;--veil:#0006
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:linear-gradient(var(--top),var(--floor) 42%);color:var(--ink);font:14px/1.36 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit;border:0;border-radius:22px;min-height:34px;background:none;padding:5px 11px}
+button,select{cursor:pointer}
+button,.row,header,nav,h1,h2,.pill{display:flex;align-items:center;gap:8px}
+button{justify-content:center;font-weight:550;transition:transform .12s cubic-bezier(.34,1.3,.64,1)}
+button:enabled:active{transform:scale(.97)}
+@media(prefers-reduced-motion:reduce){button{transition:none}button:enabled:active{transform:none}}
+button:disabled{opacity:.42;cursor:default}
+:focus-visible{outline:3px solid var(--link);outline-offset:1px}
+svg{display:block;flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1,h2,p,h3{margin:0}
+h1,h2{font-size:16px;letter-spacing:-.25px}
+h1:before{content:"";width:10px;height:10px;background:var(--blue);border-radius:50%}
+h2{margin:14px 6px 8px;font-weight:650}
+small,#saved,h3{font-size:14px;color:var(--muted)}
+small{display:block;font-weight:400}
+h3{margin:10px 12px 4px;font-weight:600}
+header,aside,nav,#guide{background:var(--glass);backdrop-filter:blur(24px) saturate(180%)}
+.no-glass :is(header,aside,nav,#guide){background:var(--solid);backdrop-filter:none}
+.no-glass dialog::backdrop{backdrop-filter:none}
+header{padding:6px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;z-index:3;font-size:15px}
+header>button{height:40px;padding:0 10px}
+#doc{padding-left:12px;margin-left:4px;border-left:1px solid var(--line)}
+#saved{margin-left:8px;margin-right:auto}
+#menu{position:absolute;background:var(--paper);box-shadow:var(--float);padding:8px;border-radius:14px;width:210px}
+#menu button{width:100%;justify-content:start}
+#verdict{flex-direction:column;gap:2px;padding:0 8px;text-align:center}
+.pill{display:inline-flex;font-weight:650;background:var(--line);padding:7px 14px}
+.error,#saved.error{color:var(--red);background:var(--pink)}
+.ok{color:var(--green);background:var(--mint)}
+.link{color:var(--link)}
+.tint,[aria-pressed=true],[aria-checked=true],.chip{color:var(--link);background:var(--wash)}
+.soft,#count{background:var(--line)}
+.primary{color:white;background:var(--blue)}
+button:enabled:hover{box-shadow:inset 0 0 0 60px var(--line)}
+#studio{display:flex;min-height:0;flex:1}
+aside{padding:12px;overflow:auto;scrollbar-width:thin;scroll-padding:8px;width:248px;border-right:1px solid var(--line);flex:none}
+#right{width:312px;border:0;border-left:1px solid var(--line)}
+#right h3:first-child{margin-top:0}
+.card{border-radius:14px;background:var(--paper);padding:16px;margin-bottom:12px}
+.tabs{display:flex;padding:2px;background:var(--line);border-radius:22px}
+.tabs button{flex:1;min-height:29px;font-weight:500}
+.tabs button[aria-selected=true],#appearance [aria-checked=true]{background:var(--paper);box-shadow:0 1px 4px var(--shade);color:var(--link);font-weight:650}
+.list{background:var(--paper);border-radius:14px;overflow:hidden}
+.list button{width:100%;border-radius:0;text-align:left;justify-content:start;font-weight:450}
+.list button+button{border-top:1px solid var(--line)}
+.list :focus-visible{outline-offset:-3px}
+.model{min-height:56px;padding:5px 7px}
+.model svg{width:56px;height:44px}
+.model b,#props b{font-size:16px;font-weight:600}
+.end,#count+button{margin-left:auto}
+.chip{display:grid;place-items:center;min-width:44px;height:44px;border-radius:50%}
+#count{padding:2px 9px;border-radius:20px}
+#banner button{color:var(--ink)}.pill{border-radius:24px}#banner{padding:9px;justify-content:center;flex-wrap:wrap}
+main{flex:1;min-width:0;display:flex;align-items:center;flex-direction:column;gap:12px;padding:14px 10px 18px;position:relative}
+nav,#guide{box-shadow:var(--float);padding:4px;border-radius:28px;max-width:100%;flex-wrap:wrap;justify-content:center;gap:2px}
+#guide{width:540px;padding:14px 16px;border-radius:22px;gap:12px;flex-wrap:nowrap}
+#guide b{font-size:16px}
+#guide p{color:var(--muted);margin-top:3px}
+#guide button{flex:none}
+#lost:empty{display:none}#space{flex:1;width:100%;min-height:0;position:relative}
+canvas{inset:0;width:100%;height:100%;position:absolute;touch-action:none;cursor:grab}
+#tools{background:var(--paper);border-radius:14px;box-shadow:var(--float);padding:4px;gap:0;flex-wrap:wrap;justify-content:center}
+dialog{background:var(--paper);border:0;border-radius:22px;width:560px;max-width:calc(100% - 24px);max-height:calc(100% - 24px);box-shadow:0 16px 54px var(--shade);padding:24px;color:inherit;scroll-padding:12px}
+dialog::backdrop{background:var(--veil);backdrop-filter:blur(3px)}
+dialog h2{margin:0;font-size:24px;letter-spacing:-.65px}
+dialog h3{margin:16px 0 5px;color:inherit;font-size:16px}
+dialog p{font-size:15px;color:var(--muted);line-height:1.5}
+.close{margin-left:auto;width:34px;background:var(--line)}
+.buttons{margin-top:20px;justify-content:end;flex-wrap:wrap}
+.buttons button{min-height:44px;padding-inline:20px}
+.welcome{width:640px;margin:auto auto 5vh;text-align:center;padding:26px 32px 16px}
+.welcome::backdrop{background:#2026351a;backdrop-filter:none}
+.welcome h2{justify-content:center;font-size:28px;margin:2px 0 6px;letter-spacing:-.9px}
+.welcome .close{position:absolute;right:16px;top:16px}
+.welcome .row{justify-content:center;gap:16px;flex-wrap:wrap}
+.welcome .link{margin:8px auto 0}
+.steps{margin:22px 0;display:flex;align-items:center;justify-content:center;gap:12px;font-weight:600;flex-wrap:wrap}
+.steps b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;margin-right:6px}
+.steps i{width:22px;height:1px;background:var(--border)}
+body:has(.welcome[open]) main{padding-bottom:min(47vh,350px)}
+body:has(.welcome[open]) nav{display:none}
+.help{width:688px}
+.block{background:var(--solid);border-radius:14px;padding:12px 16px;margin-top:16px}
+.grid{display:grid;grid-template-columns:1fr 1.16fr;gap:24px}
+.grid h3{display:flex;align-items:center;gap:8px}
+.line{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 0}
+.line+.line{border-top:1px solid var(--line)}
+kbd{font:600 14px system-ui;white-space:nowrap;color:var(--muted)}
+#appearance{margin-bottom:10px}
+#appearance button{padding:4px 14px}
+#glass{width:44px;min-height:26px;border-radius:15px;background:var(--muted);padding:3px;justify-content:start}
+#glass:after{content:"";border-radius:50%;background:var(--paper);width:20px;height:20px}
+#glass[aria-checked=true]{background:var(--blue);box-shadow:0 0 0 1px var(--link);justify-content:end}
+#glass[aria-checked=true]:after{background:white}.dark #glass:not([aria-checked=true]):after{background:var(--solid)}
+input{width:96px;border:1px solid var(--border);border-radius:10px}
+.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@media(max-width:1120px){#doc{display:none}#guide{gap:6px;padding:12px}nav button{padding:6px 9px}}
+@media(max-width:1023px){aside{position:absolute;z-index:2;height:calc(100% - 120px);box-shadow:var(--float)}#right{right:0}#saved{order:1}}
+@media(max-width:700px){.grid{grid-template-columns:1fr;gap:0}.row,.line,#guide{flex-wrap:wrap}.welcome{padding:44px 14px 12px;margin:auto}.steps i{display:none}dialog{padding:16px}#appearance button{padding:4px 9px}}
+@media(max-height:500px){main{overflow:auto}#space{min-height:150px}.welcome{margin:auto}}
+</style>
+<header>
+<button id="lt" aria-controls="left" aria-label="Desk and objects panel"></button><h1>Deskfit</h1>
+<div id="doc">My desk setup</div>
+<div style="position:relative"><button id="file" aria-expanded="false">File</button>
+<div id="menu" hidden><button id="fresh">New setup</button><button id="import">Import setup…</button><button id="export">Export setup (.json)</button></div></div>
+<div class="row"><button id="undo" aria-label="Undo"></button><button id="redo" aria-label="Redo"></button></div>
+<div id="saved"></div><button id="help">Help</button>
+<div id="verdict" class="row"><button id="result" aria-controls="right" aria-describedby="basis"></button><small id="basis">Based on the dimensions you entered</small></div>
+<button id="rt" aria-controls="right" aria-label="Properties and alerts panel"></button>
+</header>
+<div id="banner" class="row error" role="alert" hidden>We couldn't restore your last setup. <button class="soft" id="start">Start new</button><button class="soft" id="choose">Import a file</button></div>
+<div id="studio">
+<aside id="left" aria-label="Desk and objects"><div class="tabs" role="tablist" aria-label="Desk and objects"><button role="tab" id="desk">Desk</button><button role="tab" id="objects">Objects</button></div><div id="library" role="tabpanel"></div></aside>
+<main>
+<section id="guide" class="row" aria-label="Guide" hidden></section>
+<div id="tools" class="row" hidden><button id="minus">−15°</button><button id="plus">+15°</button><button id="copy">Duplicate</button><button id="delete" class="error">Delete</button></div>
+<div id="space"><div id="lost" style="margin:15% auto;max-width:400px"></div><canvas id="scene" tabindex="0" role="img" aria-label="3D view of your desk"></canvas></div>
+<nav aria-label="View"><button id="reset">Reset view</button><button id="top">Top</button><button id="front">Front</button><button id="snap" aria-pressed="true">✓ Snap</button></nav>
+</main>
+<aside id="right" aria-label="Properties and alerts">
+<h3>Properties</h3><div id="props" class="card row"></div>
+<h2><span id="alerts" tabindex="-1">Alerts</span><span id="count"></span><button id="settings" class="link">Alert settings</button></h2>
+<div id="cards"></div>
+</aside>
+</div>
+<div class="sr" id="live" role="status" aria-atomic="true"></div>
+<dialog id="sheet" aria-labelledby="heading"></dialog>
+<script>
+const $=id=>document.getElementById(id),on=(id,f)=>$(id).onclick=f,focus=id=>$(id)?.focus(),html=(id,s)=>$(id).innerHTML=s
+const root=document.documentElement,sheet=$('sheet'),scene=$('scene'),guide=$('guide')
+const os=matchMedia('(prefers-color-scheme:dark)'),reduce=matchMedia('(prefers-reduced-transparency:reduce)')
+let theme='System',opaque=false,seen=false
+try{[theme,opaque,seen]=JSON.parse(localStorage.s8preview)}catch{}
+function prefs(){
+ try{localStorage.s8preview=JSON.stringify([theme,opaque,seen])}catch{}
+ if(theme==='System')delete root.dataset.theme
+ else root.dataset.theme=theme.toLowerCase()
+ root.classList.toggle('dark',theme==='Dark'||theme==='System'&&os.matches)
+ root.classList.toggle('no-glass',opaque||reduce.matches||!CSS.supports('backdrop-filter','blur(1px)'))
+ if($('glass')){
+ $('glass').setAttribute('aria-checked',opaque||reduce.matches)
+ $('glass').disabled=reduce.matches
+ $('system').hidden=!reduce.matches
+ for(let b of $('appearance').children){
+ b.setAttribute('aria-checked',b.textContent===theme)
+ b.tabIndex=b.textContent===theme?0:-1
+ }}
+}
+os.onchange=reduce.onchange=prefs
+function toggle(){theme=root.classList.contains('dark')?'Light':'Dark';prefs()}
+const paths={
+ lt:'M3 3h18v18H3zM10 3v18m7-12-3 3 3 3',rt:'M3 3h18v18H3zM14 3v18M7 9l3 3-3 3',
+ undo:'M3 10h11a6 6 0 0 1 0 12h-4M9 4l-6 6 6 6',redo:'M21 10H10a6 6 0 0 0 0 12h4M15 4l6 6-6 6',
+ down:'M6 9l6 6 6-6',x:'M6 6l12 12M6 18L18 6',check:'M4 12l5 5L20 6',
+ reset:'M3 4v6h6M3 10a9 9 0 1 1 1 7',top:'M3 3h18v18H3zM3 9h18',front:'M2 5h20v14H2z',
+ 0:'M2 3h20v14H2zM12 17v4M8 21h8',1:'M2 5h20v14H2zM6 10h.1m4 0h.1m4 0h.1m4 0h.1M8 14h8',
+ 2:'M5 10a7 7 0 0 1 14 0v5a7 7 0 0 1-14 0zM12 3v6',3:'M6 2h12v20H6zM10 6h4m-2 12h.1',
+ 5:'M3 21h8M7 21V10L17 4v9m-4 0h8v6h-8z',6:'M5 2h14v20H5zM12 6v.1M8 14a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
+ 7:'M5 14h14L16 4H8zM12 14v7M8 21h8',8:'M9 7h6q6-3 7 10-1 4-6-2H8q-5 6-6 2Q3 4 9 7M7 10v3m-1-1h2m8 0h.1m2-2h.1'}
+const icon=k=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[k]||paths.front}"/></svg>`
+for(let k of ['lt','rt','undo','redo','reset','top','front'])$(k).insertAdjacentHTML('afterbegin',icon(k))
+$('file').innerHTML+=icon('down')
+const say=t=>$('live').textContent=t
+const closeBtn=`<button class="close" id="close" aria-label="Close">${icon('x')}</button>`
+const steps=['Pick a desk','Add objects','Check it fits']
+let back,returnTo
+function dismiss(){sheet.close();sheet.className='';sheet.replaceChildren();focus(returnTo)}
+function modal(title,body,first,kind='',cancel=dismiss){
+ if(!sheet.open)returnTo=document.activeElement.id
+ back=cancel
+ sheet.className=kind
+ sheet.innerHTML=`<div class="row"><h2 id="heading" tabindex="-1">${title}</h2>${closeBtn}</div>`+body
+ on('close',back)
+ if(!sheet.open)sheet.showModal()
+ sheet.scrollTop=0;focus(first)
+}
+sheet.oncancel=e=>{e.preventDefault();back()}
+sheet.onkeydown=e=>{
+ if(e.key!=='Tab')return
+ const bs=[...sheet.querySelectorAll('button:enabled:not([tabindex="-1"]),input')],i=bs.indexOf(document.activeElement)
+ if(i<0||i===(e.shiftKey?0:bs.length-1)){e.preventDefault();bs.at(e.shiftKey?-1:0).focus()}
+}
+function welcome(){
+ modal('Welcome to Deskfit',`<p>See what fits on your desk before you buy.</p>
+ <div class="steps">${steps.map((s,i)=>`<span><b class="tint">${i+1}</b>${s}</span>`).join('<i></i>')}</div>
+ <div class="buttons row"><button id="begin" class="primary">Start with a desk</button><button id="load" class="soft">Import a setup</button></div>
+ <button id="skip" class="link">Skip and explore on my own</button>`,'begin','welcome',skip)
+ on('begin',begin);on('load',()=>files(welcome));on('skip',skip)
+}
+function skip(){seen=true;prefs();dismiss();focus('scene')}
+const lines=rows=>rows.map(([a,b])=>`<div class="line"><span>${a}</span><kbd>${b}</kbd></div>`).join('')
+const intro='Deskfit saves your setup only in this browser. No account, cookies or tracking.'
+function help(from=false){
+ modal('Help',`<div class="block row"><b>Getting started</b><button id="replay" class="tint end">${icon('reset')} Replay the guide</button></div>
+ <div class="grid"><div><h3>${icon(2)} Mouse</h3>${lines([['Move an object','Drag it'],['Turn the view','Drag empty space'],['Zoom','Scroll'],['Move the view','Right-drag']])}
+ </div><div><h3>${icon(1)} Keyboard · 3D view</h3>${lines([['Move selection 10 mm','Arrows'],['Rotate 15°','R'],['Remove / deselect','Delete / Esc'],['Undo / redo','Ctrl + Z / Ctrl + Y']])}
+ </div></div>
+ <p style="margin-top:10px">Turn the view with the arrow keys. With an object selected, use <b>Alt + arrows</b>.</p>
+ <div class="block"><div class="row"><b>Theme</b><div class="tabs end" role="radiogroup" aria-label="Theme" id="appearance">${['System','Light','Dark'].map(s=>`<button role="radio">${s}</button>`).join('')}</div></div>
+ <div class="row"><label for="glass">Reduce transparency</label><small id="system">On in system settings</small><button class="end" id="glass" role="switch"></button></div></div>
+ <div class="row" style="margin-top:16px"><p>${intro}<br>Keep a copy or start fresh from the File menu.</p><button id="privacy" class="link" style="white-space:nowrap">Privacy →</button></div>`,from?'privacy':'replay','help')
+ prefs()
+ for(let b of $('appearance').children){
+ b.onclick=()=>{theme=b.textContent;prefs()}
+ b.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault()
+ let next=/Right|Down/.test(e.key)?b.nextElementSibling||$('appearance').firstChild:b.previousElementSibling||$('appearance').lastChild
+ next.click();next.focus()}}
+ }
+ on('glass',()=>{opaque=!opaque;prefs()})
+ on('privacy',privacy);on('replay',begin)
+}
+function privacy(){
+ modal('Privacy',`<p style="margin-top:12px">${intro}</p>
+ <h3>What stays here</h3><p>Your desk, objects, alert settings and preferences stay in this browser. If saving fails, export before closing the tab.</p>
+ <h3>Keep a copy</h3><p>Choose <b>File → Export setup (.json)</b>. To open that file later, choose File → Import setup.</p>
+ <h3>Start fresh</h3><p>Choose <b>File → New setup → Start new</b>. Once saved, the empty desk replaces your current setup. You can undo this in the same tab. Preferences and any backup of an unreadable setup stay here.</p>
+ <h3>Remove all local data</h3><p>Close all Deskfit tabs. In your browser settings, clear site data for this site. Delete exported files separately.</p>
+ <div class="buttons row"><button id="back" class="soft">Back to Help</button></div>`,'heading','',()=>help(true))
+ on('back',back)
+}
+let step,checked,tab,items,sel,model,w,d,h,broken,failed,past,future,expanded,settings,bad
+function begin(){
+ seen=true;prefs();dismiss();step=1;checked=false;tab=0;panel('left',true);render();focus('m'+model);say(guide.innerText)
+}
+function leave(){step=0;render();focus('scene');say('Guide closed.')}
+function updateGuide(){
+ guide.hidden=!step
+ if(!step)return
+ let n=items.length
+ let text=step===1?'Choose a size in Desk, or keep the one you see.':
+ step===2?(!n?'Try a monitor, keyboard and mouse in Objects.':n>=3?'Your objects are here. Add another or check now.':n+' of 3 added. Add another or check now.'):
+ bad?'See what sticks out and by how much in Alerts. Try a change or keep this result.':
+ 'Check Alerts to see how your objects fit. Try another size to compare.'
+ if(checked)text=bad?'You found the limit. Try a change in Alerts or keep this result.':'Everything fits the dimensions you entered.'
+ let action=step===1?'Use this desk':step===2?n?'Check now':'':checked?'Done':'Show alerts'
+ let label=step+' of 3 · '+steps[step-1]
+ if(checked)label='✓ '+label
+ guide.innerHTML=`<div style="flex:1"><b class="link">${label}</b><p>${text}</p></div>${action?`<button class="tint" id="act">${action}</button>`:''}<button id="quit" aria-label="Exit guide" title="Exit guide">${icon('x')}</button>`
+ on('quit',leave)
+ if(action)on('act',()=>step===1?next():checked?leave():reveal())
+}
+function next(){
+ step=2;tab=1;expanded=true;panel('left',true);render();focus(items.length?'act':'add0');say(guide.innerText)
+}
+function reveal(){
+ if(step>1&&items.length&&!checked){step=3;checked=true;updateGuide();say('Guide complete. '+$('result').textContent)}
+ panel('right',true);focus('alerts');$('alerts').scrollIntoView({block:'start'})
+}
+function panel(id,show){
+ $(id).hidden=!show
+ $(id==='left'?'lt':'rt').setAttribute('aria-expanded',show)
+}
+on('lt',()=>panel('left',$('left').hidden));on('rt',()=>panel('right',$('right').hidden))
+on('help',()=>help());on('result',reveal)
+const desks=[['Compact desk',100,60],['Basic desk',120,60],['Standard desk',140,70],['Large desk',160,80],['Gaming desk',180,80],['Corner desk',160,140],['Corner desk large',180,160],['Custom size',140,70]]
+const types=['Monitor','Keyboard','Mouse','PC case','Desk mat','Monitor arm','Speakers','Desk lamp','Controller stand']
+const widths=[612,440,65,210,900,80,1150,170,110],depths=[190,140,120,420,360,170,200,170,100]
+const name=o=>types[o.t]+(items.filter(a=>a.t===o.t).length>1?' '+(items.slice(0,items.indexOf(o)).filter(a=>a.t===o.t).length+1):'')
+const item=(t,x,y)=>({t,x,y,r:0})
+function size(i){model=i;w=desks[i][1]*10;d=desks[i][2]*10;h=740}
+function state(){return structuredClone([items,sel,model,w,d,h,settings])}
+function edit(f,id){
+ past.push(state());future=[];f()
+ if(step>1&&!items.length){step=2;checked=false}
+ if(step===2&&items.length>=3&&items.length>past.at(-1)[0].length)step=3
+ render();if(id)focus(id)
+}
+function history(a,b,id){
+ if(!a.length)return
+ b.push(state());[items,sel,model,w,d,h,settings]=a.pop()
+ if(step>1&&!items.length){step=2;checked=false}else if(step===2&&items.length>=3)step=3
+ render();focus($(id).disabled?(id==='undo'?'redo':'undo'):id)
+}
+on('undo',()=>history(past,future,'undo'));on('redo',()=>history(future,past,'redo'))
+function pick(i,browse=false){
+ if(i===7){
+ modal('Custom size',`<form id="custom">${fields(['Width (cm)','Depth (cm)','Height (cm)'],[w/10,d/10,h/10],[80,50,60],[240,100,130])}<div class="row buttons"><button class="primary">Use this desk</button></div></form>`,'f0')
+ $('custom').onsubmit=e=>{e.preventDefault();let vals=values();dismiss();edit(()=>{model=7;[w,d,h]=vals.map(v=>v*10)},'m7');if(step===1)next()}
+ return}
+ if(model!==i)edit(()=>size(i),'m'+i)
+ if(step===1&&!browse)next()
+}
+function library(){
+ for(let [i,k] of ['desk','objects'].entries()){
+ $(k).setAttribute('aria-selected',tab===i);$(k).tabIndex=tab===i?0:-1
+ on(k,()=>{tab=i;library()})
+ $(k).onkeydown=e=>{if(/^Arrow(Left|Right)$/.test(e.key)){let j=i?'desk':'objects';$(j).click();focus(j)}}
+ }
+ $('library').setAttribute('aria-labelledby',tab?'objects':'desk')
+ if(!tab){
+ html('library',`<h2 style="margin-left:0">Choose your desk</h2><small style="margin-bottom:14px">Pick the model closest to yours.</small>
+ <div role="radiogroup" aria-label="Desk model" class="list">${desks.map(([s,x,y],i)=>{
+ let custom=i===7,corner=i===5||i===6,a=x*.23,b=y*.23
+ return `<button id="m${i}" class="model" role="radio" tabindex="${model===i?0:-1}" aria-checked="${model===i}" ${custom&&[5,6].includes(model)?'disabled':''}>
+ <svg aria-hidden="true" viewBox="0 0 56 44"><path transform="translate(${28-a/2} ${22-b/2})" d="M0 0H${a}V${b}${corner?'h-14V14':''}H0Z" fill="currentColor" fill-opacity=".12" stroke-width="1.4" stroke-dasharray="${custom?'3 2':'none'}"/></svg>
+ <span><b>${custom?model===7?w/10+' × '+d/10+' cm':s:x+' × '+y+' cm'}</b><small>${custom&&model!==7?[5,6].includes(model)?'Rectangular desks only':'Set your own size':s}</small></span>${model===i?'✓':''}</button>`}).join('')}</div>
+ <h3>Selected</h3><div class="card"><b>${desks[model][0]}, ${w/10} × ${d/10} cm</b><small>${w} × ${d} × ${h} mm</small></div>`)
+ desks.forEach((s,i)=>{
+ on('m'+i,()=>pick(i))
+ $('m'+i).onkeydown=e=>{
+ let j=({ArrowUp:i-1,ArrowLeft:i-1,ArrowRight:i+1,ArrowDown:i+1,Home:0,End:7})[e.key]
+ if(j!=null){e.preventDefault();j=(j+8)%8;if(j===7&&!$('m7').disabled)focus('m7');else pick(j===7?6:j,true)}
+ }})
+ return}
+ let n=items.length
+ html('library',`<h2><button id="expand" class="link" aria-expanded="${expanded}">${n?'Add an object':'Add your first object'} ${expanded?'⌃':'⌄'}</button></h2>
+ ${expanded?[['Essentials',0,3],['Computer',3,4],['Accessories',4,9]].map(([s,a,b])=>`<h3>${s}</h3><div class="list">${types.slice(a,b).map((t,j)=>`<button id="add${a+j}" aria-label="Add ${t}" ${n>=50?'disabled':''}>${icon(a+j)}${t}<b class="link end">＋</b></button>`).join('')}</div>`).join(''):''}
+ <h2>Objects on desk</h2><small>${n?n+' object'+(n>1?'s':'')+' on desk':'No objects yet.'}</small><div class="list">${items.map((o,i)=>`<button id="o${i}" aria-pressed="${i===sel}">${icon(o.t)}<span>${name(o)}<small>X ${o.x} · Y ${d-o.y} mm</small></span></button>`).join('')}</div>`)
+ on('expand',()=>{expanded=!expanded;library();focus('expand')})
+ if(expanded)types.forEach((t,i)=>on('add'+i,()=>add(i)))
+ items.forEach((o,i)=>on('o'+i,()=>select(i,'o'+i)))
+}
+function add(t){
+ let x=w/2,y=[130,420,420,235,405,85,155,100,440][t]
+ if(t===0&&items.some(o=>o.t===0))x=items.find(o=>o.t===0).x+630
+ if(t===2)x+=320
+ if([3,5,7,8].includes(t))x=140
+ let before=step;if(step===1)step=2
+ edit(()=>{items.push(item(t,x,y));sel=items.length-1},'add'+t)
+ say(types[t]+' added. '+(step!==before?guide.innerText:$('result').innerText))
+}
+function select(i,id='scene'){sel=i;render();focus(id)}
+function change(f){if(items[sel])edit(()=>f(items[sel]),'scene')}
+on('minus',()=>change(o=>o.r-=15));on('plus',()=>change(o=>o.r+=15))
+on('copy',()=>change(o=>{items.push({...o,x:o.x+widths[o.t]+10});sel=items.length-1}))
+on('delete',()=>change(()=>{items.splice(sel,1);sel=-1}))
+function issues(){
+ let rows=[]
+ items.forEach((o,i)=>{
+ let r=o.r*Math.PI/180,a=Math.abs(Math.cos(r)),b=Math.abs(Math.sin(r)),x=(widths[o.t]*a+depths[o.t]*b)/2,y=(depths[o.t]*a+widths[o.t]*b)/2
+ ;[x-o.x,o.x+x-w,y-o.y,o.y+y-d].forEach((m,k)=>{
+ if(m>1)rows.push({i,k,m:Math.ceil(m),text:name(o)+(o.t===6?' extend ':' extends ')+Math.round(m)+' mm past the '+['left','right','back','front'][k]+' edge of the desk.'})
+ })
+ })
+ return rows
+}
+function render(){
+ let n=items.length,rows=issues(),o=items[sel],v=rows.length;scene.setAttribute('aria-label','3D view of your desk.'+(o?' '+name(o)+' selected.':''))
+ bad=!!v
+ $('undo').disabled=!past.length;$('redo').disabled=!future.length
+ html('saved',broken?'':failed?"Couldn't save in this browser":'Saved in this browser')
+ $('saved').className=failed?'error':''
+ $('banner').hidden=!broken;html('start',n?'Save this setup':'Start new')
+ $('tools').hidden=!o;$('copy').disabled=n>=50
+ $('result').className='pill '+(bad?'error':n?'ok':'')
+ html('result',(!n?'◌ Nothing to check yet':bad?'⊗ Doesn\'t fit · '+v+' issue'+(v>1?'s':''):icon('check')+'It fits')+icon('down'))
+ html('props',`<span class="chip">${icon(o?.t)}</span><div><small>${o?'Selected':'Desk'}</small><b>${o?name(o):desks[model][0]}</b><small>${o?widths[o.t]+' × '+depths[o.t]:w+' × '+d+' × '+h} mm</small></div>`)
+ html('count',v)
+ html('cards',!n?'<div class="card" style="text-align:center"><h2 style="justify-content:center">Nothing to check yet</h2><small>Add an object to see if it fits.</small></div>':!bad?'<div class="card ok">✓ Everything fits.</div>':
+ rows.map(({i,k,m,text},j)=>{
+ let a=items[i],key=k<2?'x':'y',delta=k%2?-m:m
+ a[key]+=delta;let safe=items.length<=3&&!issues().some(r=>r.i===i)&&!items.some(b=>a!==b&&Math.abs(a.x-b.x)*2<widths[a.t]+widths[b.t]&&Math.abs(a.y-b.y)*2<depths[a.t]+depths[b.t]);a[key]-=delta
+ return `<article class="card"><div class="row"><b class="pill error">⊗ Doesn't fit</b><button class="link end" id="show${j}" aria-label="Show ${name(a)}">Show</button></div><p style="margin:10px 0">${text}</p>${safe?`<button class="tint" id="fix${j}">Move ${name(a)} ${['right','left','forward','back'][k]} ${m} mm</button>`:'Try a larger desk.'}</article>`
+ }).join(''))
+ rows.forEach(({i,k,m},j)=>{
+ on('show'+j,()=>{if(step>1)reveal();select(i);view(1)})
+ if($('fix'+j))on('fix'+j,()=>{if(step>1)reveal();edit(()=>items[i][k<2?'x':'y']+=k%2?-m:m,'alerts');say($('result').innerText)})
+ })
+ library();updateGuide();draw()
+}
+let angle,pitch,zoom,dx,dy,drag,snap=true,points=[],unit
+function view(i){
+ angle=i?0:.46;pitch=[.31,Math.PI/2,.055][i];zoom=1;dx=dy=0
+ $('top').setAttribute('aria-pressed',i===1);$('front').setAttribute('aria-pressed',i===2);draw()
+}
+;['reset','top','front'].forEach((id,i)=>on(id,()=>view(i)))
+on('snap',()=>{snap=!snap;$('snap').setAttribute('aria-pressed',snap);html('snap',snap?'✓ Snap':'Snap')})
+function draw(){
+ let c=scene.getContext('2d'),W=scene.clientWidth,H=scene.clientHeight
+ if(!W||!H||!w||!zoom)return
+ scene.width=W*2;scene.height=H*2;c.scale(2,2)
+ let S=Math.sin(angle),C=Math.cos(angle),P=Math.sin(pitch),Q=Math.cos(pitch),span=w*Math.abs(S)+d*Math.abs(C),high=items.length?490:0
+ unit=zoom*Math.min(W*.84/(w*Math.abs(C)+d*Math.abs(S)),H*.84/(span*P+(h+high)*Q),.55)
+ function pt(x,y,z=0){
+ x-=w/2;y-=d/2
+ let u=x*C-y*S,v=x*S+y*C
+ return [W/2+dx+u*unit,H/2+dy+(P*v-Q*(z+(h-high)/2))*unit]}
+ function poly(p,color,stroke){
+ c.beginPath();p.forEach(a=>c.lineTo(...a));c.closePath();c.fillStyle=color;c.fill()
+ if(stroke){c.lineWidth=2;c.strokeStyle=stroke;c.stroke()}}
+ function slab(x,y,a,b,z,t,color,r=0,edge,side='#33373e'){
+ let l=Math.cos(r),m=Math.sin(r)
+ function plane(z){return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>pt(x+(a*u*l-b*v*m)/2,y+(a*u*m+b*v*l)/2,z))}
+ let p=plane(z),q=plane(z+t)
+ for(let i=0;i<4;i++){let j=(i+1)%4
+ if(q[i][0]>q[j][0])poly([p[i],p[j],q[j],q[i]],side,edge)}
+ poly(q,color,edge)
+ }
+ let L=[5,6].includes(model),D=L?(model===5?600:700):d
+ c.save();c.filter='blur(12px)';slab(w/2,D/2,w*.95,D*.93,-h,0,'#0002');c.restore()
+ for(let x of [55,w-55])for(let y of [55,D-55]){
+ if(L&&x>w/2&&y>55)y=d-55
+ let p=pt(x,y,-h)
+ c.beginPath();c.ellipse(...p,unit*60,unit*18,0,0,7);c.fillStyle='#0002';c.fill()
+ c.lineWidth=unit*40;c.strokeStyle='#121318';c.beginPath();c.moveTo(...p);c.lineTo(...pt(x,y));c.stroke()}
+ let wood=c.createLinearGradient(W*.2,0,W*.8,H);wood.addColorStop(0,'#f8e6c6');wood.addColorStop(1,'#e7c68f')
+ slab(w/2,D/2,w,D,-25,25,wood,0,null,'#bb9969')
+ if(L)slab(w-D/2,(D+d)/2,D,d-D,-25,25,wood,0,null,'#bb9969')
+ points=[]
+ let errors=issues()
+ items.forEach((o,i)=>{
+ let {x,y,t}=o,r=o.r*Math.PI/180,a=widths[t],b=depths[t],edge=errors.some(e=>e.i===i)?'#cc3223':sel===i?'#1072ff':null
+ points.push(pt(x,y,t===0?300:20))
+ slab(x,y,a,b,1,1,'#0001',r,edge)
+ if(t===0){
+ slab(x,y,260,185,3,14,'#555964',r);slab(x,y,44,32,12,278,'#151921',r)
+ let g=c.createLinearGradient(...pt(x-210,y,470),...pt(x+180,y,116))
+ ;['#132c6c','#1384c6','#76e4ec','#1377a3','#092359'].forEach((v,i)=>g.addColorStop(i/4,v))
+ slab(x,y,a,30,125,350,'#242a3b',r,edge||'#0d111a',g)
+ }else if(t===1){
+ slab(x,y,a,b,3,21,'#e4e6ed',r,edge)
+ for(let j=0;j<5;j++)for(let k=0;k<19;k++){
+ let u=k*22-198,v=j*24-48
+ slab(x+u*Math.cos(r)-v*Math.sin(r),y+u*Math.sin(r)+v*Math.cos(r),18,18,24,4,'#fff',r)}
+ }else if(t===6){for(let u of [-500,500])slab(x+u,y,150,200,2,260,'#424857',0,edge)}
+ else slab(x,y,a,b,2,[0,0,36,450,5,370,0,390,125][t],'#505867',r,edge,'#222630')
+ })
+}
+new ResizeObserver(draw).observe(scene)
+scene.oncontextmenu=e=>e.preventDefault()
+scene.onpointerdown=e=>{
+ scene.focus();scene.setPointerCapture(e.pointerId)
+ let i=points.findLastIndex(([x,y],j)=>Math.hypot(x-e.offsetX,y-e.offsetY)<Math.max(20,widths[items[j].t]*unit*.45))
+ drag={x:e.clientX,y:e.clientY,i:e.button?-1:i,pan:e.button,old:state()}
+ if(!e.button)select(i)
+}
+scene.onpointermove=e=>{
+ if(!drag)return
+ let x=e.clientX-drag.x,y=e.clientY-drag.y;drag.x+=x;drag.y+=y
+ if(drag.i>=0){
+ let o=items[drag.i]
+ o.x+=Math.round((x*Math.cos(angle)+y*Math.sin(angle)/Math.sin(pitch))/unit)
+ o.y+=Math.round((y*Math.cos(angle)/Math.sin(pitch)-x*Math.sin(angle))/unit)
+ }else if(drag.pan){dx+=x;dy+=y}
+ else{angle+=x/160;pitch=Math.max(.06,Math.min(1.57,pitch+y/160))}
+ draw()
+}
+scene.onlostpointercapture=()=>{
+ if(drag?.i>=0){
+ let o=items[drag.i]
+ if(snap&&JSON.stringify(items)!==JSON.stringify(drag.old[0])){o.x=Math.round(o.x/10)*10;o.y=Math.round(o.y/10)*10}
+ if(JSON.stringify(items)!==JSON.stringify(drag.old[0])){past.push(drag.old);future=[];render()}}
+ drag=null
+}
+scene.onwheel=e=>{e.preventDefault();zoom=Math.max(.5,Math.min(2,zoom*(e.deltaY<0?1.1:.91)));draw()}
+scene.onkeydown=e=>{
+ let k=e.key,a={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[k]
+ if(a){
+ e.preventDefault();let [x,y]=a,m=e.shiftKey?1:e.ctrlKey?100:10
+ if(sel>=0&&!e.altKey)change(o=>{o.x+=x*m;o.y+=y*m})
+ else if(e.shiftKey){dx+=x*15;dy+=y*15}
+ else{angle+=x*.26;pitch=Math.max(.06,Math.min(1.57,pitch-y*.17))}
+ draw()
+ }else if(k==='Escape')select(-1)
+ else if(k==='Delete'&&sel>=0)$('delete').click()
+ else if(!e.ctrlKey&&!e.metaKey&&k.toLowerCase()==='r')$(e.shiftKey?'minus':'plus').click()
+ else if(['0','1','2'].includes(k)&&!e.ctrlKey&&!e.metaKey)view(+k)
+}
+const defaults=[70,100,150]
+const fields=(labels,nums,mins,maxs)=>labels.map((s,i)=>`<label class="line">${s}<input id="f${i}" required type="number" min="${mins[i]}" max="${maxs[i]}" value="${nums[i]}"></label>`).join('')
+const values=()=>[0,1,2].map(i=>+$('f'+i).value)
+on('settings',()=>{
+ modal('Alert settings',`<form id="form">${fields(['Maximum desk occupancy (%)','Comfort margin (depth, mm)','Free space in front of keyboard (mm)'],settings,[10,0,0],[100,500,500])}<div class="buttons row"><button id="defaults" type="button">Reset to defaults</button><button type="button" id="cancel">Cancel</button><button class="primary">Save</button></div></form>`,'f0')
+ on('defaults',()=>defaults.forEach((v,i)=>$('f'+i).value=v));on('cancel',dismiss)
+ $('form').onsubmit=e=>{e.preventDefault();let v=values();dismiss();edit(()=>settings=v,'settings');say('Alert settings saved.')}
+})
+function menu(open){
+ $('menu').hidden=!open;$('file').setAttribute('aria-expanded',open)
+ focus(open?'fresh':'file')
+}
+on('file',()=>menu($('menu').hidden))
+document.addEventListener('pointerdown',e=>{if(!$('menu').hidden&&!$('file').parentNode.contains(e.target))menu(false)})
+document.onkeydown=e=>{
+ if(sheet.open)return
+ if(!$('menu').hidden){
+ if(e.key==='Escape'||e.key==='Tab')menu(false)
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+ e.preventDefault();let b=$('menu').children
+ b[([...b].indexOf(e.target)+(e.key==='ArrowUp'?2:1))%3].focus()}
+ return}
+ if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){
+ e.preventDefault();$(e.shiftKey||e.key==='y'?'redo':'undo').click()}
+}
+function saved(fit=true){return fit?[item(0,700,130),item(1,650,420),item(2,990,420)]:[item(0,350,130),item(0,1160,130),item(1,620,420)]}
+function confirmFile(load,cancel=dismiss){
+ modal(load?'Replace current setup?':'Start a new setup?',`<p>Your current setup will be replaced. Export it first if you want to keep it.</p><div class="row buttons"><button id="first">Export first</button><button class="soft" id="cancel">Cancel</button><button class="primary" id="yes">${load?'Replace setup':'Start new'}</button></div>`,'cancel','',cancel)
+ on('first',()=>html('first','Setup exported.'));on('cancel',back)
+ on('yes',()=>{dismiss();seen=true;prefs();step=0;broken=false;edit(()=>{size(2);settings=defaults;items=load?saved():[];sel=-1},'file');say(load?'Setup imported.':'New setup created.')})
+}
+function files(cancel=dismiss){
+ modal('Import a setup','<p>Choose an example file.</p><div id="invalid" role="alert" class="error"></div><div class="row buttons"><button class="soft" id="cancel">Cancel</button><button id="invalidFile">Unreadable.json</button><button class="primary" id="valid">Desk.json</button></div>','valid','',cancel)
+ on('cancel',back);on('valid',()=>confirmFile(true,cancel));on('invalidFile',()=>html('invalid',"This file isn't a valid setup. Choose another file."))
+}
+on('fresh',()=>{menu(false);confirmFile(false)})
+on('export',()=>{menu(false);say('Setup exported.');html('saved','Setup exported.')})
+on('import',()=>{menu(false);files()});on('choose',()=>files())
+on('start',()=>{broken=false;render();focus('file')})
+function start(i){
+ if(sheet.open)dismiss()
+ $('menu').hidden=true;$('file').setAttribute('aria-expanded',false);document.activeElement.blur();size(2);past=[];future=[];settings=defaults;sel=-1;checked=false;expanded=true
+ broken=i===8;failed=i===10;step=[0,1,2,3,3][i]||0;tab=+(step>1||i===9)
+ items=i>=3&&i<=7?saved(i!==4):[]
+ if(i===9)items=saved(false).concat(item(2,1040,480),item(3,180,270),item(4,720,450),item(6,940,140),item(7,110,520),item(8,1320,490),item(8,1430,490))
+ panel('left',innerWidth>=1024);panel('right',innerWidth>=1024)
+ if(!snap)$('snap').click()
+ view(0);render()
+ for(let id of ['left','right'])$(id).scrollTop=0
+ if(i===0){welcome();draw()}
+ if(i===1)focus('m2');if(i===3||i===4)focus('result')
+ if(i===2)focus('add0')
+ if(i===5||i===6){focus('help');help();if(i===6)privacy()}
+ scene.hidden=i>=11;html("lost","");draw();if(i>=11){
+ html('lost',i===11?'<div role="status">Loading 3D scene…<div role="progressbar" aria-label="Loading" style="height:6px;border-radius:4px;background:var(--blue)"></div></div>':'<div role="alert" class="card"><h2 id="loss" tabindex="-1">The 3D view stopped</h2><p>The graphics connection was lost. Try again to restore your desk.</p><button id="retry" class="tint">Try again</button></div>')
+ if(i===12){focus('loss');on('retry',()=>{html('lost','');scene.hidden=false;draw();focus('scene')})}
+ }
+}
+function returning(){return seen}prefs()
+</script>
+</template>
+<script>
+const frame=document.querySelector('iframe'),app=frame.contentWindow,cases=document.querySelector('#cases')
+const restart=()=>app.start(cases.selectedIndex)
+frame.onload=()=>{if(app.returning())cases.selectedIndex=7;restart()}
+frame.srcdoc='<!doctype html><html lang="en"><title>Deskfit</title>'+document.querySelector('template').innerHTML
+cases.onchange=restart
+document.querySelector('#restart').onclick=restart
+document.querySelector('#theme').onclick=()=>app.toggle()
+</script>
+<!-- Intégration : conserver StudioShell, SceneOverlay, les commandes et les résultats de documentFit.
+Scène et stockage simulés. Les scénarios forcent l’état de départ. Ne pas reprendre le calcul illustratif.
+Contrastes clair / sombre : texte carte 17.01 / 12.80, secondaire 7.40 / 8.30, accent teinté 6.37 / 8.06,
+bouton principal 5.60, succès 5.05 / 8.02, alerte 5.97 / 7.04, actions restauration 12.20 / 8.32.
+Déclencheur | Élément | Propriété | De → à | Durée | Courbe | Délai | Mouvement réduit
+Appui | bouton | échelle | 1 → .97 | fast 120 ms | spring | 0 | fixe
+Ouverture, fermeture | fenêtre | visibilité | masquée ↔ visible | 0 ms | aucune | 0 | immédiat
+Action validée | guide | contenu | étape → suivante | 0 ms | aucune | 0 | immédiat
+Préférence | Studio | couleurs, flou | ancien → nouveau | 0 ms | aucune | 0 | immédiat
+-->
+</html>
