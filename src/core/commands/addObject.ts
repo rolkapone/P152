@@ -24,6 +24,7 @@ export function addObject(
   now: string,
   selectedId: string | null = null,
   automaticIds?: ReadonlySet<string>,
+  options: { readonly allowOverflow?: boolean } = {},
 ): Result<SetupV1, AddObjectError> {
   if (setup.objects.length >= MAX_OBJECTS) return err("limit");
   if (
@@ -61,7 +62,7 @@ export function addObject(
     )
       mountIndex = index;
   }
-  const plan = planAddition(desk, spec, scene, mountIndex, canMove);
+  const plan = planAddition(desk, spec, scene, mountIndex, canMove, options.allowOverflow);
   if (!plan) return err("noRoom");
   if (plan.spacingMm !== undefined) params["spacing"] = plan.spacingMm;
   if (plan.reachMm !== undefined) params["reach"] = plan.reachMm;

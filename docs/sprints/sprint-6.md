@@ -1,6 +1,6 @@
 # Sprint 6 — Voir ce qui ne rentre pas, et quoi faire
 
-**13 pts en préparation** ([décision 73](../decisions.md)). Aucune dépense. Le code commence après l’accord du PO sur la maquette.
+**13 pts engagés le 2 janvier 2027** ([décisions 73 et 76](../decisions.md)). Aucune dépense.
 
 **Objectif.** L’utilisateur voit ce qui bloque, de combien de millimètres, et applique une solution en un clic ([décision 72](../decisions.md)).
 
@@ -17,7 +17,7 @@
 - GPT code. Claude rédige les consignes, relit, teste et ouvre les PR.
 - US-014 et US-015 partagent le moteur `core/fit` ([ADR-3D-06](../architecture/ADR-3D-06.md)) et se suivent. Elles ne changent rien à l’écran.
 - US-017 branche le moteur à l’interface. C’est à ce moment que l’ajout cesse d’être refusé faute de place.
-- Conception soumise au PO avant le code : [maquette](../design/ui/maquettes/US-017.html), [UX](../design/ux/stories/US-017.md).
+- Conception validée avant le code : [maquette](../design/ui/maquettes/US-017.html), [UX](../design/ux/stories/US-017.md).
 
 ## Points à surveiller
 
@@ -30,6 +30,6 @@
 
 | Story | Statut | Cycles | PR |
 |---|---|---|---|
-| US-014 | TODO | 0 / 3 | — |
+| US-014 | IN PROGRESS | 0 / 3 | — |
 | US-015 | TODO | 0 / 3 | — |
-| US-017 | TODO (maquette à valider) | 0 / 3 | — |
+| US-017 | TODO | 0 / 3 | — |

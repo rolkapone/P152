@@ -3,6 +3,7 @@ export * from "./result";
 export * from "./schema";
 export * from "./catalog";
 export * from "./geometry";
+export * from "./fit";
 export { createSnap } from "./snap";
 export * from "./io";
 export * from "./commands";
