@@ -52,3 +52,7 @@ Le plus long test : environ 30 s ; marge de plus de 3x sur le timeout de 90 s. D
 - Vérification (image épinglée, `--cpus=2 --memory=7g --ipc=host`, `CI=1`) : `desk.spec.ts --repeat-each=5` 60/60 ; suite complète 122/122 en 17,0 min.
 - Réserve : 17 min de tests pour une limite de job de 30 min ; surveiller la marge si la suite grossit (à répartir en shards).
 - 2e échec du run 41219672393 (autre test) : `shell.spec.ts:104` (UX-6, 1920) `toBeHidden` du panneau resté « visible » 15 s alors que `data-open="false"`. Cause : le test agissait pendant la construction de la scène ; sans frame, la transition de `visibility` (retardée) ne se termine pas. Correction : `waitForScene` avant le clic et après le rechargement. Vérifié : `shell.spec.ts --repeat-each=5` 150/150 ; suite complète 122/122 (17,8 min).
+
+## Sprint 7 : huit lots et rendu local sur la carte graphique
+- Mesure sur la PR #80 : 969, 878 et 684 s pour les trois lots, contre 74 s au plus pour les autres jobs. Le découpage passe de trois à huit lots, sans retirer de test ni changer de délai.
+- En local, `E2E_GPU=1` rend la scène sur la carte graphique et `E2E_PORT` donne un port par dossier de travail. Sans port distinct, `reuseExistingServer` testerait le build d’un autre dossier. La CI reste la référence, en rendu logiciel.
