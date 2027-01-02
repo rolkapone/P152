@@ -121,6 +121,7 @@ Une ligne par décision, numérotation d'origine conservée (1 à 36 : ancien `b
 | 78 | 2027-01-02 | **Sprint 7 engagé et maquette validée** : US-013, US-019, US-018, US-016, US-024, soit 14 pts. Dupliquer passe par le bouton, Ctrl+D reste au navigateur. Un seul historique : « Undo » n’apparaît dans Alerts que si la dernière action est une solution. Conseil de distance entre la dalle et le bord avant : 450 mm jusqu’à 24″, 500 mm jusqu’à 32″, 600 mm au-delà, sans effet sur le verdict. | [Maquette](design/ui/maquettes/sprint-7.html), [Sprint 7](sprints/sprint-7.md) |
 | 79 | 2027-01-02 | **Sprint 7 validé** : US-013, US-019, US-018, US-016 et US-024, soit 14 / 14 pts. Le MVP atteint 88 / 99 pts. | [Sprint 7](sprints/sprint-7.md#revue) |
 | 80 | 2027-01-02 | **Sprint 8 engagé** : US-025, US-020, US-022, SEC-04, SEC-03b et SEC-05, soit 11 pts. Aucun code d’écran avant la maquette validée. La mise en ligne demande un accord séparé. | [Sprint 8](sprints/sprint-8.md) |
+| 81 | 2027-01-02 | **Maquette du Sprint 8 validée.** L’accueil s’affiche en bas et laisse voir le bureau. Le guide passe à la vérification après trois objets, ou dès le premier sur demande. L’étiquette « Error » des alertes devient « Doesn't fit » dans toute l’app. | [Maquette](design/ui/maquettes/sprint-8.html) |
 
 ## Questions ouvertes (long terme, non bloquantes)
 Voir [backlog.md](backlog.md).

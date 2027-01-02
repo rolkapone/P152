@@ -1,6 +1,6 @@
 # Sprint 8 — Accueillir, expliquer, et pouvoir publier
 
-**11 pts engagés le 2 janvier 2027** ([décision 80](../decisions.md)). Dernier sprint du MVP. Aucune dépense.
+**11 pts engagés le 2 janvier 2027** ([décision 80](../decisions.md)), d’après la [maquette validée](../design/ui/maquettes/sprint-8.html) ([décision 81](../decisions.md)). Dernier sprint du MVP. Aucune dépense.
 
 **Objectif.** Quelqu’un qui découvre Deskfit comprend quoi faire sans notice, sait où sont ses données, et l’app est prête à être mise en ligne.
 
@@ -18,7 +18,7 @@
 ## Méthode
 
 - GPT code. Claude rédige les consignes, relit, teste et ouvre les PR. Un GPT qui n’a pas écrit le code relit chaque story.
-- US-022 n’a pas d’écran : elle avance pendant la conception. US-025, US-020 et SEC-04 attendent la maquette validée.
+- US-022 n’a pas d’écran : elle avance pendant la conception. US-020 suit US-025, qui fournit l’aide et les préférences.
 
 ## Points à surveiller
 
@@ -32,8 +32,8 @@
 | Story | Statut | Cycles | PR |
 |---|---|---|---|
 | US-022 | IN PROGRESS | 0 / 3 | — |
-| US-025 | DESIGN | 0 / 3 | — |
-| SEC-04 | DESIGN | 0 / 3 | — |
-| US-020 | DESIGN | 0 / 3 | — |
-| SEC-03b | TODO | 0 / 3 | — |
+| US-025 | IN PROGRESS | 0 / 3 | — |
+| SEC-04 | IN PROGRESS | 0 / 3 | — |
+| US-020 | TODO | 0 / 3 | — |
+| SEC-03b | IN PROGRESS | 0 / 3 | — |
 | SEC-05 | TODO | 0 / 3 | — |

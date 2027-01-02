@@ -6,7 +6,7 @@ Mis à jour le 2027-01-02, Sprint 7 validé. Lire ce fichier en premier, puis un
 
 **[Sprint 8](sprints/sprint-8.md) · 11 pts** : US-025 (2), US-020 (3), US-022 (3), SEC-04 (1), SEC-03b (1), SEC-05 (1). Le MVP est à **88 / 99 pts** (11 restants). Le [Sprint 7](sprints/sprint-7.md) est validé (14 / 14 pts).
 
-**Prochaine étape** — maquette d’US-025, US-020 et SEC-04, à valider par le PO avant tout code d’écran. US-022 avance en parallèle. La mise en ligne (SEC-03b, puis SEC-05) attend son accord explicite. L’[ordre du backlog fonctionnel](backlog.md#ordre-du-backlog-fonctionnel) suit les [décisions 64, 67 et 73](decisions.md).
+**Prochaine étape** — code d’US-025 et SEC-04, puis d’US-020, d’après la maquette validée ([décision 81](decisions.md)). US-022 et la préparation de SEC-03b avancent en parallèle. La mise en ligne (SEC-03b, puis SEC-05) attend son accord explicite. L’[ordre du backlog fonctionnel](backlog.md#ordre-du-backlog-fonctionnel) suit les [décisions 64, 67 et 73](decisions.md).
 
 ## Stories
 | Story | Statut | Voie | Prochain agent | PR |
