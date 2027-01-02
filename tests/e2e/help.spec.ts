@@ -196,12 +196,13 @@ for (const scheme of ["light", "dark"] as const) {
       const other = scheme === "light" ? "dark" : "light";
       const otherName = other === "dark" ? "Dark" : "Light";
       const frames = () => page.evaluate(() => window.__p152perf!.frames);
-      const first = await frames();
       await open(page);
+      const first = await frames();
       await page.emulateMedia({ colorScheme: other });
       await expect(html).toHaveCSS("color-scheme", other);
-      await expect.poll(() => backdrop(page)).toBe(other);
+      // Before backdrop(): its capture draws a frame by itself and would hide a missing redraw.
       await expect.poll(frames).toBeGreaterThan(first);
+      await expect.poll(() => backdrop(page)).toBe(other);
       await expect(radio(page, "System")).toBeFocused();
       await page.emulateMedia({ colorScheme: scheme });
       await expect.poll(() => backdrop(page)).toBe(scheme);

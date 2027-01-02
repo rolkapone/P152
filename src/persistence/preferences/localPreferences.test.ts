@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createLocalPreferences,
@@ -157,3 +158,27 @@ it("the external prepaint script uses exactly the two display keys", () => {
     PREFERENCE_KEYS.reduceTransparency,
   ]);
 });
+
+// The script runs before the bundle and cannot import it. Both readers must agree on any content.
+it.each([null, "", "light", "dark", "system", "DARK", " dark", "1", "0", "true", "<b>"])(
+  "the prepaint script and the application read %j the same way",
+  (value) => {
+    const root = document.documentElement;
+    delete root.dataset["theme"];
+    root.classList.remove("no-glass");
+    window.localStorage.clear();
+    if (value !== null)
+      for (const key of [PREFERENCE_KEYS.theme, PREFERENCE_KEYS.reduceTransparency])
+        window.localStorage.setItem(key, value);
+    runInNewContext(readFileSync("public/appearance.js", "utf8"), {
+      document,
+      localStorage: window.localStorage,
+    });
+    const { theme, reduceTransparency } = createLocalPreferences().load();
+    expect(root.dataset["theme"] ?? "system").toBe(theme);
+    expect(root.classList.contains("no-glass")).toBe(reduceTransparency);
+    delete root.dataset["theme"];
+    root.classList.remove("no-glass");
+    window.localStorage.clear();
+  },
+);
