@@ -31,7 +31,7 @@
 
 | Story | Statut | Cycles | PR |
 |---|---|---|---|
-| US-022 | IN PROGRESS | 0 / 3 | — |
+| US-022 | MERGÉ, dix passages Docker à faire | 2 / 3 | [PR 91](https://github.com/rolkapone/P152/pull/91) |
 | US-025 | IN REVIEW | 1 / 3 | — |
 | SEC-04 | IN REVIEW | 1 / 3 | — |
 | US-020 | IN REVIEW | 1 / 3 | — |

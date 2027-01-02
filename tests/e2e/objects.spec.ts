@@ -1,23 +1,9 @@
-import { expect, test, type Page } from "./fixtures";
+import { expect, test } from "./fixtures";
 import { deskRect, expectDeskInFreeZone } from "./helpers/framing";
-import { PERF_BUDGET, waitForScene } from "./helpers/perf";
+import { expectIdle, PERF_BUDGET, waitForScene } from "./helpers/perf";
 
 // Keep CI short under SwiftShader. QA runs the same check for all 100 cycles on a free GPU.
 const cycles = process.env["P152_OBJECT_CYCLES"] === "100" ? 100 : 1;
-
-// Observe browser refreshes. Any continuous invalidate() keeps this check red.
-async function expectIdle(page: Page) {
-  await expect
-    .poll(() =>
-      page.evaluate(async () => {
-        const probe = window.__p152perf!;
-        const frames = probe.frames;
-        for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
-        return probe.frames - frames;
-      }),
-    )
-    .toBe(0);
-}
 
 test("the five models render on demand, batch duplicates and release their GPU resources", async ({
   page,

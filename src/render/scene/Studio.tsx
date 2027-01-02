@@ -98,6 +98,7 @@ export function Studio({ config, theme, tier }: StudioProps) {
       <primitive object={keyTarget} position={lighting.key.target} />
       <directionalLight
         key={tier.mapSize}
+        name="studio-key"
         ref={setupKey}
         color={lighting.key.color}
         intensity={lighting.key.intensity}

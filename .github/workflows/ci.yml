@@ -450,14 +450,17 @@ jobs:
       - run: pnpm build:e2e
         if: steps.scope.outputs.docs_only != 'true'
       # Navigateurs fournis par l'image (aucun cache navigateur utile) ; le store pnpm est deja cache par setup-node.
-      - run: pnpm test:e2e --shard="$SHARD/8"
+      # Firefox seul utilise le serveur X virtuel (WebGL2 logiciel). Un parcours dans les huit lots.
+      - run: xvfb-run -a pnpm test:e2e --shard="$SHARD/8"
         if: steps.scope.outputs.docs_only != 'true'
         env:
           SHARD: ${{ matrix.shard }}
+          E2E_MIN_FPS: ${{ vars.E2E_MIN_FPS || '0.25' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.scope.outputs.docs_only != 'true'
         with:
           name: playwright-report-${{ matrix.shard }}
+          # Inclut les PNG de référence et fps-20.json, même en cas d'échec du seuil.
           path: |
             playwright-report
             test-results

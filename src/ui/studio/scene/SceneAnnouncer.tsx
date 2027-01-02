@@ -292,7 +292,11 @@ export function SceneAnnouncer() {
               ? t("move.follows", { name: names.get(item.mount.parentId) })
               : t("properties.stand")
             : desk && (old.transform.x !== x || old.transform.z !== z)
-              ? t("move.placed", { name, x: x + desk.widthMm / 2, y: desk.depthMm / 2 - z })
+              ? t("move.placed", {
+                  name,
+                  x: Math.round(x + desk.widthMm / 2),
+                  y: Math.round(desk.depthMm / 2 - z),
+                })
               : t("alerts.changed", { name });
         say(withVerdict(change));
         return;
