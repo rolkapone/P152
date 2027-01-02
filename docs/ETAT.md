@@ -6,7 +6,7 @@ Mis à jour le 2027-01-02, Sprint 5 validé. Lire ce fichier en premier, puis un
 
 **[Sprint 6](sprints/sprint-6.md) · 13 pts** : US-014 (3), US-015 (5), US-017 (5). Le MVP est à **61 / 99 pts** (38 restants). Le [Sprint 5](sprints/sprint-5.md) est validé (15 / 15 pts).
 
-**Prochaine étape** — fusionner US-017, puis revue de sécurité des Sprints 5 et 6 et revue du Sprint 6 avec le PO. L’[ordre du backlog fonctionnel](backlog.md#ordre-du-backlog-fonctionnel) suit les [décisions 64, 67 et 73](decisions.md).
+**Prochaine étape** — [revue du Sprint 6](sprints/sprint-6.md#revue) avec le PO, puis plan du Sprint 7. L’[ordre du backlog fonctionnel](backlog.md#ordre-du-backlog-fonctionnel) suit les [décisions 64, 67 et 73](decisions.md).
 
 ## Stories
 | Story | Statut | Voie | Prochain agent | PR |
@@ -31,7 +31,7 @@ Mis à jour le 2027-01-02, Sprint 5 validé. Lire ce fichier en premier, puis un
 | US-011 panneau de propriétés | DONE (S5) | STANDARD | — | [#69](https://github.com/rolkapone/P152/pull/69) |
 | US-012 déplacement à la souris | DONE (S5) | STANDARD | — | [#70](https://github.com/rolkapone/P152/pull/70), [#71](https://github.com/rolkapone/P152/pull/71) |
 | US-014 débordement, US-015 chevauchements | DONE (S6) | STANDARD | revue de sprint | — |
-| US-017 affichage | IN REVIEW (S6) | STANDARD | CI, puis fusion | — |
+| US-017 affichage | DONE (S6) | STANDARD | revue de sprint | — |
 | Autres ouvertes (SEC-03b, SEC-04, SEC-05, SEC-06 reste, US-013, US-016, US-018 à US-025) | TODO | à attribuer | Scrum Master | — |
 
 Le [backlog](backlog.md) recense aussi les 16 points du Sprint 1 (US-001 à US-004 et SEC-01) et renvoie à chaque fiche.

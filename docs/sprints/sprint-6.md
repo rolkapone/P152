@@ -32,4 +32,36 @@
 |---|---|---|---|
 | US-014 | DONE | 0 / 3 | [#75](https://github.com/rolkapone/P152/pull/75) |
 | US-015 | DONE | 0 / 3 | [#76](https://github.com/rolkapone/P152/pull/76) |
-| US-017 | IN REVIEW | 0 / 3 | — |
+| US-017 | DONE | 1 / 3 | [#77](https://github.com/rolkapone/P152/pull/77) |
+
+## Démo pour la revue
+
+1. À la racine du projet, lancer `pnpm dev`, puis ouvrir l’adresse affichée dans un navigateur de bureau.
+2. Choisir le bureau de 100 × 60 cm. Dans « Objects », ajouter Monitor, Keyboard, puis un deuxième Monitor.
+3. Lire le verdict, cliquer dessus, puis sur « Show ».
+4. Appliquer une solution, vérifier le résultat, puis « Undo ».
+5. Saisir le clavier et le déplacer hors du bureau : la zone qui dépasse se hachure en direct.
+
+## Mesures
+
+- Tests unitaires : 1 183 réussis. Tests navigateur des alertes et de l’ajout d’objets : 54 réussis en 1366 et 1920 px, deux thèmes, clavier, axe, reflow à 200 %. Les 102 autres parcours réussissent en 1366 px.
+- Glisser avec 20 objets et des alertes : environ 238 images/s sur RTX 5070, recalcul de 0,5 ms au plus.
+- Calcul des solutions : jusqu’à 5 ms par alerte avec 50 objets, fait au repos et seulement pour les alertes visibles.
+- Poids : index 200,9 kB gz sur 215, SceneCanvas 269,8 sur 310 ([ADR-APP-11](../architecture/ADR-APP-11.md)).
+- Sécurité des Sprints 5 et 6 : **PASS**, aucun constat. Revue du diff `1ef204a..504e191` par GPT, en lecture seule, en plus des contrôles de la CI.
+- Non vérifié : lecteur d’écran réel, zoom natif du navigateur, ordinateur de milieu de gamme.
+
+## Revue
+
+En attente de la validation du PO.
+
+## Rétro
+
+**Ce qui a marché.** La maquette validée avant le code a évité tout aller-retour sur l’aspect. L’essai d’un petit bureau avec 10 objets a montré un excès de marques que les captures prévues ne couvraient pas.
+
+**Difficultés.** Au-delà de trois erreurs, les marques se superposaient. Seul l’objet sélectionné garde maintenant ses hachures et ses cotes. Quelques phrases anglaises étaient incorrectes avec « Speakers » ou des objets numérotés.
+
+| Action pour le Sprint 7 | Responsable |
+|---|---|
+| Essayer chaque écran avec un cas chargé, en plus des cas de la maquette. | QA |
+| Relire les textes avec des noms au pluriel et des objets numérotés. | UX |
