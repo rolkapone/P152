@@ -8,9 +8,9 @@
 
 | Ordre | Story | Voie | Points | Résultat vérifiable |
 |---|---|---|---:|---|
-| 1 | [US-014](../stories/US-014.md) [3D] | STANDARD | 3 | Un objet qui dépasse est mesuré, avec le côté et les mm. |
-| 2 | [US-015](../stories/US-015.md) [3D] | STANDARD | 5 | Chevauchements, bureau trop plein et place devant le clavier sont détectés. |
-| 3 | [US-017](../stories/US-017.md) [UI][3D] | STANDARD | 5 | Verdict, liste des problèmes, objets surlignés et solutions en un clic. |
+| 1 | [US-014](../archive/stories/US-014.md) [3D] | STANDARD | 3 | Un objet qui dépasse est mesuré, avec le côté et les mm. |
+| 2 | [US-015](../archive/stories/US-015.md) [3D] | STANDARD | 5 | Chevauchements, bureau trop plein et place devant le clavier sont détectés. |
+| 3 | [US-017](../archive/stories/US-017.md) [UI][3D] | STANDARD | 5 | Verdict, liste des problèmes, objets surlignés et solutions en un clic. |
 
 ## Méthode
 
@@ -53,7 +53,7 @@
 
 ## Revue
 
-En attente de la validation du PO.
+**Sprint validé par le PO le 2 janvier 2027** ([décision 77](../decisions.md)) : 13 / 13 pts.
 
 ## Rétro
 
