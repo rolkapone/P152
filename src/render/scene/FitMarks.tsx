@@ -1,7 +1,13 @@
 import type { TFunction } from "i18next";
 import { Vector3 } from "three";
 import { deskOutline, evaluateFit, type DeskSpec, type PointMm, type FitAlert } from "../../core";
-import { documentFit, useSetupDocument, useShellLayout, type SceneObject } from "../../state";
+import {
+  documentFit,
+  useSetupDocument,
+  useShellLayout,
+  usedPercent,
+  type SceneObject,
+} from "../../state";
 import { STAND_PLATE_MM } from "../generators/monitor";
 import styles from "./FitMarks.module.css";
 
@@ -110,7 +116,7 @@ export function createFitDisplay(
         a.code === "deskDepth"
           ? t("alerts.depthBadge", { gap: Math.round(a.mm) })
           : a.code === "occupancy"
-            ? t("alerts.used", { used: Math.round(a.fraction * 100) })
+            ? t("alerts.used", { used: usedPercent(a) })
             : a.code === "keyboardClearance"
               ? t("alerts.free", { mm: Math.round(a.mm) })
               : t("properties.mm", { value: Math.round(a.mm) });

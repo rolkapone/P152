@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type ComponentProps,
 } from "react";
 import type { PositionPreview } from "../../state";
 import { Input } from "react-aria-components";
@@ -49,7 +50,114 @@ function readMm(text: string): number | null {
 
 type Modifiers = { ctrlKey: boolean; shiftKey: boolean };
 
-export function NumberField(props: DeskField | PropertyField) {
+interface DraftField extends Omit<Bounds, "step"> {
+  readonly draft: string;
+  readonly value: number | null;
+  readonly unit: "mm" | "percent";
+  readonly rangeError: string;
+  readonly onDraft: (text: string) => void;
+  readonly onSubmit: () => void;
+}
+
+function readDecimal(raw: string) {
+  return /^\d+(?:[.,]\d+)?$/.test(raw.trim()) ? Number(raw.replace(",", ".")) : null;
+}
+
+function NumberBox({
+  id,
+  unit,
+  invalid,
+  ...input
+}: ComponentProps<typeof Input> & {
+  id: string;
+  unit: string;
+  invalid: boolean;
+}) {
+  return (
+    <div className={cx(styles.box, invalid && styles.invalid)}>
+      <Input
+        {...input}
+        id={id}
+        role="spinbutton"
+        inputMode="decimal"
+        aria-labelledby={id + "-label " + id + "-unit"}
+        autoComplete="off"
+        aria-invalid={invalid}
+      />
+      <span id={id + "-unit"} aria-hidden="true">
+        {unit}
+      </span>
+    </div>
+  );
+}
+
+export function NumberField(props: DeskField | PropertyField | DraftField) {
+  return "draft" in props ? <DraftNumber {...props} /> : <AppliedNumber {...props} />;
+}
+
+function DraftNumber({
+  label,
+  draft,
+  value,
+  min,
+  max,
+  unit,
+  rangeError,
+  onDraft,
+  onSubmit,
+}: DraftField) {
+  const { t } = useTranslation();
+  const id = useId();
+  const invalid = value === null || value < min || value > max;
+  const symbol = unit === "mm" ? t("properties.units.mm") : t("alertSettings.percent");
+  return (
+    <div className={styles.draft}>
+      <label id={id + "-label"} htmlFor={id}>
+        {label}
+      </label>
+      <NumberBox
+        id={id}
+        unit={symbol}
+        invalid={invalid}
+        aria-describedby={id + "-hint"}
+        aria-valuemin={min}
+        aria-valuemax={max}
+        aria-valuenow={invalid ? undefined : value}
+        value={draft}
+        onChange={(event) => onDraft(event.currentTarget.value)}
+        onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) return;
+          if (event.key === "Enter") onSubmit();
+          else if (event.key === "Home") onDraft(String(min));
+          else if (event.key === "End") onDraft(String(max));
+          else if (!invalid && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+            const next = Math.round(value * 100) + (event.key === "ArrowUp" ? 100 : -100);
+            onDraft(String(Math.min(max, Math.max(min, next / 100))));
+          } else return;
+          event.preventDefault();
+        }}
+      />
+      <small id={id + "-hint"} className={invalid ? styles.error : undefined}>
+        {invalid ? (
+          <>
+            <Icon name="circle-alert" size="sm" />
+            {value === null && readDecimal(draft) !== null
+              ? t("alertSettings.precision")
+              : rangeError}
+          </>
+        ) : (
+          t(unit === "mm" ? "properties.bounds" : "alertSettings.hintPercent", {
+            min,
+            max,
+            unit: symbol,
+          })
+        )}
+      </small>
+    </div>
+  );
+}
+
+function AppliedNumber(props: DeskField | PropertyField) {
   const { label, min, max, step } = props;
   const { t, i18n } = useTranslation();
   const desk = "valueMm" in props;
@@ -79,8 +187,7 @@ export function NumberField(props: DeskField | PropertyField) {
   }, [moving, axis]);
 
   function read(raw: string) {
-    if (desk) return readMm(raw);
-    return /^\d+(?:[.,]\d+)?$/.test(raw.trim()) ? Number(raw.replace(",", ".")) : null;
+    return desk ? readMm(raw) : readDecimal(raw);
   }
   function inRange(n: number | null): n is number {
     return n !== null && n >= min && n <= max;
@@ -220,39 +327,31 @@ export function NumberField(props: DeskField | PropertyField) {
         <span id={id + "-hint"}>{hint}</span>
       </div>
       <div className={cx(styles.controls)}>
-        <div className={cx(styles.box, invalid && styles.invalid)}>
-          <Input
-            ref={input}
-            data-rotation={(!desk && props.rotation) || undefined}
-            id={id}
-            role="spinbutton"
-            inputMode="decimal"
-            aria-labelledby={id + "-label " + id + "-unit"}
-            autoComplete="off"
-            aria-describedby={id + "-hint" + (invalid ? " " + id + "-error" : "")}
-            aria-invalid={invalid}
-            aria-valuemin={min / scale}
-            aria-valuemax={max / scale}
-            aria-valuenow={base / scale}
-            value={text}
-            onChange={(event) => {
-              const next = event.currentTarget.value;
-              setDraft(next);
-              setInvalid(false);
-              if (!desk) {
-                const n = read(next);
-                props.onPreview(valid(n) ? n : null);
-              }
-            }}
-            onKeyDown={handleKey}
-            onBlur={() => {
-              if (!invalid) commit();
-            }}
-          />
-          <span id={id + "-unit"} aria-hidden="true">
-            {unit}
-          </span>
-        </div>
+        <NumberBox
+          ref={input}
+          data-rotation={(!desk && props.rotation) || undefined}
+          id={id}
+          unit={unit}
+          invalid={invalid}
+          aria-describedby={id + "-hint" + (invalid ? " " + id + "-error" : "")}
+          aria-valuemin={min / scale}
+          aria-valuemax={max / scale}
+          aria-valuenow={base / scale}
+          value={text}
+          onChange={(event) => {
+            const next = event.currentTarget.value;
+            setDraft(next);
+            setInvalid(false);
+            if (!desk) {
+              const n = read(next);
+              props.onPreview(valid(n) ? n : null);
+            }
+          }}
+          onKeyDown={handleKey}
+          onBlur={() => {
+            if (!invalid) commit();
+          }}
+        />
         <div className={cx(styles.stepper)}>
           {([-1, 1] as const).map((direction) => (
             <button

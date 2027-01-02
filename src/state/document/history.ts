@@ -11,6 +11,7 @@ export type DocumentAction =
   | { kind: "desk" }
   | { kind: "new" }
   | { kind: "import" }
+  | { kind: "alertSettings" }
   | { kind: "resize"; axis: "width" | "depth" | "height" }
   | { kind: "fix"; change: FixChange; source: string | undefined };
 

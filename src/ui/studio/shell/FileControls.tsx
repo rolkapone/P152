@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { Catalog, ImportError, Result, SetupV1 } from "../../../core";
 import { useSaving, useSetupDocument } from "../../../state";
 import { Icon } from "../../components/Icon";
+import { DialogSheet } from "./DialogSheet";
 import styles from "./Files.module.css";
 
 export interface FileActions {
@@ -235,27 +236,12 @@ export function FileControls({ files }: { files?: FileActions | undefined }) {
           )}
         </div>
       )}
-      <dialog
+      <DialogSheet
         ref={dialog}
-        className={styles.sheet}
-        aria-labelledby="file-title"
-        aria-describedby="file-body"
-        onCancel={(e) => {
-          e.preventDefault();
-          finish();
-        }}
-        onKeyDown={(e) => {
-          if (e.key !== "Tab") return;
-          const buttons = e.currentTarget.querySelectorAll("button");
-          const first = buttons[0]!,
-            last = buttons[buttons.length - 1]!;
-          if (e.target === (e.shiftKey ? first : last)) {
-            e.preventDefault();
-            (e.shiftKey ? last : first).focus();
-          }
-        }}
+        title={t(importing ? "file.importTitle" : "file.newTitle")}
+        descriptionId="file-body"
+        onCancel={() => finish()}
       >
-        <h2 id="file-title">{t(importing ? "file.importTitle" : "file.newTitle")}</h2>
         <p id="file-body">{t("file.replaceBody")}</p>
         {choice && exportFailed && <p role="alert">{t("file.exportFailed")}</p>}
         <div>
@@ -269,7 +255,7 @@ export function FileControls({ files }: { files?: FileActions | undefined }) {
             {t(importing ? "file.replace" : "file.start")}
           </button>
         </div>
-      </dialog>
+      </DialogSheet>
     </>
   );
 }

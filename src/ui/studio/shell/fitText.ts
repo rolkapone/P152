@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import type { FitVerdict, FixChange, FitAlert } from "../../../core";
+import { percentText, usedPercent } from "../../../state";
 
 export function verdictText(t: TFunction, { status, count }: FitVerdict) {
   if (status === "empty") return t("shell.verdict.empty");
@@ -60,8 +61,8 @@ export function describeAlert(t: TFunction, a: FitAlert, names: Names, many = fa
           (a.otherId ? " " + t("alerts.blocked", { name: names.get(a.otherId) }) : ""),
       };
     case "occupancy": {
-      const measure = t("alerts.used", { used: Math.round(a.fraction * 100) });
-      return { measure, text: t("alerts.full", { measure, limit: Math.round(a.limit * 100) }) };
+      const measure = t("alerts.used", { used: usedPercent(a) });
+      return { measure, text: t("alerts.full", { measure, limit: percentText(a.limit) }) };
     }
   }
 }

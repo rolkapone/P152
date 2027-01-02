@@ -3,6 +3,23 @@
     "name": "Deskfit",
     "title": "{{appName}} - Plan your desk setup"
   },
+  "alertSettings": {
+    "title": "Alert settings",
+    "occupancy": "Maximum desk occupancy",
+    "margin": "Comfort margin (depth)",
+    "clearance": "Free space in front of keyboard",
+    "percent": "%",
+    "hintPercent": "{{min}}–{{max}}%",
+    "rangePercent": "Enter a value from 10 to 100%.",
+    "rangeMm": "Enter a value from 0 to 500 mm.",
+    "precision": "Use up to two decimal places.",
+    "reset": "Reset to defaults",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saved": "Alert settings saved. {{verdict}}.",
+    "changed": "Alert settings changed.",
+    "change": "Change alert settings"
+  },
   "scene": {
     "viewportLabel": "3D view of your desk. Use arrow keys to turn the view, plus and minus to zoom.",
     "loading": "Loading 3D scene…",

@@ -33,6 +33,8 @@ import {
   type ObjectSpec,
   deskForChoice,
   deskSpecOf,
+  setAlertSettings,
+  type AlertSettings,
   setDesk,
   type Catalog,
   type Desk,
@@ -64,6 +66,7 @@ export interface SetupDocumentState extends History {
   open(catalog: Catalog, setup: SetupV1, nextObjectId?: () => string): void;
   add(type: ObjectSpec["type"]): "added" | AddObjectError;
   replace(kind: "new" | "import", setup: SetupV1): boolean;
+  changeAlertSettings(settings: AlertSettings): boolean;
   fail(): void;
   chooseDesk(choiceId: string): boolean;
   resizeDesk(axis: "width" | "depth" | "height", mm: number): boolean;
@@ -252,6 +255,14 @@ export function createSetupDocumentStore({
           future: [],
           ...desk,
         });
+      },
+      changeAlertSettings(settings) {
+        const { setup, moving, preview } = get();
+        if (!setup || moving || preview) return false;
+        const result = setAlertSettings(setup, settings, now());
+        if (!result.ok || result.value === setup) return false;
+        commit({ kind: "alertSettings" }, { setup: result.value });
+        return true;
       },
       replace(kind, setup) {
         const state = get();

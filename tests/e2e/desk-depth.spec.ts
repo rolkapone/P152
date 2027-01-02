@@ -13,6 +13,14 @@ const tip = (page: Page) => page.locator('article[data-level="info"]');
 const stand = (page: Page) =>
   page.evaluate(() => window.__p152perf!.objects.originsMm("monitor:stand"));
 
+async function tabToShow(page: Page) {
+  await expect(heading(page)).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(button(page, "Alert settings")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(button(page, "Show Monitor and Keyboard")).toBeFocused();
+}
+
 test.beforeEach(async ({ page }, info) => {
   const width = info.project.name === "chromium-1366" ? 1366 : 1024;
   await page.setViewportSize({ width, height: 768 });
@@ -84,13 +92,12 @@ for (const colorScheme of ["light", "dark"] as const) {
         .analyze();
       expect(axe.violations).toEqual([]);
 
-      await page.keyboard.press("Tab");
-      await expect(button(page, "Show Monitor and Keyboard")).toBeFocused();
+      await tabToShow(page);
       await page.keyboard.press("Space");
       await expect(scene(page)).toBeFocused();
       await expect(page.getByRole("combobox", { name: "Selected item" })).toHaveValue(/000001$/);
       await button(page, issue).press("Enter");
-      await page.keyboard.press("Tab");
+      await tabToShow(page);
       await page.keyboard.press("Tab");
       await expect(grow).toBeFocused();
       await page.keyboard.press("Enter");
@@ -122,7 +129,10 @@ for (const colorScheme of ["light", "dark"] as const) {
       const shrink = button(page, /^Set stand depth to 210\smm/);
       await expect(shrink).toBeInViewport({ ratio: 1 });
       await capture(page, "depth");
-      for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+      await tabToShow(page);
+      await page.keyboard.press("Tab");
+      await expect(button(page, /^Set desk depth to 700\smm/)).toBeFocused();
+      await page.keyboard.press("Tab");
       await expect(shrink).toBeFocused();
       await page.keyboard.press("Space");
       await expect(button(page, "Undo")).toBeFocused();
