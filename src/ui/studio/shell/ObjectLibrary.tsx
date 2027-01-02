@@ -23,7 +23,7 @@ interface Feedback {
   name: string;
   result: keyof typeof messages;
   attempt: number;
-  setup: ReturnType<typeof useSetupDocument.getState>["setup"];
+  action: ReturnType<typeof useSetupDocument.getState>["action"];
 }
 
 export function ObjectLibrary() {
@@ -35,7 +35,7 @@ export function ObjectLibrary() {
   const add = useSetupDocument((state) => state.add);
   const [feedback, setLast] = useState<Feedback | null>(null);
   const full = count >= MAX_OBJECTS;
-  const last = useSetupDocument((s) => (feedback?.setup === s.setup ? feedback : null));
+  const last = useSetupDocument((s) => (feedback?.action === s.action ? feedback : null));
   const failed = last && last.result !== "added";
   const refused = full || failed;
 
@@ -43,12 +43,12 @@ export function ObjectLibrary() {
     const outcome = add(type);
     if (outcome === "limit") return;
     const result = outcome === "added" ? "added" : "invalid";
-    const { setup, catalog, selectedId } = useSetupDocument.getState();
+    const { setup, catalog, selectedId, action } = useSetupDocument.getState();
     const name =
       outcome === "added" && setup && catalog && selectedId
         ? objectNames(setup, catalog, t).get(selectedId)!
         : t(`objects.${type}`);
-    setLast((prev) => ({ name, setup, result, attempt: (prev?.attempt ?? 0) + 1 }));
+    setLast((prev) => ({ name, action, result, attempt: (prev?.attempt ?? 0) + 1 }));
   }
 
   return (

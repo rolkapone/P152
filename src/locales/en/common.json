@@ -82,6 +82,24 @@
     "errorBody": "Reload the page to try again.",
     "reload": "Reload page"
   },
+  "history": {
+    "undo": "Undo",
+    "redo": "Redo",
+    "undoNext": "Undo {{action}}",
+    "redoNext": "Redo {{action}}",
+    "undone": "Undone. {{action}}. {{verdict}}.",
+    "redone": "Redone. {{action}}. {{verdict}}.",
+    "move": "Move {{object}}",
+    "rotate": "Rotate {{object}}",
+    "change": "Change {{object}}",
+    "add": "Add {{object}}",
+    "delete": "Delete {{object}}",
+    "duplicate": "Duplicate {{object}}",
+    "desk": "Change desk to {{name}}",
+    "width": "Set desk width to {{mm}}\u00a0mm",
+    "depth": "Set desk depth to {{mm}}\u00a0mm",
+    "height": "Set desk height to {{mm}}\u00a0mm"
+  },
   "selection": {
     "scene": "3D view of your desk. {{name}} selected. Arrows move it. Alt and arrows turn the view. R rotates it. Delete removes it.",
     "mountedScene": "3D view of your desk. {{name}} selected. Moves with {{arm}}. Alt and arrows turn the view. Delete removes it.",
@@ -172,8 +190,6 @@
     "maximum": "The desk is already at its maximum width of {{width}} mm.",
     "clear": "Leave the strip in front of the keyboard clear.",
     "none": "No one-click change fits everything. Try fewer or smaller objects.",
-    "undo": "Undo",
-    "undone": "Change undone. {{verdict}}.",
     "applied": "{{change}} {{verdict}}.",
     "widthSet": "Desk width set to {{mm}} mm.",
     "depthSet": "Desk depth set to {{mm}} mm.",

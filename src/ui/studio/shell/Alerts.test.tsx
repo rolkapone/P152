@@ -90,7 +90,7 @@ it("announces a single revision, focuses Undo then the exact restored fix", asyn
   expect(useShellLayout.getState().rightOpen).toBe(false);
   await user.click(screen.getByRole("button", { name: "Doesn't fit · 1 issue" }));
   expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Alerts 1" }));
-  const name = /Center two 21.5 in monitors/;
+  const name = /^Center two 21.5 in monitors/;
   await user.click(await screen.findByRole("button", { name }));
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Undo" }));
   expect(documentFit(state()).alerts).toEqual([]);
@@ -101,7 +101,7 @@ it("announces a single revision, focuses Undo then the exact restored fix", asyn
   expect(messages).toEqual([
     "Monitor 2 added. 2 objects on desk. Doesn't fit · 1 issue.",
     "Both monitors centered at 21.5 in each. It fits.",
-    "Change undone. Doesn't fit · 1 issue.",
+    "Undone. Center two 21.5 in monitors. Doesn't fit · 1 issue.",
   ]);
 });
 

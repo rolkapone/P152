@@ -22,8 +22,8 @@
   z-index: calc(var(--z-panel) + 1);
   grid-row: 1;
   display: grid;
-  grid-template-columns: auto auto auto minmax(0, 1fr) auto auto;
-  grid-template-areas: "tl brand sep name verdict tr";
+  grid-template-columns: auto auto auto minmax(0, max-content) minmax(max-content, 1fr) auto auto;
+  grid-template-areas: "tl brand sep name history verdict tr";
   align-items: center;
   column-gap: var(--space-2);
   min-height: var(--topbar-h);
@@ -55,6 +55,18 @@
 .toggle[data-pressed] {
   background: var(--color-fill);
   transform: scale(var(--press-scale));
+}
+
+.history {
+  grid-area: history;
+  display: flex;
+  justify-self: start;
+}
+
+.history button:disabled {
+  color: var(--color-text-muted);
+  opacity: 0.45;
+  cursor: default;
 }
 
 .toggleLeft {
@@ -109,10 +121,10 @@
 
 @container app (max-width: 639px) {
   .toolbar {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
     grid-template-areas:
-      "tl brand tr"
-      "verdict verdict verdict";
+      "tl brand history tr"
+      "verdict verdict verdict verdict";
     row-gap: var(--space-half);
     padding-bottom: var(--space-2);
   }
@@ -122,7 +134,6 @@
   }
 
   .brand {
-    grid-column: 1 / -1;
     justify-self: center;
   }
 

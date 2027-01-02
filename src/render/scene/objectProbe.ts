@@ -101,7 +101,9 @@ export class ObjectProbe {
           setup: next,
           selectedId: null,
           automaticIds: new Set(),
-          lastFix: null,
+          past: [],
+          future: [],
+          action: null,
         });
         this.invalidate();
       });

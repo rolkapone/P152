@@ -48,11 +48,11 @@ it("publishes a single custom desk transaction and restores the exact session on
   expect(after.customDesk).toBe(after.setup!.desk);
   expect(after.customDesk!.params["width"]).toBe(1050);
   expect(after.automaticIds).toEqual(before.automaticIds);
-  expect(after.lastFix!.fix.setup).toBe(after.setup);
+  expect(after.past.at(-1)!.after.setup).toBe(after.setup);
   after.select(id(1));
   after.select(null);
   listener.mockClear();
-  expect(after.undoFix()).toBe(true);
+  expect(after.undo()).toBe(true);
   const restored = store.getState();
   expect(listener).toHaveBeenCalledTimes(1);
   expect(restored.setup).toBe(before.setup);
@@ -60,9 +60,11 @@ it("publishes a single custom desk transaction and restores the exact session on
   expect(restored.customDesk).toBe(before.customDesk);
   expect(restored.customActive).toBe(false);
   expect(restored.automaticIds).toBe(before.automaticIds);
-  expect(restored.lastFix).toBeNull();
-  expect(restored.undoFix()).toBe(false);
-  expect(store.getState()).toBe(restored);
+  expect(restored.past.at(-1)?.action.kind).not.toBe("fix");
+  expect(restored.future.at(-1)?.action.kind).toBe("fix");
+  expect(restored.redo()).toBe(true);
+  expect(store.getState().setup).toBe(after.setup);
+  expect(store.getState().undo()).toBe(true);
   restored.chooseDesk("custom");
   expect(store.getState().setup!.desk.params["width"]).toBe(1512);
 });
@@ -74,7 +76,7 @@ it.each(["move", "resizeObject"] as const)("tracks manual placement after %s", (
   expect(before.applyFix(proposal(before.setup, kind))).toBe(true);
   expect(state().automaticIds.has(id(1))).toBe(kind === "resizeObject");
   expect(state().customDesk).toBe(before.customDesk);
-  expect(state().undoFix()).toBe(true);
+  expect(state().undo()).toBe(true);
   expect(state().automaticIds).toBe(before.automaticIds);
 });
 
@@ -91,11 +93,15 @@ it("keeps noRoom by default and commits both monitors as manual in one change wh
   store.subscribe(listener);
   expect(before.applyFix(proposal(before.setup, "centerMonitors"))).toBe(true);
   expect(listener).toHaveBeenCalledTimes(1);
-  expect(state().automaticIds.size).toBe(0);
+  const fixed = state();
+  expect(fixed.automaticIds.size).toBe(0);
   expect(state().setup!.objects.map((o) => o.params["diagonalIn"])).toEqual([21.5, 21.5]);
-  expect(state().undoFix()).toBe(true);
+  expect(state().undo()).toBe(true);
   expect(state().automaticIds).toEqual(new Set([id(1), id(2)]));
   expect(state().setup).toBe(before.setup);
+  expect(state().redo()).toBe(true);
+  expect(state().setup).toBe(fixed.setup);
+  expect(state().automaticIds).toBe(fixed.automaticIds);
 });
 
 it("rejects stale proposals even with identical timestamps and preserves an existing undo", () => {
@@ -116,7 +122,7 @@ it("rejects stale proposals even with identical timestamps and preserves an exis
   const after = state();
   expect(after.applyFix(fix)).toBe(false);
   expect(state()).toBe(after);
-  expect(state().undoFix()).toBe(true);
+  expect(state().undo()).toBe(true);
 });
 
 it("keeps previews transient and never applies a fix during a drag", () => {
@@ -135,43 +141,49 @@ it("keeps previews transient and never applies a fix during a drag", () => {
   state().previewEdit(null);
   expect(state().edit({ kind: "x", value: 500 })).toBe(true);
   expect(state().edit({ kind: "x", value: -1 })).toBe(false);
-  expect(state().undoFix()).toBe(true);
+  expect(state().undo()).toBe(true);
 });
 
-it.each(["edit", "add", "chooseDesk", "resizeDesk", "fail"])("invalidates undo on %s", (action) => {
-  const state = matSession().getState;
-  expect(state().applyFix(proposal(state().setup, "resizeDesk"))).toBe(true);
-  switch (action) {
-    case "edit":
-      state().select(id(1));
-      expect(state().edit({ kind: "param", key: "depth", value: 390 })).toBe(true);
-      break;
-    case "add":
-      expect(state().add("mouse")).toBe("added");
-      break;
-    case "chooseDesk":
-      expect(state().chooseDesk("desk.rect/basic")).toBe(true);
-      break;
-    case "resizeDesk":
-      expect(state().resizeDesk("depth", 650)).toBe(true);
-      break;
-    case "fail":
-      state().fail();
-      break;
-  }
-  expect(state().lastFix).toBeNull();
-  expect(state().undoFix()).toBe(false);
-});
+it.each(["edit", "add", "chooseDesk", "resizeDesk", "fail"])(
+  "removes the local Undo on %s",
+  (action) => {
+    const state = matSession().getState;
+    expect(state().applyFix(proposal(state().setup, "resizeDesk"))).toBe(true);
+    switch (action) {
+      case "edit":
+        state().select(id(1));
+        expect(state().edit({ kind: "param", key: "depth", value: 390 })).toBe(true);
+        break;
+      case "add":
+        expect(state().add("mouse")).toBe("added");
+        break;
+      case "chooseDesk":
+        expect(state().chooseDesk("desk.rect/basic")).toBe(true);
+        break;
+      case "resizeDesk":
+        expect(state().resizeDesk("depth", 650)).toBe(true);
+        break;
+      case "fail":
+        state().fail();
+        break;
+    }
+    expect(state().past.at(-1)?.action.kind).not.toBe("fix");
+    expect(state().undo()).toBe(action !== "fail");
+    if (action !== "fail") expect(state().past.at(-1)?.action.kind).toBe("fix");
+  },
+);
 
-it("replaces the previous undo when applying another fix", () => {
+it("restores consecutive fixes in order", () => {
   const state = session().getState;
   state().add("mouse");
   state().edit({ kind: "position", x: 1000, y: 0 });
+  const initial = state().setup;
   // One corner produces two independent edges. Correct one per transaction.
   expect(state().applyFix(proposal(state().setup, "move"))).toBe(true);
   const middle = state().setup;
   expect(state().applyFix(proposal(middle, "move"))).toBe(true);
-  expect(state().undoFix()).toBe(true);
+  expect(state().undo()).toBe(true);
   expect(state().setup).toBe(middle);
-  expect(state().undoFix()).toBe(false);
+  expect(state().undo()).toBe(true);
+  expect(state().setup).toBe(initial);
 });

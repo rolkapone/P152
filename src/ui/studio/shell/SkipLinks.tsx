@@ -14,7 +14,7 @@ import styles from "./Shell.module.css";
 
 export const SCENE_ID = "studio-scene";
 
-function focusScene() {
+export function focusScene() {
   const main = document.getElementById(SCENE_ID);
   if (!main) return;
   const target =

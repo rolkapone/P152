@@ -75,7 +75,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       const camera = await pose(page);
       await page.keyboard.press("Enter");
       expect(await pose(page)).toEqual(camera);
-      const wide = button(page, /Set desk width to 1260\smm/);
+      const wide = button(page, /^Set desk width to 1260\smm/);
       await expect(wide).toContainText("Keep object positions");
       await expect(page.locator('[data-fit-label="error"][visibility="visible"]')).toHaveText(
         "256 mm",
@@ -98,7 +98,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await capture(page, "fits");
       await page.keyboard.press("Space");
       await expect(wide).toBeFocused();
-      await expect(live(page)).toHaveText("Change undone. " + issue + ".");
+      await expect(live(page)).toHaveText("Undone. Set desk width to 1260 mm. " + issue + ".");
       await expect.poll(() => stands(page)).toEqual(before);
     });
 
@@ -106,7 +106,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await start(page, "fit-pair");
       await button(page, "Top").click();
       await button(page, issue).click();
-      const pair = button(page, /Center two 21.5 in monitors/);
+      const pair = button(page, /^Center two 21.5 in monitors/);
       await expect(pair).toContainText("990 mm wide with a 10 mm gap");
       await expect(hatch(page)).toHaveAttribute("d", /^M/);
       const top = await hatch(page).getAttribute("d");
@@ -182,15 +182,19 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(cards.first()).toContainText("80 mm");
       await expect(cards.last()).toContainText("75% full");
       await expect(page.locator('[data-fit-label="warning"][visibility="visible"]')).toHaveCount(2);
-      await expect(button(page, /Set desk width to 1080/)).toBeVisible();
+      await expect(button(page, /^Set desk width to 1080/)).toBeVisible();
       await capture(page, "tips");
       await button(page, "Move Keyboard back 70 mm").click();
       await expect(button(page, "It fits · 1 tip")).toBeVisible();
-      await button(page, /Set desk width to 1080/).click();
+      await button(page, /^Set desk width to 1080/).click();
       await expect(button(page, "It fits")).toBeVisible();
       await button(page, "Undo").click();
       await expect(cards).toHaveCount(1);
       await expect(cards).toContainText("75% full");
+      await expect(button(page, /^Set desk width to 1080/)).toBeFocused();
+      await button(page, "Undo").press("Control+z");
+      await expect(button(page, "Move Keyboard back 70 mm")).toBeFocused();
+      await expect(button(page, "It fits · 2 tips")).toBeVisible();
     });
 
     test("frozen list and silent drag until Escape", async ({ page }) => {

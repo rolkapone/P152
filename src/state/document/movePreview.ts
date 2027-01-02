@@ -2,6 +2,7 @@ import { useSetupDocument } from "./setupDocumentStore";
 
 type Listener = (x: number, y: number) => void;
 export interface PositionPreview {
+  readonly previousSelection?: string | null;
   subscribe(listener: Listener): () => void;
 }
 
@@ -18,6 +19,7 @@ export function prepareMove(id: string) {
   let x = NaN,
     y = NaN;
   const moving: PositionPreview = {
+    previousSelection: selectedId,
     subscribe(listener) {
       listeners.add(listener);
       if (Number.isFinite(x)) listener(x, y);

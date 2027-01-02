@@ -179,22 +179,18 @@ export function Alerts({ titleId }: { titleId: string }) {
   const { alerts, verdict } = useSetupDocument(documentFit);
   const catalog = useSetupDocument((s) => s.catalog);
   const setup = useSetupDocument((s) => s.setup);
-  const last = useSetupDocument((s) => s.lastFix);
+  const last = useSetupDocument((s) => s.past.at(-1)?.action);
   const busy = useSetupDocument((s) => !!s.preview);
   const open = useShellLayout((s) => s.rightOpen);
   const names = setup && catalog ? objectNames(setup, catalog, t) : new Map<string, string>();
   const root = useRef<HTMLElement>(null);
   const undo = useRef<HTMLButtonElement>(null);
-  const source = useRef("");
   function apply(fix: FitFix, key: string) {
-    flushSync(() => {
-      if (useSetupDocument.getState().applyFix(fix)) source.current = key;
-    });
-    undo.current?.focus();
+    if (flushSync(() => useSetupDocument.getState().applyFix(fix, key))) undo.current?.focus();
   }
   function restore() {
-    flushSync(() => useSetupDocument.getState().undoFix());
-    const button = root.current?.querySelector<HTMLButtonElement>(`[data-fix="${source.current}"]`);
+    if (last?.kind !== "fix" || !flushSync(() => useSetupDocument.getState().undo())) return;
+    const button = root.current?.querySelector<HTMLButtonElement>(`[data-fix="${last.source}"]`);
     (button ?? document.getElementById(titleId))?.focus();
   }
   return (
@@ -202,12 +198,12 @@ export function Alerts({ titleId }: { titleId: string }) {
       <h2 id={titleId} className={shell.groupTitle} tabIndex={-1}>
         {t("shell.inspector.alerts")} <span className={styles.count}>{alerts.length}</span>
       </h2>
-      {last && (
+      {last?.kind === "fix" && (
         <div className={styles.undo}>
-          <span>{changeText(t, last.fix.change, names).summary}</span>
-          <button ref={undo} type="button" onClick={restore}>
+          <span>{changeText(t, last.change, names).summary}</span>
+          <button ref={undo} data-undo-fix="" type="button" onClick={restore}>
             <Icon name="rotate-ccw" />
-            {t("alerts.undo")}
+            {t("history.undo")}
           </button>
         </div>
       )}

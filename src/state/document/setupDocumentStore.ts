@@ -1,8 +1,7 @@
 /**
  * The setup document of the session (ADR-APP-02 `documentStore`, first slice: US-006). The
  * setup is the only source of truth of the chosen desk: the 3D view follows it through
- * `connectSceneDesk`, the Desk panel and the announcements read it. History (US-019) and
- * persistence come later on top of the same `setup` reference.
+ * `connectSceneDesk`, the Desk panel and the announcements read it. History keeps references to immutable revisions.
  *
  * - `open(catalog, setup)`: the catalog and the setup of the session, once (a second call is
  *   ignored: React may mount the app twice in development).
@@ -11,6 +10,14 @@
  *   and changes nothing for the active desk or an unknown line (UX-4). The same document
  *   update realigns rear clamps. All other objects keep their positions (UX-16).
  */
+import {
+  record,
+  restore,
+  type History,
+  type DocumentAction,
+  type Revision,
+  type Direction,
+} from "./history";
 import type { PositionPreview } from "./movePreview";
 import { create } from "zustand";
 import {
@@ -33,15 +40,8 @@ import {
 } from "../../core";
 
 type SelectionCommand = Exclude<SelectionEdit, { kind: "duplicate" }> | { kind: "duplicate" };
-type DocumentAction =
-  | {
-      kind: "add" | "duplicate" | "delete" | "move" | "rotate" | "edit" | "step" | "turn";
-      objectId: string;
-    }
-  | { kind: "desk" | "fix" | "undoFix" };
-export interface SetupDocumentState {
-  readonly action: DocumentAction | null;
-  changeSelection(change: SelectionCommand, keyboard?: boolean): boolean;
+export interface SetupDocumentState extends History {
+  changeSelection(change: SelectionCommand, key?: "press" | "repeat"): boolean;
   readonly catalog: Catalog | null;
   readonly setup: SetupV1 | null;
   /** Session-only. Commit it with the document so observers see one coherent change. */
@@ -58,15 +58,7 @@ export interface SetupDocumentState {
   /** Session-only: a custom desk may have exactly the dimensions of a preset. */
   readonly customActive: boolean;
   readonly customDesk: Desk | null;
-  readonly lastFix: {
-    readonly fix: FitFix;
-    readonly selectedId: string | null;
-    readonly automaticIds: ReadonlySet<string>;
-    readonly customActive: boolean;
-    readonly customDesk: Desk | null;
-  } | null;
-  applyFix(fix: FitFix): boolean;
-  undoFix(): boolean;
+  applyFix(fix: FitFix, source?: string): boolean;
   /** The catalog could not load (no desk can be chosen). */
   readonly failed: boolean;
   open(catalog: Catalog, setup: SetupV1, nextObjectId?: () => string): void;
@@ -89,15 +81,23 @@ export function createSetupDocumentStore({
   return create<SetupDocumentState>()((set, get) => {
     function commit(
       action: DocumentAction,
-      patch: Partial<SetupDocumentState> & { setup: SetupV1 },
+      patch: Partial<Revision> & { setup: SetupV1 },
+      repeat = false,
     ) {
-      set({ action, moving: null, preview: null, lastFix: null, ...patch });
+      set(record(get(), action, patch, repeat));
+    }
+    function travel(direction: Direction) {
+      const next = restore(get(), direction);
+      if (!next) return false;
+      set(next);
+      return true;
     }
     function manual(
       setup: SetupV1,
       id: string,
       kind: Extract<DocumentAction, { objectId: string }>["kind"],
       next: string | null = id,
+      repeat = false,
     ) {
       const { automaticIds, setup: before } = get();
       const ids = new Set(automaticIds);
@@ -108,11 +108,14 @@ export function createSetupDocumentStore({
       commit(
         { kind, objectId: kind === "duplicate" ? next! : id },
         { setup, selectedId: next, automaticIds: ids },
+        repeat,
       );
     }
     return {
       action: null,
-      changeSelection(change, keyboard = false) {
+      undo: () => travel("undo"),
+      redo: () => travel("redo"),
+      changeSelection(change, key) {
         const { setup, catalog, selectedId, nextObjectId, moving, preview } = get();
         if (!setup || !catalog || !selectedId || moving || preview) return false;
         let command: SelectionEdit;
@@ -129,8 +132,9 @@ export function createSetupDocumentStore({
         manual(
           result.value,
           selectedId,
-          change.kind === "turn" && !keyboard ? "rotate" : change.kind,
+          change.kind === "turn" && !key ? "rotate" : change.kind,
           command.kind === "duplicate" ? command.id : command.kind === "delete" ? null : selectedId,
+          key === "repeat",
         );
         return true;
       },
@@ -143,19 +147,11 @@ export function createSetupDocumentStore({
       nextObjectId: null,
       customActive: false,
       customDesk: null,
-      lastFix: null,
+      past: [],
+      future: [],
       failed: false,
-      applyFix(proposal) {
-        const {
-          setup,
-          catalog,
-          selectedId,
-          automaticIds,
-          customActive,
-          customDesk,
-          moving,
-          preview,
-        } = get();
+      applyFix(proposal, source) {
+        const { setup, catalog, automaticIds, customActive, customDesk, moving, preview } = get();
         if (!setup || !catalog || moving || preview) return false;
         const checked = recheckFix(setup, catalog, proposal);
         if (!checked) return false;
@@ -173,31 +169,14 @@ export function createSetupDocumentStore({
         }
         const resized = change.kind === "resizeDesk";
         commit(
-          { kind: "fix" },
+          { kind: "fix", change, source },
           {
             setup: next,
             selectedId: null,
             automaticIds: ids,
             customActive: resized || customActive,
             customDesk: resized ? next.desk : customDesk,
-            lastFix: {
-              fix: { ...checked, setup: next },
-              selectedId,
-              automaticIds,
-              customActive,
-              customDesk,
-            },
           },
-        );
-        return true;
-      },
-      undoFix() {
-        const { lastFix, setup, moving, preview } = get();
-        if (!lastFix || lastFix.fix.setup !== setup || moving || preview) return false;
-        const { fix, selectedId, automaticIds, customActive, customDesk } = lastFix;
-        commit(
-          { kind: "undoFix" },
-          { setup: fix.source, selectedId, automaticIds, customActive, customDesk, lastFix: null },
         );
         return true;
       },
@@ -232,7 +211,13 @@ export function createSetupDocumentStore({
         manual(
           result.value,
           selectedId,
-          change.kind === "param" ? "edit" : change.kind === "rotation" ? "rotate" : "move",
+          change.kind === "param"
+            ? "edit"
+            : change.kind === "rotation"
+              ? "rotate"
+              : change.kind === "mount"
+                ? "mount"
+                : "move",
         );
         return true;
       },
@@ -246,7 +231,8 @@ export function createSetupDocumentStore({
           selectedId: null,
           nextObjectId: nextObjectId ?? null,
           failed: false,
-          lastFix: null,
+          past: [],
+          future: [],
           customActive,
           customDesk: customActive ? setup.desk : null,
         });
@@ -257,7 +243,8 @@ export function createSetupDocumentStore({
           catalog: null,
           setup: null,
           failed: true,
-          lastFix: null,
+          past: [],
+          future: [],
           automaticIds: new Set<string>(),
           moving: null,
           preview: null,
@@ -317,7 +304,7 @@ export function createSetupDocumentStore({
         const result = setDesk(setup, desk, catalog, now());
         if (!result.ok || result.value === setup) return false;
         commit(
-          { kind: "desk" },
+          { kind: "resize", axis },
           {
             setup: result.value,
             customDesk: result.value.desk,

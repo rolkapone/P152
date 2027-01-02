@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { oppositeAngle, MAX_OBJECTS, deskSpecOf } from "../../../core";
+import { historyLabel } from "../shell/historyLabel";
 import { changeText, verdictText } from "../shell/fitText";
 import {
   documentFit,
@@ -139,14 +140,36 @@ export function SceneAnnouncer() {
         pending = [];
         return;
       }
-      if (previous.selectedId && !selectedId && setup === previous.setup && !previous.moving)
+      if (
+        previous.selectedId &&
+        !selectedId &&
+        setup === previous.setup &&
+        state.action === previous.action &&
+        !previous.moving
+      )
         say(t("selection.cleared"));
-      if (!setup || !catalog || !previous.setup || setup === previous.setup) return;
+      if (
+        !setup ||
+        !catalog ||
+        !previous.setup ||
+        (setup === previous.setup && state.action === previous.action)
+      )
+        return;
       clearTimeout(initial);
       clearTimeout(deskTimer);
       clearTimeout(timer);
       pending = [];
       const action = state.action;
+      if (action?.kind === "undo" || action?.kind === "redo") {
+        keys = undefined;
+        say(
+          t(action.kind === "undo" ? "history.undone" : "history.redone", {
+            action: historyLabel(t, catalog, action.entry),
+            verdict: verdict(),
+          }),
+        );
+        return;
+      }
       if (previous.moving && action?.kind !== "rotate") return; // The drop event includes the final coordinates.
       const names = objectNames(setup, catalog, t);
       if (action?.kind === "delete" || action?.kind === "duplicate") {
@@ -161,12 +184,8 @@ export function SceneAnnouncer() {
         );
         return;
       }
-      if (state.lastFix && state.lastFix !== previous.lastFix) {
-        say(withVerdict(changeText(t, state.lastFix.fix.change, names).summary));
-        return;
-      }
-      if (previous.lastFix?.fix.source === setup) {
-        say(t("alerts.undone", { verdict: verdict() }));
+      if (action?.kind === "fix") {
+        say(withVerdict(changeText(t, action.change, names).summary));
         return;
       }
       const count = setup.objects.length;
