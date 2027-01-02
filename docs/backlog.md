@@ -8,12 +8,12 @@
 | Dont stories sécurité (SEC-01 à SEC-05) | 9 (Must 8, Should 1) |
 | Points « Could » MVP (hors total, bonus) | 9 (US-021, US-023, SEC-06) |
 | Maintenance et licence hors total MVP (ajoutées le 2026-11-01) | SEC-07 1, SEC-08 2, SEC-09 3, SEC-13 5, SEC-06a 3 (extrait de SEC-06 : SEC-06 passe à 2) = 14 pts, comptés dans la vitesse mais pas dans les 99 |
-| Points livrés | **74 / 99 = 74,7 %**. Par sprint : 16, 16, 3, 11, 15 et 13 pts MVP. |
-| Vitesse moyenne | **15 pts par sprint**, maintenance incluse (16 + 16 + 12 + 16 + 15 + 13 sur six sprints, soit 14,7). |
-| Dernier sprint validé | [Sprint 6](sprints/sprint-6.md#revue) validé le 2 janvier 2027, **13 / 13 pts livrés** : US-014 (3), US-015 (5), US-017 (5). |
-| Sprint en cours | [Sprint 7](sprints/sprint-7.md) · **14 pts engagés** : US-013 (3), US-019 (3), US-018 (3), US-016 (3), US-024 (2). |
-| Projection MVP | 25 pts restants, soit environ 2 sprints à la vitesse moyenne observée si toute la capacité va au MVP. L’estimation dépendra de la part de maintenance. |
-| Dernière mise à jour | 2027-01-02, Sprint 6 validé. |
+| Points livrés | **88 / 99 = 88,9 %**. Par sprint : 16, 16, 3, 11, 15, 13 et 14 pts MVP. |
+| Vitesse moyenne | **15 pts par sprint**, maintenance incluse (16 + 16 + 12 + 16 + 15 + 13 + 14 sur sept sprints, soit 14,6). |
+| Dernier sprint validé | [Sprint 7](sprints/sprint-7.md#revue) validé le 2 janvier 2027, **14 / 14 pts livrés** : US-013 (3), US-019 (3), US-018 (3), US-016 (3), US-024 (2). |
+| Sprint en cours | Aucun. Sprint 8 proposé, à engager par le PO : US-025 (2), US-020 (3), US-022 (3), SEC-04 (1), SEC-03b (1), SEC-05 (1), soit 11 pts. |
+| Projection MVP | 11 pts restants, soit un sprint. SEC-03b et SEC-05 dépendent de l’accord du PO pour la mise en ligne. |
+| Dernière mise à jour | 2027-01-02, Sprint 7 validé. |
 
 Détail du recalcul : 83 pts (kickoff) + SEC-01 (3) + SEC-02 (1) + SEC-03a (2 depuis la fin du Sprint 1) + SEC-03b (1) + SEC-04 (1) + SEC-05 (1) + US-024 (2, réglages d'alertes) + US-025 (2, Help et préférences d'affichage) = 96, puis +3 (US-005 5 → 8, restylage natif v0.4) = **99**. Les autres éléments issus de US-004 (dette, mineurs QA) sont des critères ajoutés à des stories existantes ou à SEC-06 (Could), sans point supplémentaire.
 Hypothèse : le premier déploiement public n'a lieu qu'à la fin du MVP (SEC-03a avant le premier push, SEC-03b avant ce déploiement, SEC-05 juste avant la release).
@@ -40,14 +40,14 @@ Aucune question ouverte pour le Sprint 2 : la question 1 (bornes du bureau) est 
 
 **Le placement à la main fait partie du cœur du MVP.** Le bras à pince de base reste dans [US-009](archive/stories/US-009.md). Les variantes de bras et de positions d’écran seront estimées à part, plus tard, avec les assets ([US-125](backlog-plus-tard.md#us-125)). Le périmètre et les points restent inchangés.
 
-L’ordre suit les [décisions 64, 67 et 73](decisions.md). Le Sprint 7 est engagé, le reste est une projection.
+L’ordre suit les [décisions 64, 67 et 73](decisions.md). Le Sprint 7 est livré, le Sprint 8 reste à engager.
 
 | Sprint | Stories | Pts |
 |---|---|---:|
 | S5 (livré) | US-009, US-011, US-012 | 15 |
 | S6 (livré) | US-014, US-015, US-017 | 13 |
-| S7 (engagé) | US-013, US-019, US-018, US-016, US-024 | 14 |
-| S8 | US-025, US-020, US-022, SEC-04, SEC-03b, SEC-05 | 11 |
+| S7 (livré) | US-013, US-019, US-018, US-016, US-024 | 14 |
+| S8 (proposé) | US-025, US-020, US-022, SEC-04, SEC-03b, SEC-05 | 11 |
 
 US-025 précède US-020, qui en dépend. Tout saut ou changement d’ordre requiert l’accord du PO.
 
@@ -81,14 +81,14 @@ Statuts au 2 janvier 2027. Chaque ligne renvoie à la fiche de la story. La voie
 | US-010 | Ajouter un objet à la scène | [UI][3D] | STANDARD | 3 | DONE | S4 | [fiche](archive/stories/US-010.md) |
 | US-011 | Panneau de propriétés de l'objet | [UI] | STANDARD | 5 | DONE | S5 | [fiche](archive/stories/US-011.md) |
 | US-012 | Déplacer un objet à la souris | [3D] | STANDARD | 5 | DONE | S5 | [fiche](archive/stories/US-012.md) |
-| US-013 | Sélectionner, pivoter, dupliquer, supprimer | [UI][3D] | STANDARD | 3 | DONE | S7 | [fiche](stories/US-013.md) |
+| US-013 | Sélectionner, pivoter, dupliquer, supprimer | [UI][3D] | STANDARD | 3 | DONE | S7 | [fiche](archive/stories/US-013.md) |
 | US-014 | Détection de débordement du bureau | [3D] | STANDARD | 3 | DONE | S6 | [fiche](archive/stories/US-014.md) |
 | US-015 | Détection d'encombrement et collisions | [3D] | STANDARD | 5 | DONE | S6 | [fiche](archive/stories/US-015.md) |
-| US-016 | Alertes de profondeur utile | [3D] | STANDARD | 3 | DONE | S7 | [fiche](stories/US-016.md) |
+| US-016 | Alertes de profondeur utile | [3D] | STANDARD | 3 | DONE | S7 | [fiche](archive/stories/US-016.md) |
 | US-017 | Affichage des alertes | [UI][3D] | STANDARD | 5 | DONE | S6 | [fiche](archive/stories/US-017.md) |
-| US-024 | Réglages des alertes (écran « Alert settings ») | [UI] | STANDARD | 2 | IN REVIEW | S7 | [fiche](stories/US-024.md) |
-| US-018 | Sauvegarde locale et restauration | [UI] | RENFORCÉE | 3 | DONE | S7 | [fiche](stories/US-018.md) |
-| US-019 | Annuler / rétablir | [UI] | STANDARD | 3 | DONE | S7 | [fiche](stories/US-019.md) |
+| US-024 | Réglages des alertes (écran « Alert settings ») | [UI] | STANDARD | 2 | DONE | S7 | [fiche](archive/stories/US-024.md) |
+| US-018 | Sauvegarde locale et restauration | [UI] | RENFORCÉE | 3 | DONE | S7 | [fiche](archive/stories/US-018.md) |
+| US-019 | Annuler / rétablir | [UI] | STANDARD | 3 | DONE | S7 | [fiche](archive/stories/US-019.md) |
 | US-020 | Écran d'accueil et démarrage guidé | [UI] | — | 3 | TODO | — | [fiche](stories/US-020.md) |
 | US-025 | Help, thème et préférences d'affichage | [UI] | — | 2 | TODO | — | [fiche](stories/US-025.md) |
 | US-022 | Budgets de performance et tests E2E de référence | — | — | 3 | TODO | — | [fiche](stories/US-022.md) |

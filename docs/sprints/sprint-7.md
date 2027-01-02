@@ -8,11 +8,11 @@
 
 | Ordre | Story | Voie | Points | Résultat vérifiable |
 |---|---|---|---:|---|
-| 1 | [US-013](../stories/US-013.md) [UI][3D] | STANDARD | 3 | Sélectionner, tourner, dupliquer et supprimer, à la souris et au clavier. |
-| 2 | [US-019](../stories/US-019.md) [UI] | STANDARD | 3 | Undo et Redo sur toutes les actions, y compris les solutions en un clic. |
-| 3 | [US-018](../stories/US-018.md) [UI] | RENFORCÉE | 3 | Sauvegarde automatique, retour à l’identique, export et import. |
-| 4 | [US-016](../stories/US-016.md) [3D] | STANDARD | 3 | Profondeur insuffisante et écran trop proche signalés. |
-| 5 | [US-024](../stories/US-024.md) [UI] | STANDARD | 2 | Seuils des alertes réglables. |
+| 1 | [US-013](../archive/stories/US-013.md) [UI][3D] | STANDARD | 3 | Sélectionner, tourner, dupliquer et supprimer, à la souris et au clavier. |
+| 2 | [US-019](../archive/stories/US-019.md) [UI] | STANDARD | 3 | Undo et Redo sur toutes les actions, y compris les solutions en un clic. |
+| 3 | [US-018](../archive/stories/US-018.md) [UI] | RENFORCÉE | 3 | Sauvegarde automatique, retour à l’identique, export et import. |
+| 4 | [US-016](../archive/stories/US-016.md) [3D] | STANDARD | 3 | Profondeur insuffisante et écran trop proche signalés. |
+| 5 | [US-024](../archive/stories/US-024.md) [UI] | STANDARD | 2 | Seuils des alertes réglables. |
 
 ## Méthode
 
@@ -35,7 +35,7 @@
 | US-019 | DONE | 2 / 3 | [PR 81](https://github.com/rolkapone/P152/pull/81), [PR 85](https://github.com/rolkapone/P152/pull/85) |
 | US-018 | DONE | 1 / 3 | [PR 83](https://github.com/rolkapone/P152/pull/83) |
 | US-016 | DONE | 1 / 3 | [PR 84](https://github.com/rolkapone/P152/pull/84) |
-| US-024 | IN REVIEW | 1 / 3 | PR de cette branche |
+| US-024 | DONE | 1 / 3 | [PR 86](https://github.com/rolkapone/P152/pull/86) |
 
 ## Mesures
 
@@ -44,6 +44,10 @@
 - Cas extrême de 50 bras superposés : 61 images/s sur RTX 5070, contre 39 avant le plafond de hachures.
 - Sécurité d’US-018 : revue indépendante d’abord bloquante, huit constats corrigés et testés. Threat model v1.6.
 - Non vérifié : lecteur d’écran réel, Firefox, Safari, ordinateur de milieu de gamme.
+
+## Revue
+
+**Sprint validé par le PO le 2 janvier 2027** ([décision 79](../decisions.md)) : 14 / 14 pts. Le README présente aussi le projet, avec deux images tirées de l’app ([PR 87](https://github.com/rolkapone/P152/pull/87)).
 
 ## Rétro
 
