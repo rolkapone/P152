@@ -15,6 +15,71 @@ async function start(page: Page, type: string) {
   await button(page, "Add " + type).press("Enter");
 }
 
+test("after downsizing, a drag or inward arrow brings an outside mouse back", async ({ page }) => {
+  await start(page, "Mouse");
+  const x = spin(page, "X mm");
+  await x.fill("1330");
+  await x.press("Enter");
+  await spin(page, "Y mm").fill("350");
+  await spin(page, "Y mm").press("Enter");
+  await page.getByRole("tab", { name: "Desk", exact: true }).press("Enter");
+  await page.getByText("Compact desk", { exact: true }).first().click();
+  await expect(x).toHaveValue("1130");
+  await button(page, "Top").click();
+  await page.waitForFunction(() => window.__p152perf!.viewDirection()[1] < -0.99999);
+  const point = (mm: number) =>
+    page.evaluate((value) => window.__p152perf!.projectMm(value, 755, 0), mm);
+  await page.mouse.move(...(await point(630)));
+  await page.mouse.down();
+  await page.mouse.move(...(await point(580)), { steps: 4 });
+  await page.mouse.up();
+  await expect(x).toHaveValue("1000");
+  await scene(page).press("Control+z");
+  await expect(x).toHaveValue("1130");
+  await scene(page).press("ArrowRight");
+  await expect(x).toHaveValue("1130");
+  await scene(page).press("ArrowLeft");
+  await expect(x).toHaveValue("1000");
+});
+
+test("late selection controls appear without another camera or pointer event", async ({ page }) => {
+  let release!: () => void;
+  const dock = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/SceneDock-*.js", async (route) => {
+    await dock;
+    await route.continue();
+  });
+  try {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.getByRole("tab", { name: "Objects" }).press("Enter");
+    await button(page, "Add Keyboard").press("Enter");
+    await waitForScene(page);
+    await expect(page.locator("[data-selected] path").first()).toHaveAttribute("d", /^M/);
+    await expect(page.locator("[data-view-dock]")).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await expect(button(page, "Got it")).toBeVisible();
+  await expect(page.locator("[data-actions]")).toBeVisible();
+  await expect(page.locator("[data-grip]")).toBeVisible();
+});
+
+test("Escape dismisses the tooltip before clearing selection from its button", async ({ page }) => {
+  await start(page, "Keyboard");
+  await scene(page).focus();
+  await page.keyboard.press("Tab");
+  await expect(button(page, "−15°")).toBeFocused();
+  await expect(page.getByRole("tooltip")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+  await expect(button(page, "−15°")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-actions]")).toHaveCount(0);
+  await expect(scene(page)).toBeFocused();
+});
+
 test("the scene and selected row share movement keys, fields and browser keep their shortcuts", async ({
   page,
 }) => {
@@ -166,49 +231,86 @@ test("the fiftieth object disables duplicate and deletion frees a slot", async (
   await expect(button(page, "Duplicate")).toBeEnabled();
 });
 
-test("ten objects with alerts keep both lists and all four actions accessible", async ({
-  page,
-}, info) => {
-  await page.emulateMedia({
-    colorScheme: info.project.name === "chromium-1920" ? "dark" : "light",
-  });
-  await page.setViewportSize({
-    width: info.project.name === "chromium-1920" ? 1024 : 1366,
-    height: 768,
-  });
-  await start(page, "Monitor");
-  await page.evaluate(
-    (names) => {
-      for (const t of names)
-        document.querySelector<HTMLButtonElement>('[aria-label="Add ' + t + '"]')!.click();
-    },
-    [
-      "Monitor",
-      "Keyboard",
-      "Mouse",
-      "Desk mat",
-      "Mouse",
-      "Mouse",
-      "Mouse",
-      "Controller stand",
-      "Controller stand",
-    ],
-  );
-  await expect(row(page, "Controller stand 2")).toBeInViewport({ ratio: 1 });
-  await expect(button(page, "Add Controller stand")).toBeInViewport({ ratio: 1 });
-  await button(page, "Add an object").click();
-  await row(page, "Monitor 2").click();
-  const x = spin(page, "X mm");
-  await x.fill("1130");
-  await x.press("Enter");
-  await expect(page.getByRole("button", { name: /Doesn't fit/ })).toBeVisible();
-  for (const name of ["−15°", "+15°", "Duplicate", "Delete"])
-    await expect(button(page, name)).toBeInViewport({ ratio: 1 });
-  // Half a 27" 16:9 panel plus 7 mm of bezel extends 36 mm beyond x=1400.
-  await expect(
-    page.locator('[data-fit-label="error"] text').filter({ hasText: /36\s*mm/ }),
-  ).toBeVisible();
-});
+for (const colorScheme of ["light", "dark"] as const) {
+  for (const width of [1024, 1366, 1920]) {
+    test(`ten objects, unobstructed actions and 36 mm at ${width} in ${colorScheme}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.setViewportSize({ width, height: width === 1920 ? 1080 : 768 });
+      await start(page, "Monitor");
+      await page.evaluate(
+        (names) => {
+          for (const t of names)
+            document.querySelector<HTMLButtonElement>('[aria-label="Add ' + t + '"]')!.click();
+        },
+        [
+          "Monitor",
+          "Keyboard",
+          "Mouse",
+          "Desk mat",
+          "Mouse",
+          "Mouse",
+          "Mouse",
+          "Controller stand",
+          "Controller stand",
+        ],
+      );
+      await expect(row(page, "Controller stand 2")).toBeInViewport({ ratio: 1 });
+      await expect(button(page, "Add Controller stand")).toBeInViewport({ ratio: 1 });
+      await button(page, "Add an object").click();
+      await row(page, "Monitor 2").click();
+      const x = spin(page, "X mm");
+      await x.fill("1130");
+      await x.press("Enter");
+      await expect(page.getByRole("button", { name: /Doesn't fit/ })).toBeVisible();
+      for (const name of ["−15°", "+15°", "Duplicate", "Delete"])
+        await expect(button(page, name)).toBeInViewport({ ratio: 1 });
+      // Half a 27" 16:9 panel plus 7 mm of bezel extends 36 mm beyond x=1400.
+      const label = page
+        .locator('[data-fit-label="error"][visibility="visible"]')
+        .filter({ hasText: /^36\s*mm$/ });
+      await expect(label.locator("text")).toBeVisible();
+      await expect(page.locator("[data-grip]")).toBeVisible();
+      await expect
+        .poll(() =>
+          label.locator("rect").evaluate((rect) => {
+            const items = [
+              rect,
+              document.querySelector("[data-actions]")!,
+              document.querySelector("[data-grip]")!,
+              ...document.querySelectorAll("[data-view-dock], aside, header"),
+            ];
+            const boxes = items.map((item) => item.getBoundingClientRect());
+            const hits: string[] = [];
+            for (const [i, a] of boxes.slice(0, 3).entries()) {
+              if (
+                a.width <= 0 ||
+                a.height <= 0 ||
+                a.left < 0 ||
+                a.top < 0 ||
+                a.right > innerWidth ||
+                a.bottom > innerHeight
+              )
+                hits.push("clipped " + i);
+              boxes.forEach((b, j) => {
+                if (
+                  j > i &&
+                  a.left < b.right &&
+                  a.right > b.left &&
+                  a.top < b.bottom &&
+                  a.bottom > b.top
+                )
+                  hits.push(items[i]!.tagName + " with " + items[j]!.outerHTML.slice(0, 80));
+              });
+            }
+            return hits;
+          }),
+        )
+        .toEqual([]);
+    });
+  }
+}
 
 test("selection controls pass axe in light and dark themes", async ({ page }, info) => {
   await page.emulateMedia({

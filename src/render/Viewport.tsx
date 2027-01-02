@@ -83,9 +83,10 @@ export function Viewport({ studio, materials, label, className, children }: View
       event.nativeEvent.isComposing
     )
       return;
-    if (event.target !== event.currentTarget && event.key === "Escape") return;
+    // React Aria consumes Escape in capture while its tooltip is open.
+    if (event.key === "Escape" && event.repeat) return;
     if (selectionKey(event)) {
-      if (event.key === "Delete") event.currentTarget.focus();
+      if (event.key === "Delete" || event.key === "Escape") event.currentTarget.focus();
       event.preventDefault();
       return;
     }

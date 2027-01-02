@@ -3,6 +3,9 @@ import { testCatalog } from "../../../tests/unit/helpers/fixtures";
 import { createSetup } from "../schema/createSetup";
 import type { SetupV1 } from "../schema/setupV1";
 import { resolveSceneObjects } from "../geometry/resolveSceneObjects";
+import { evaluateFit } from "../fit/evaluate";
+import { suggestFixes } from "../fit/suggest";
+import { objectFootprint } from "../geometry/objectFootprint";
 import { deskForChoice } from "./desk";
 import { addObject } from "./addObject";
 import { editObject, type ObjectEdit } from "./properties";
@@ -162,6 +165,48 @@ function apply(setup: SetupV1, change: SelectionEdit, target = 1) {
   if (!result.ok) throw new Error(result.error);
   return result.value;
 }
+
+it("returns from beyond a corner or the cutout without stepping farther out", () => {
+  const mouse = add(empty, "mouse");
+  const compact = {
+    ...edit(mouse, { kind: "position", x: 1400, y: 0 }),
+    desk: deskForChoice(catalog, "desk.rect/compact")!,
+  };
+  const step = (direction: "left" | "right" | "up" | "down") =>
+    ({ kind: "step", direction, mm: 10 }) as const;
+  expect(editSelection(compact, catalog, id(1), step("right"), later).ok).toBe(false);
+  const back = apply(compact, step("left"));
+  expect(back.objects[0]!.transform).toMatchObject({ x: 500, z: 300 });
+  const corner = {
+    ...mouse,
+    desk: deskForChoice(catalog, "desk.corner/standard")!,
+    objects: [{ ...mouse.objects[0]!, transform: { x: 0, z: 30, rotationY: 0 } }],
+  };
+  expect(apply(corner, step("up")).objects[0]!.transform).toMatchObject({ x: 0, z: -100 });
+  expect(apply(corner, step("right")).objects[0]!.transform).toMatchObject({ x: 200, z: 30 });
+  expect(editSelection(corner, catalog, id(1), step("down"), later).ok).toBe(false);
+});
+
+it("keeps the clamp square to the edge for fit and proposed fixes after a swivel", () => {
+  const setup = edit(add(empty, "monitor-arm"), { kind: "rotation", value: 270 });
+  const [arm] = resolveSceneObjects(catalog, setup.objects);
+  const { x } = arm!.transform;
+  expect(objectFootprint(arm!.spec, arm!.transform)[0]!.corners).toEqual([
+    [x - 40, -350],
+    [x + 40, -350],
+    [x + 40, -290],
+    [x - 40, -290],
+  ]);
+  expect(evaluateFit(setup, catalog)).toEqual([]);
+  const outside = edit(setup, { kind: "x", value: 20 });
+  const alerts = evaluateFit(outside, catalog);
+  expect(alerts).toMatchObject([{ code: "overflow", side: "left", mm: 20 }]);
+  const fix = suggestFixes(outside, catalog, alerts[0]!, alerts).find(
+    (f) => f.change.kind === "move",
+  );
+  expect(fix?.change).toMatchObject({ dxMm: 20, dzMm: 0 });
+  expect(evaluateFit(fix!.setup, catalog)).toEqual([]);
+});
 
 it("copies both speakers as one item and reverses the 40 mm offsets at the front right", () => {
   const original = edit(add(empty, "speakers"), { kind: "position", x: 1400, y: 0 });

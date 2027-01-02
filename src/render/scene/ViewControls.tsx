@@ -7,7 +7,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { PerspectiveCamera } from "three";
 import type { DeskSpec, PlacedObject, StudioConfig } from "../../core";
-import { useSceneView, useShellLayout } from "../../state";
+import { useSceneView, useShellLayout, useSetupDocument } from "../../state";
 import { ViewRig } from "./viewRig";
 
 interface ViewControlsProps {
@@ -71,7 +71,9 @@ export function ViewControls({
   // before the next frame can render a taller desk.
   useLayoutEffect(() => {
     scene.current = { desk, objects };
-    rig.current?.setDesk(desk, groupReframes, objects);
+    const { action, preview } = useSetupDocument.getState();
+    const restoring = !preview && (action?.kind === "undo" || action?.kind === "redo");
+    rig.current?.setDesk(desk, groupReframes, objects, restoring);
   }, [desk, groupReframes, objects]);
 
   useFrame((_, delta) => rig.current?.frame(delta), -1);
