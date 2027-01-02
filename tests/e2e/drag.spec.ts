@@ -203,17 +203,20 @@ for (const [width, height] of [
 }
 
 for (const gesture of ["drag", "rotation"]) {
-  test("opening a dialog cancels the active " + gesture + " before Escape", async ({ page }) => {
-    await start(page, ["Keyboard"]);
-    const keys = () => origins(page, "keyboard:keycaps");
-    await expect.poll(keys).toHaveLength(104);
-    const original = await keys();
-    for (const [name, action, title] of [
-      ["Help", null, "Help"],
-      ["Alert settings", null, "Alert settings"],
-      ["File", "New setup", "Start a new setup?"],
-      ["File", "Import setup…", "Replace current setup?"],
-    ] as const) {
+  // One dialog per test: four gestures in a row exceed the time limit on a software renderer.
+  for (const [name, action, title] of [
+    ["Help", null, "Help"],
+    ["Alert settings", null, "Alert settings"],
+    ["File", "New setup", "Start a new setup?"],
+    ["File", "Import setup…", "Replace current setup?"],
+  ] as const) {
+    test(`opening ${action ?? name} cancels the active ${gesture} before Escape`, async ({
+      page,
+    }) => {
+      await start(page, ["Keyboard"]);
+      const keys = () => origins(page, "keyboard:keycaps");
+      await expect.poll(keys).toHaveLength(104);
+      const original = await keys();
       if (gesture === "drag") {
         await drag(page, 45, 120, 103, 170);
       } else {
@@ -250,6 +253,6 @@ for (const gesture of ["drag", "rotation"]) {
       await page.mouse.up();
       await expect(button(page, "Undo Add Keyboard")).toBeEnabled();
       expect(await keys()).toEqual(original);
-    }
-  });
+    });
+  }
 }
