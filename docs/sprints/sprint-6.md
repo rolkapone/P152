@@ -30,6 +30,6 @@
 
 | Story | Statut | Cycles | PR |
 |---|---|---|---|
-| US-014 | IN PROGRESS | 0 / 3 | — |
-| US-015 | TODO | 0 / 3 | — |
+| US-014 | IN REVIEW | 0 / 3 | [#75](https://github.com/rolkapone/P152/pull/75) |
+| US-015 | IN REVIEW | 0 / 3 | — |
 | US-017 | TODO | 0 / 3 | — |

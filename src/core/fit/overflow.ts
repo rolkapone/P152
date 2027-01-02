@@ -1,15 +1,12 @@
-import type { DeskSpec } from "../catalog/desk";
-import type { Catalog } from "../catalog/validate";
 import { clipPolygon } from "../geometry/clipPolygon";
 import { deskBounds, deskFootprint, type PointMm, type RectMm } from "../geometry/deskFootprint";
-import { objectFootprint, type PlacedObject } from "../geometry/objectFootprint";
+import { TOLERANCE_MM } from "../geometry/sat";
+import { ROUND_OFF, type FitContext } from "./scene";
 
 const SIDES = ["left", "right", "front", "back"] as const;
 type Side = (typeof SIDES)[number];
 type Polygon = readonly PointMm[];
 type Distance = (point: PointMm) => number;
-const TOLERANCE_MM = 0.5;
-const ROUND_OFF = 1e-9;
 
 export interface OverflowAlert {
   readonly code: "overflow";
@@ -58,11 +55,7 @@ function notch(
   return { side, mm: useX ? dx : dz, polygons, outsideNotch: (p: PointMm) => -cross(p) };
 }
 
-export function overflow(
-  desk: DeskSpec,
-  scene: readonly (PlacedObject & { id: string })[],
-  catalog: Catalog,
-): OverflowAlert[] {
+export function overflow({ desk, scene }: FitContext): OverflowAlert[] {
   const bounds = deskBounds(desk);
   const wing = deskFootprint(desk)[1];
   const edges: Record<Side, Distance> = {
@@ -72,10 +65,9 @@ export function overflow(
     back: ([, z]) => bounds.minZ - z,
   };
   const alerts: OverflowAlert[] = [];
-  for (const { id, spec, transform } of scene) {
-    const clamp = catalog.objectTypes.get(spec.catalogId)?.placement.edgeClamp;
-    const parts = objectFootprint(spec, transform)
-      .filter((part) => !clamp || part.role !== "overhang")
+  for (const { id, parts: volumes, edgeClamp } of scene) {
+    const parts = volumes
+      .filter((part) => !edgeClamp || part.role !== "overhang")
       .map((part) => part.corners);
     const cut = wing && notch(parts, wing, edges, wing.maxX === bounds.maxX);
     for (const side of SIDES) {

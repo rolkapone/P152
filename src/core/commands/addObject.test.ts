@@ -82,6 +82,11 @@ describe("opt-in placement without free space (US-014)", () => {
     const next = add(first, "monitor");
     expect(next.objects[1]!.transform).toEqual({ ...first.objects[0]!.transform, x: -500 });
     expect(next.objects[0]).toBe(first.objects[0]);
+    // The panels overlap by more than their 40 mm thickness, so Z is the shortest exit.
+    expect(evaluateFit(next, catalog)).toMatchObject([
+      { code: "overflow", side: "left" },
+      { code: "overlap", objectId: uuid(2), otherId: uuid(1), mm: 40 },
+    ]);
   });
 
   it("accounts for a tower occupying the wider end of the row", () => {
@@ -114,7 +119,17 @@ describe("opt-in placement without free space (US-014)", () => {
     const next = add(first, "monitor-arm");
     expect(next.objects[3]!.transform.z).toBe(-320);
     expect(next.objects[3]!.transform.x).not.toBe(-355);
-    expect(evaluateFit(next, catalog)).toEqual([]);
+    const alerts = evaluateFit(next, catalog);
+    expect(alerts.filter((a) => a.code === "overflow")).toEqual([]);
+    // Both plates reach z = -320 + 90 into the stand starting at -220 - 95.
+    // The two 80 mm shoes are staggered by 40 mm and the mat covers the whole top.
+    const intoStand = -320 + 90 - (-220 - 95);
+    expect(alerts).toMatchObject([
+      { code: "overlap", objectId: uuid(3), otherId: uuid(2), mm: intoStand },
+      { code: "overlap", objectId: uuid(4), otherId: uuid(2), mm: intoStand },
+      { code: "overlap", objectId: uuid(4), otherId: uuid(3), mm: 40 },
+      { code: "occupancy", fraction: 1 },
+    ]);
   });
 
   it("uses the study poses on a covered desk and keeps repeated objects visible", () => {

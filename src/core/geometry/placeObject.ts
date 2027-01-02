@@ -11,6 +11,7 @@ import type { Transform } from "../schema/setupV1";
 import { accessoryTranslations } from "./accessories";
 import { deskFootprint, type PointMm, type RectMm } from "./deskFootprint";
 import { mountedMonitor } from "./monitorArm";
+import { partAxes, range, TOLERANCE_MM as TOLERANCE } from "./sat";
 import {
   objectFootprint,
   objectSupportHeightMm,
@@ -30,35 +31,15 @@ const STUDY: Record<ObjectSpec["type"], PointMm> = {
   "pc-case": [-535, -65],
   mousepad: [115, 105],
 };
-const TOLERANCE = 0.5;
 const ROUND_OFF = 1e-7;
 const MONITOR_GAP = 10;
 type Line = [nx: number, nz: number, offset: number];
 type Strip = [nx: number, nz: number, low: number, high: number];
 
-/** Project the rectangle onto a unit separating axis. */
-function range(part: FootprintPart, nx: number, nz: number) {
-  const values = part.corners.map(([x, z]) => nx * x + nz * z);
-  return [Math.min(...values), Math.max(...values)] as const;
-}
-
 interface Obstacle {
   owner: PlacedObject;
   part: FootprintPart;
   axes: readonly PointMm[];
-}
-
-// The traverse and the two cabinets have their own axes even at zero object rotation.
-function partAxes(part: FootprintPart): PointMm[] {
-  const [x, z] = part.corners[0]!;
-  const dx = part.corners[1]![0] - x;
-  const dz = part.corners[1]![1] - z;
-  if (Math.abs(dx) < ROUND_OFF || Math.abs(dz) < ROUND_OFF) return [];
-  const length = Math.hypot(dx, dz);
-  return [
-    [dx / length, dz / length],
-    [-dz / length, dx / length],
-  ];
 }
 
 function obstacles(scene: readonly PlacedObject[]): Obstacle[] {
