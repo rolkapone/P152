@@ -500,3 +500,32 @@ it("UX-1/3/7/8 announces numbered instances once and stays silent during preview
   });
   expect(liveRegion().firstChild).toBe(failure);
 });
+
+it("announces repeated steps only on release and button turns immediately with the verdict", async () => {
+  const catalog = bundledCatalog();
+  let n = 0;
+  const uuid = () => "00000000-0000-4000-8000-" + String(n++).padStart(12, "0");
+  initialDocument.open(
+    catalog,
+    createSetup(catalog, { id: uuid(), now: "2027-01-01T10:00:00.000Z", name: "Desk" })!,
+    uuid,
+  );
+  initialDocument.add("mouse");
+  await renderReady();
+  const before = liveRegion().firstChild;
+  act(() => {
+    for (let i = 0; i < 3; i++)
+      initialDocument.changeSelection({ kind: "step", direction: "left", mm: 10 });
+  });
+  expect(liveRegion().firstChild).toBe(before);
+  act(() => {
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "ArrowLeft" }));
+  });
+  expect(liveRegion().textContent).toBe("Mouse moved 30 mm left. It fits.");
+  await user().click(button("+15°"));
+  expect(liveRegion().textContent).toBe("Mouse rotated to 15 degrees. It fits.");
+  await user().click(button("Duplicate"));
+  expect(liveRegion().textContent).toMatch(/^Created Mouse 2\. Doesn't fit/);
+  await user().click(button("Delete"));
+  expect(liveRegion().textContent).toBe("Removed Mouse 2. It fits.");
+});

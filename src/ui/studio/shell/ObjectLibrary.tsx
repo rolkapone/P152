@@ -1,7 +1,7 @@
-import { useEffect, useId, useState } from "react";
+import { useId, useState, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { MAX_OBJECTS, type ObjectSpec } from "../../../core";
-import { useSetupDocument } from "../../../state";
+import { MAX_OBJECTS, deskSpecOf, resolveSceneObjects, type ObjectSpec } from "../../../core";
+import { selectionKey, useSceneView, useSetupDocument } from "../../../state";
 import { objectNames } from "./objectNames";
 import { Icon } from "../../components/Icon";
 import { cx } from "../../components/cx";
@@ -23,19 +23,19 @@ interface Feedback {
   name: string;
   result: keyof typeof messages;
   attempt: number;
+  setup: ReturnType<typeof useSetupDocument.getState>["setup"];
 }
 
 export function ObjectLibrary() {
   const { t } = useTranslation();
-  // Start loading fields on entry to Objects, before the first selection.
-  useEffect(() => {
-    void import("./PropertyFields");
-  }, []);
+  const [expanded, setExpanded] = useState(true);
+  const listId = useId();
   const limitId = useId();
   const count = useSetupDocument((state) => state.setup?.objects.length ?? 0);
   const add = useSetupDocument((state) => state.add);
-  const [last, setLast] = useState<Feedback | null>(null);
+  const [feedback, setLast] = useState<Feedback | null>(null);
   const full = count >= MAX_OBJECTS;
+  const last = useSetupDocument((s) => (feedback?.setup === s.setup ? feedback : null));
   const failed = last && last.result !== "added";
   const refused = full || failed;
 
@@ -48,13 +48,24 @@ export function ObjectLibrary() {
       outcome === "added" && setup && catalog && selectedId
         ? objectNames(setup, catalog, t).get(selectedId)!
         : t(`objects.${type}`);
-    setLast((prev) => ({ name, result, attempt: (prev?.attempt ?? 0) + 1 }));
+    setLast((prev) => ({ name, setup, result, attempt: (prev?.attempt ?? 0) + 1 }));
   }
 
   return (
     <>
-      <div className={cx(styles.choices)}>
-        <h2 className={cx(styles.sectionTitle)}>{t(count ? "objects.title" : "objects.first")}</h2>
+      <h2 className={cx(styles.sectionTitle)}>
+        <button
+          type="button"
+          className={cx(styles.disclosure)}
+          aria-expanded={expanded}
+          aria-controls={listId}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {t(count ? "objects.title" : "objects.first")}
+          <Icon name="chevron-down" />
+        </button>
+      </h2>
+      <div id={listId} hidden={!expanded} className={cx(styles.choices)}>
         {groups.map(([group, types]) => (
           <div key={group}>
             <h3 className={cx(styles.groupTitle)}>{t(`objects.${group}`)}</h3>
@@ -83,6 +94,7 @@ export function ObjectLibrary() {
       </div>
       {/* SceneAnnouncer handles success and the limit in one polite announcement. */}
       <div className={cx(styles.feedback)}>
+        <h2 className={cx(styles.sectionTitle)}>{t("selection.list")}</h2>
         <p className={cx(styles.total)}>{t("objects.count", { count })}</p>
         {(full || last) && (
           <p
@@ -101,6 +113,69 @@ export function ObjectLibrary() {
           </p>
         )}
       </div>
+      <DeskObjects />
     </>
+  );
+}
+
+function DeskObjects() {
+  const { t } = useTranslation();
+  const { setup, catalog, selectedId, select } = useSetupDocument();
+  const active = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const options = { block: "nearest", container: "nearest" } as const;
+    active.current?.scrollIntoView?.(options);
+  }, [selectedId]);
+  if (!setup || !catalog) return null;
+  if (!setup.objects.length) return <p className={cx(styles.emptyList)}>{t("selection.empty")}</p>;
+  const desk = deskSpecOf(catalog, setup.desk)!;
+  const names = objectNames(setup, catalog, t);
+  return (
+    <div className={cx(styles.items, styles.card)}>
+      {resolveSceneObjects(catalog, setup.objects).map(({ id, transform, spec }) => {
+        const chosen = selectedId === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            ref={chosen ? active : null}
+            aria-pressed={chosen}
+            onClick={() => {
+              select(id);
+              useSceneView.setState({ moveEvent: { kind: "selected", id } });
+            }}
+            onKeyDown={(e) => {
+              if (chosen && !e.nativeEvent.isComposing && selectionKey(e)) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (e.key === "Delete")
+                  document.querySelector<HTMLElement>("[data-scene-status]")?.focus();
+              }
+            }}
+          >
+            <Icon name={spec.type} />
+            <span>
+              <strong>{names.get(id)}</strong>{" "}
+              <span>
+                {t("selection.position", {
+                  x: Math.round(transform.x + desk.widthMm / 2),
+                  y:
+                    spec.type === "monitor-arm"
+                      ? desk.depthMm
+                      : Math.round(desk.depthMm / 2 - transform.z),
+                })}
+              </span>{" "}
+              <span>
+                {t("selection.size", {
+                  width: Math.round(spec.widthMm),
+                  depth: Math.round(spec.depthMm),
+                })}
+              </span>
+            </span>
+            {chosen && <Icon name="check" size="sm" />}
+          </button>
+        );
+      })}
+    </div>
   );
 }

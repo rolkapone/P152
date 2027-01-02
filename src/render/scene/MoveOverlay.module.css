@@ -17,6 +17,9 @@
   stroke: var(--scene-outline-inner);
   stroke-width: 2.4;
 }
+.overlay [data-selected] path + path {
+  stroke: var(--scene-selection);
+}
 .overlay [data-hover] path {
   stroke-width: 3;
 }

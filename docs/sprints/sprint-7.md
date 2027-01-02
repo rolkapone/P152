@@ -31,8 +31,8 @@
 
 | Story | Statut | Cycles | PR |
 |---|---|---|---|
-| US-013 | IN PROGRESS | 0 / 3 | — |
-| US-019 | TODO | 0 / 3 | — |
+| US-013 | IN REVIEW | 1 / 3 | — |
+| US-019 | IN PROGRESS | 0 / 3 | — |
 | US-018 | TODO | 0 / 3 | — |
 | US-016 | TODO | 0 / 3 | — |
 | US-024 | TODO | 0 / 3 | — |

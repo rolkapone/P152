@@ -1,5 +1,5 @@
 import { Alerts } from "./Alerts";
-import { lazy, Suspense, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { deskSpecOf, objectSpecOf } from "../../../core";
 import { useSetupDocument, useShellLayout } from "../../../state";
@@ -10,9 +10,8 @@ import { Icon } from "../../components/Icon";
 import { formatMillimetres } from "../../i18n/format";
 import { EmptyState } from "../../components/EmptyState";
 import { cx } from "../../components/cx";
+import PropertyFields from "./PropertyFields";
 import styles from "./Shell.module.css";
-
-const PropertyFields = lazy(() => import("./PropertyFields"));
 
 export const ALERTS_TITLE_ID = "inspector-alerts-title";
 const PROPERTIES_TITLE_ID = "inspector-properties-title";
@@ -93,21 +92,19 @@ function Properties() {
         )}
       </div>
       {item && spec && (
-        <Suspense fallback={<div className={styles.pendingFields} aria-busy="true" />}>
-          <PropertyFields
-            key={item.id}
-            item={item}
-            spec={spec}
-            catalog={catalog}
-            setup={setup}
-            desk={desk}
-            names={names}
-            selectArm={(id) => {
-              select(id);
-              picker.current?.focus();
-            }}
-          />
-        </Suspense>
+        <PropertyFields
+          key={item.id}
+          item={item}
+          spec={spec}
+          catalog={catalog}
+          setup={setup}
+          desk={desk}
+          names={names}
+          selectArm={(id) => {
+            select(id);
+            picker.current?.focus();
+          }}
+        />
       )}
     </>
   );

@@ -1,5 +1,5 @@
 import { Plane, Raycaster, Vector2, Vector3, type Camera } from "three";
-import { createSnap, type DeskSpec } from "../../core";
+import { oppositeAngle, createSnap, type DeskSpec } from "../../core";
 import { prepareMove, useSceneView, useSetupDocument, type SceneObject } from "../../state";
 import type { ObjectLayer } from "./objectLayer";
 import { mmToM } from "../math/units";
@@ -79,6 +79,7 @@ export function bindMovement({
     rect = canvas.getBoundingClientRect();
     aim(e.clientX, e.clientY);
     const index = layer.pick(ray);
+    viewport?.focus({ preventScroll: true });
     active = press(e, index);
     if (index < 0) return;
     e.stopImmediatePropagation();
@@ -209,6 +210,79 @@ export function bindMovement({
   }
   const abort = new AbortController();
   const opts = { capture: true, signal: abort.signal };
+  const viewport = canvas.closest<HTMLElement>("[data-scene-status]");
+  function rotate(e: PointerEvent) {
+    const grip = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-grip]") : null;
+    const index = objects.findIndex((o) => o.id === state().selectedId);
+    const item = objects[index];
+    if (!grip || !viewport || !item || active || e.button !== 0 || view().holding) return;
+    const transaction = prepareMove(item.id);
+    if (!transaction) return;
+    const child = objects.findIndex((o) => o.id === transaction.childId);
+    const bounds = viewport.getBoundingClientRect();
+    const cx = bounds.left + Number(grip.dataset["cx"]),
+      cy = bounds.top + Number(grip.dataset["cy"]);
+    const angle = (p: PointerEvent) => (Math.atan2(p.clientY - cy, p.clientX - cx) * 180) / Math.PI;
+    const start = angle(e),
+      original = item.transform.rotationY;
+    const gesture = new AbortController();
+    const capture = { capture: true, signal: gesture.signal };
+    let started = false;
+    function sample(p: PointerEvent) {
+      if (p.pointerId !== e.pointerId) return;
+      if (!started) {
+        if (!beyondThreshold(p.clientX - e.clientX, p.clientY - e.clientY)) return;
+        if (!transaction!.start()) {
+          finish(false);
+          return;
+        }
+        started = true;
+        lock(true);
+        viewport!.setPointerCapture(e.pointerId);
+        viewport!.focus({ preventScroll: true });
+      }
+      const rotation = oppositeAngle(angle(p) - start - original);
+      if (transaction!.rotate(rotation)) {
+        layer.rotate(index, child, rotation, objects);
+        refresh();
+      }
+    }
+    function finish(drop: boolean) {
+      gesture.abort();
+      if (!started) return;
+      transaction!.finish(drop);
+      if (!drop || state().setup?.objects[index]?.transform.rotationY === original)
+        layer.rotate(index, child, original, objects);
+      lock(false);
+      refresh();
+      if (viewport!.hasPointerCapture(e.pointerId)) viewport!.releasePointerCapture(e.pointerId);
+    }
+    window.addEventListener("pointermove", sample, capture);
+    window.addEventListener(
+      "pointerup",
+      (p) => {
+        if (p.pointerId === e.pointerId) {
+          if (started) sample(p);
+          finish(true);
+        }
+      },
+      capture,
+    );
+    window.addEventListener("pointercancel", () => finish(false), capture);
+    window.addEventListener("blur", () => finish(false), { signal: gesture.signal });
+    window.addEventListener(
+      "keydown",
+      (key) => {
+        if (key.key === "Escape") {
+          key.preventDefault();
+          finish(false);
+        }
+      },
+      capture,
+    );
+    abort.signal.addEventListener("abort", () => finish(false), { signal: gesture.signal });
+  }
+  viewport?.addEventListener("pointerdown", rotate, opts);
   canvas.addEventListener("pointerdown", down, opts);
   canvas.addEventListener("pointerleave", leave, opts);
   window.addEventListener("pointermove", move, opts);

@@ -6,6 +6,7 @@ import { resolveSceneObjects } from "../geometry/resolveSceneObjects";
 import { deskForChoice } from "./desk";
 import { addObject } from "./addObject";
 import { editObject, type ObjectEdit } from "./properties";
+import { editSelection, type SelectionEdit } from "./selection";
 import { unmountMonitor } from "./unmountMonitor";
 
 const catalog = testCatalog();
@@ -134,8 +135,10 @@ it("UX-6 mounts only on a compatible free socket and detaches at the resolved ce
     expect(editObject(setup, catalog, id(1), { kind: "mount", value }, later).ok).toBe(false);
   for (const kind of ["rotation", "y", "x"] as const)
     expect(editObject(mounted, catalog, id(1), { kind, value: 12 }, later).ok).toBe(false);
-  for (const kind of ["rotation", "y"] as const)
-    expect(editObject(mounted, catalog, id(3), { kind, value: 12 }, later).ok).toBe(false);
+  expect(editObject(mounted, catalog, id(3), { kind: "y", value: 12 }, later).ok).toBe(false);
+  expect(edit(mounted, { kind: "rotation", value: 12 }, 3).objects[2]!.transform.rotationY).toBe(
+    12,
+  );
   const switched = edit(mounted, { kind: "mount", value: id(4) });
   const moved = edit(switched, { kind: "x", value: 703 }, 4);
   expect(moved.objects[3]!.transform).toEqual({ x: 3, z: -320, rotationY: 0 });
@@ -152,4 +155,67 @@ it("UX-6 mounts only on a compatible free socket and detaches at the resolved ce
   if (!result.ok) throw new Error(result.error);
   expect(result.value.objects[0]!.transform).toEqual({ x: 700, z: -210, rotationY: 0 });
   expect(result.value.objects[1]).toBe(pair.objects[1]);
+});
+
+function apply(setup: SetupV1, change: SelectionEdit, target = 1) {
+  const result = editSelection(setup, catalog, id(target), change, later);
+  if (!result.ok) throw new Error(result.error);
+  return result.value;
+}
+
+it("copies both speakers as one item and reverses the 40 mm offsets at the front right", () => {
+  const original = edit(add(empty, "speakers"), { kind: "position", x: 1400, y: 0 });
+  const copy = apply(original, { kind: "duplicate", id: id(2) });
+  expect(copy.objects).toHaveLength(2);
+  expect(copy.objects[1]).toMatchObject({
+    type: "speakers",
+    params: original.objects[0]!.params,
+    transform: { x: 1400 / 2 - 40, z: 700 / 2 - 40 },
+  });
+  expect(apply(copy, { kind: "delete" }, 2).objects).toEqual(original.objects);
+  const full = {
+    ...original,
+    objects: Array.from({ length: 50 }, (_, i) => ({ ...original.objects[0]!, id: id(i + 1) })),
+  };
+  expect(editSelection(full, catalog, id(1), { kind: "duplicate", id: id(51) }, later)).toEqual({
+    ok: false,
+    error: "limit",
+  });
+});
+
+it("steps and copies stay on the 600 mm deep main run of either L at the inside edge", () => {
+  const desk = deskForChoice(catalog, "desk.corner/standard")!;
+  for (const orientation of ["left", "right"]) {
+    const setup = edit(
+      { ...add(empty, "keyboard"), desk: { ...desk, params: { ...desk.params, orientation } } },
+      { kind: "position", x: 800, y: 800 },
+    );
+    // The inside edge is 800 mm from the front of the 1400 mm deep L.
+    expect(
+      editSelection(setup, catalog, id(1), { kind: "step", direction: "down", mm: 1 }, later),
+    ).toEqual({ ok: false, error: "outside" });
+    expect(apply(setup, { kind: "step", direction: "up", mm: 100 }).objects[0]!.transform.z).toBe(
+      700 - 800 - 100,
+    );
+    expect(apply(setup, { kind: "duplicate", id: id(2) }).objects[1]!.transform.z).toBe(
+      700 - 800 - 40,
+    );
+  }
+});
+
+it("turns the arm and its child together, copies only a stand and detaches on delete", () => {
+  const mounted = edit(add(add(empty, "monitor"), "monitor-arm"), { kind: "mount", value: id(2) });
+  const turn = { kind: "turn", degrees: 15 } as const;
+  expect(editSelection(mounted, catalog, id(1), turn, later).ok).toBe(false);
+  const rotated = apply(mounted, turn, 2);
+  const [monitor, arm] = resolveSceneObjects(catalog, rotated.objects);
+  expect(monitor!.transform.rotationY).toBe(360 - 15);
+  expect(arm!.transform.rotationY).toBe(360 - 15);
+  expect(apply(rotated, { kind: "turn", degrees: -15 }, 2).objects).toEqual(mounted.objects);
+  const duplicate = apply(rotated, { kind: "duplicate", id: id(3) });
+  expect(duplicate.objects[0]).toBe(rotated.objects[0]);
+  expect(duplicate.objects[2]).toMatchObject({ mount: null, transform: { rotationY: 345 } });
+  const detached = apply(rotated, { kind: "delete" }, 2);
+  expect(detached.objects).toHaveLength(1);
+  expect(detached.objects[0]).toMatchObject({ mount: null, transform: monitor!.transform });
 });

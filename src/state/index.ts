@@ -48,3 +48,4 @@ export {
 } from "./document/setupDocumentStore";
 export { prepareMove, type PositionPreview } from "./document/movePreview";
 export { documentFit } from "./document/documentFit";
+export { selectionKey } from "./document/selectionKey";

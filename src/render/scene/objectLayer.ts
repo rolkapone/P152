@@ -178,11 +178,25 @@ function instanceRange(mesh: InstancedMesh, start: number, count: number) {
   const attr = mesh.instanceMatrix;
   const end = (start + count) * 16;
   const base = attr.array.slice(start * 16, end);
-  return (x: number, y: number, z: number) => {
-    for (let p = start * 16 + 12, i = 12; p < end; p += 16, i += 16) {
-      attr.array[p] = base[i]! + x;
-      attr.array[p + 1] = base[i + 1]! + y;
-      attr.array[p + 2] = base[i + 2]! + z;
+  return (x: number, y: number, z: number, turn = 0, cx = 0, cz = 0) => {
+    if (turn) {
+      const c = Math.cos(turn),
+        s = Math.sin(turn);
+      for (let p = start * 16, i = 0; p < end; p += 4, i += 4) {
+        const origin = i % 16 === 12;
+        const u = base[i]! - (origin ? cx : 0),
+          v = base[i + 2]! - (origin ? cz : 0);
+        attr.array[p] = u * c + v * s + (origin ? x + cx : 0);
+        attr.array[p + 2] = v * c - u * s + (origin ? z + cz : 0);
+        if (origin) attr.array[p + 1] = base[i + 1]! + y;
+      }
+    } else {
+      attr.array.set(base, start * 16);
+      for (let p = start * 16 + 12, i = 12; p < end; p += 16, i += 16) {
+        attr.array[p] = base[i]! + x;
+        attr.array[p + 1] = base[i + 1]! + y;
+        attr.array[p + 2] = base[i + 2]! + z;
+      }
     }
     attr.needsUpdate = true;
   };
@@ -200,15 +214,30 @@ function placement(item: PlacedObject, objects: readonly PlacedObject[]) {
     ranges,
     bases,
     support,
-    translate(x: number, z: number, height: number) {
-      if (x === current.x && z === current.z && height === this.support) return;
+    translate(x: number, z: number, height: number, rotation = current.rotationY) {
+      if (
+        x === current.x &&
+        z === current.z &&
+        height === this.support &&
+        rotation === current.rotationY
+      )
+        return;
       current.x = x;
       current.z = z;
       this.support = height;
       const dx = mmToM(x - transform.x),
         dy = mmToM(height - support),
         dz = mmToM(z - transform.z);
-      for (const apply of ranges) apply(dx, dy, dz);
+      current.rotationY = rotation;
+      for (const apply of ranges)
+        apply(
+          dx,
+          dy,
+          dz,
+          (rotation - transform.rotationY) * DEG2RAD,
+          mmToM(transform.x),
+          mmToM(transform.z),
+        );
     },
   };
 }
@@ -274,6 +303,24 @@ export class ObjectLayer {
     } else if (item.bases.length) {
       item.translate(x, z, objectRestHeightMm(item, this.rows, item.bases));
     }
+  }
+
+  rotate(index: number, child: number, rotation: number, origin: readonly PlacedObject[]) {
+    const row = this.rows[index]!,
+      pose = origin[index]!.transform;
+    const screen = this.rows[child];
+    if (screen) {
+      const source = origin[child]!.transform;
+      const turn = (rotation - pose.rotationY) * DEG2RAD,
+        c = Math.cos(turn),
+        s = Math.sin(turn);
+      const x = source.x - pose.x,
+        z = source.z - pose.z;
+      screen.translate(pose.x + x * c + z * s, pose.z + z * c - x * s, 0, rotation);
+    }
+    row.translate(pose.x, pose.z, row.support, rotation);
+    row.bases = localBases(row);
+    this.move(index, -1, pose.x, pose.z);
   }
 
   constructor(

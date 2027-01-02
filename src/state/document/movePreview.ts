@@ -12,6 +12,7 @@ export function prepareMove(id: string) {
   const { setup, selectedId } = state();
   const item = setup?.objects.find((o) => o.id === id);
   if (!setup || !item || item.mount) return null;
+  let turning = false;
   const pose = { ...item.transform };
   const listeners = new Set<Listener>();
   let x = NaN,
@@ -31,6 +32,12 @@ export function prepareMove(id: string) {
       useSetupDocument.setState({ selectedId: id, moving, preview });
       return true;
     },
+    rotate(angle: number) {
+      if (angle === pose.rotationY) return false;
+      turning = true;
+      pose.rotationY = angle;
+      return true;
+    },
     update(next: { x: number; y: number; worldX: number; worldZ: number }) {
       if (next.x === x && next.y === y) return false;
       x = next.x;
@@ -42,6 +49,10 @@ export function prepareMove(id: string) {
     },
     finish(drop: boolean) {
       if (state().moving !== moving) return false;
+      if (turning) {
+        if (drop && state().edit({ kind: "rotation", value: pose.rotationY })) return false;
+        drop = false;
+      }
       const changed = pose.x !== item.transform.x || pose.z !== item.transform.z;
       let failed = false;
       if (drop && changed) {

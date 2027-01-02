@@ -191,3 +191,16 @@ describe("sceneViewStore", () => {
     expect(store.getState().deskSizeMm?.width).toBe(1600);
   });
 });
+
+it("reserves ordinary arrows for the selection and only Alt arrows for the camera", () => {
+  expect(viewCommandForKey(key("ArrowUp"), true)).toBeNull();
+  expect(viewCommandForKey(key("ArrowUp", { altKey: true }), true)).toEqual({
+    type: "turn",
+    direction: "up",
+  });
+  expect(viewCommandForKey(key("ArrowLeft", { altKey: true, shiftKey: true }), true)).toEqual({
+    type: "move",
+    direction: "left",
+  });
+  expect(viewCommandForKey(key("1", { altKey: true }), true)).toBeNull();
+});

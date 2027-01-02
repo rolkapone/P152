@@ -10,7 +10,7 @@ import {
   useSetupDocument,
   useShellLayout,
 } from "../state";
-import { isNarrowWindow, SceneOverlay, StudioShell } from "../ui";
+import { isNarrowWindow, objectNames, SceneOverlay, StudioShell } from "../ui";
 import { randomUuid } from "./randomUuid";
 
 // Composition root (ADR-APP-09): the embedded catalog feeds the 3D view. A catalog that
@@ -34,6 +34,15 @@ const FILL_STYLE: CSSProperties = { position: "relative", width: "100%", height:
 
 export function App() {
   const { t } = useTranslation();
+  const label = useSetupDocument(({ setup, catalog, selectedId }) => {
+    const item = setup?.objects.find((o) => o.id === selectedId);
+    if (!item || !setup || !catalog) return t("scene.viewportLabel");
+    const names = objectNames(setup, catalog, t);
+    return t(item.mount ? "selection.mountedScene" : "selection.scene", {
+      name: names.get(item.id),
+      arm: item.mount && names.get(item.mount.parentId),
+    });
+  });
   const attempt = useSceneView((state) => state.attempt);
   // New setup of the session on the default desk of the catalog (140 x 70, UX-3), before the
   // first paint: the Desk tab and the 3D view start on it. Ignored once a setup is open.
@@ -56,11 +65,7 @@ export function App() {
   return (
     <StudioShell>
       {scene ? (
-        <Viewport
-          studio={scene.studio}
-          materials={scene.materials}
-          label={t("scene.viewportLabel")}
-        >
+        <Viewport studio={scene.studio} materials={scene.materials} label={label}>
           <SceneOverlay />
         </Viewport>
       ) : (

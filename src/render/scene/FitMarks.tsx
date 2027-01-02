@@ -129,7 +129,7 @@ export function createFitDisplay(
       const x = Math.round(
         Math.max(zone.left + 6, Math.min(cx - w / 2, zone.width - zone.right - w - 6)),
       );
-      const below = a.code === "keyboardClearance";
+      const below = a.code === "keyboardClearance" || (a.code === "overflow" && a.side === "front");
       const above = high - (a.code === "overflow" ? 50 : 42);
       const options = below ? [low + 12, above] : [above, low + 12];
       for (const pos of options) {
@@ -207,5 +207,6 @@ export function createFitDisplay(
     error(errors);
     warning(tips);
     attribute(stripes, "d", hatches);
+    return taken;
   };
 }

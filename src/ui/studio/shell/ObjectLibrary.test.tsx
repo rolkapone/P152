@@ -173,7 +173,11 @@ it("keeps all nine buttons focusable with a shared explanation and refuses any 5
     "Mouse 50 added. 50 objects on desk. Limit of 50 objects reached. It fits.",
   );
   const message = live().firstChild;
-  for (const item of within(screen.getByRole("tabpanel")).getAllByRole("button")) {
+  const buttons = within(screen.getByRole("tabpanel")).getAllByRole("button", {
+    name: /^Add (?!an object)/,
+  });
+  expect(buttons).toHaveLength(9);
+  for (const item of buttons) {
     expect(item.getAttribute("aria-disabled")).toBe("true");
     expect(item.getAttribute("aria-describedby")).toBe(limit.id);
     await user.click(item);
@@ -200,4 +204,27 @@ it("does not move focus into a covered scene error, and reveals it when the draw
   expect(document.activeElement).toBe(toggle);
   expect(screen.getByRole("alert").closest("[inert]")).toBeNull();
   expect(useSetupDocument.getState().selectedId).toBe(uuid(1));
+});
+
+it("keeps the active row and its shortcuts when the catalogue is folded", async () => {
+  const { user } = await library();
+  await user.click(button("Monitor"));
+  await user.click(button("Monitor"));
+  const first = screen.getByRole("button", { name: /^Monitor 1 X/ });
+  await user.click(button("an object"));
+  expect(screen.queryByRole("button", { name: "Add Monitor" })).toBeNull();
+  await user.tab();
+  expect(document.activeElement).toBe(first);
+  await user.keyboard("{Enter}");
+  expect(first.getAttribute("aria-pressed")).toBe("true");
+  const current = useSetupDocument.getState;
+  const x = current().setup!.objects[0]!.transform.x;
+  await user.keyboard("{Shift>}r{/Shift}{ArrowLeft}{Control>}{ArrowRight}d{/Control}");
+  expect(current().setup!.objects[0]!.transform).toMatchObject({ x: x - 10 + 100, rotationY: 15 });
+  expect(current().setup!.objects.length).toBe(2);
+  await user.keyboard("{Escape}");
+  expect(current().selectedId).toBeNull();
+  await user.keyboard(" {Delete}");
+  expect(current().setup!.objects.length).toBe(1);
+  expect(screen.getByRole("button", { name: /^Monitor X/ })).toBeTruthy();
 });
