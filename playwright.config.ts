@@ -56,6 +56,21 @@ export default defineConfig({
       name: "chromium-1920",
       use: { ...devices["Desktop Chrome"], viewport: { width: 1920, height: 1080 } },
     },
+    // Opt in locally with E2E_FIREFOX=1 and --project firefox-help.
+    ...(process.env["E2E_FIREFOX"] === "1"
+      ? [
+          {
+            name: "firefox-help",
+            testMatch: /help\.spec\.ts$/,
+            grep: /@cross-browser/,
+            use: {
+              ...devices["Desktop Firefox"],
+              launchOptions: { args: [] },
+              viewport: { width: 1366, height: 768 },
+            },
+          },
+        ]
+      : []),
     ...(withMobile
       ? [
           {

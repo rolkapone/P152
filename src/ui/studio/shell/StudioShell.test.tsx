@@ -81,15 +81,15 @@ describe("StudioShell (W2, design v0.4)", () => {
     const buttons = within(toolbar)
       .getAllByRole("button")
       .map((b) => b.getAttribute("aria-label") ?? b.textContent);
-    expect(buttons).toEqual([LEFT, "File", "Undo", "Redo", "Nothing to check yet", RIGHT]);
+    expect(buttons).toEqual([LEFT, "File", "Undo", "Redo", "Help", "Nothing to check yet", RIGHT]);
   });
 
-  it("disables empty history and omits Help, Saved and Alert settings (UX-12)", () => {
+  it("disables empty history and omits Saved and Alert settings (UX-12)", () => {
     const { container } = renderShell();
     const text = container.textContent ?? "";
     for (const name of ["Undo", "Redo"])
       expect(screen.getByRole("button", { name }).hasAttribute("disabled")).toBe(true);
-    for (const word of ["Help", "Saved in this browser", "Alert settings"]) {
+    for (const word of ["Saved in this browser", "Alert settings"]) {
       expect(text).not.toContain(word);
       expect(container.querySelector(`[aria-label*="${word}"]`)).toBeNull();
     }
@@ -249,7 +249,7 @@ describe("StudioShell (W2, design v0.4)", () => {
       </StudioShell>,
     );
     const names: string[] = [];
-    for (let i = 0; i < 8; i += 1) {
+    for (let i = 0; i < 9; i += 1) {
       await user.tab();
       const active = document.activeElement as HTMLElement;
       names.push(
@@ -263,6 +263,7 @@ describe("StudioShell (W2, design v0.4)", () => {
       "Skip to 3D view",
       "Skip to alerts",
       LEFT,
+      "Help",
       "Nothing to check yet",
       RIGHT,
       "tab",

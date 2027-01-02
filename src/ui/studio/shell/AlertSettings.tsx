@@ -1,89 +1,71 @@
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { DEFAULT_ALERT_SETTINGS, type AlertSettings as Settings } from "../../../core";
-import { useSetupDocument, useShellLayout } from "../../../state";
-import { NumberField } from "../../components/NumberField";
-import { draftOf, readDraft, settingsOf } from "./alertDraft";
+import type { AlertSettings as Settings } from "../../../core";
+import { useShellLayout } from "../../../state";
 import { DialogSheet } from "./DialogSheet";
-
-const fields = [
-  ["occupancyMax", "occupancy"],
-  ["depthMarginMm", "margin"],
-  ["keyboardClearanceMm", "clearance"],
-] as const;
 
 export function AlertSettings({ settings }: { settings: Settings }) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const [draft, setDraft] = useState<ReturnType<typeof draftOf> | null>(null);
+  const [open, setOpen] = useState(false);
+  const [Form, setForm] = useState<typeof import("./AlertForm").default | null>();
   const title = t("alertSettings.title");
-  const values = draft && readDraft(draft, settings);
 
+  // Start on intent. Mount the sheet synchronously, even on a slow connection.
+  function prepare() {
+    if (Form) return;
+    setForm(undefined);
+    void import("./AlertForm").then(
+      (module) => setForm(() => module.default),
+      () => setForm(null),
+    );
+  }
   function close() {
     dialog.current?.close();
     // Crossing the drawer breakpoint can close the inspector behind the modal.
     flushSync(() => {
-      setDraft(null);
+      setOpen(false);
       useShellLayout.getState().openPanel("right");
     });
     trigger.current?.focus();
   }
-  function save() {
-    if (!values) return;
-    const invalid = dialog.current?.querySelector<HTMLInputElement>('input[aria-invalid="true"]');
-    if (invalid) return invalid.focus();
-    const next = settingsOf(values, settings);
-    if (!next) return;
-    useSetupDocument.getState().changeAlertSettings(next);
-    close();
-  }
+
   return (
     <>
       <button
         type="button"
         ref={trigger}
         aria-haspopup="dialog"
+        onPointerEnter={Form === undefined ? prepare : undefined}
+        onFocus={Form === undefined ? prepare : undefined}
         onClick={() => {
-          flushSync(() => setDraft(draftOf(settings)));
+          prepare();
           dialog.current?.showModal();
+          setOpen(true);
         }}
       >
         {title}
       </button>
-      {draft && values && (
-        <DialogSheet ref={dialog} title={title} onCancel={close}>
-          {fields.map(([key, label]) => {
-            const percent = key === "occupancyMax";
-            return (
-              <NumberField
-                key={key}
-                label={t(`alertSettings.${label}`)}
-                min={percent ? 10 : 0}
-                max={percent ? 100 : 500}
-                unit={percent ? "percent" : "mm"}
-                rangeError={t(percent ? "alertSettings.rangePercent" : "alertSettings.rangeMm")}
-                draft={draft[key]}
-                value={values[key]}
-                onDraft={(text) => setDraft({ ...draft, [key]: text })}
-                onSubmit={save}
-              />
-            );
-          })}
-          <div>
-            <button type="button" onClick={() => setDraft(draftOf(DEFAULT_ALERT_SETTINGS))}>
-              {t("alertSettings.reset")}
-            </button>
-            <button type="button" onClick={close}>
-              {t("alertSettings.cancel")}
-            </button>
-            <button type="button" onClick={save}>
-              {t("alertSettings.save")}
-            </button>
-          </div>
-        </DialogSheet>
-      )}
+      <DialogSheet ref={dialog} title={title} onCancel={close}>
+        {open && Form ? (
+          <Form settings={settings} dialog={dialog} close={close} />
+        ) : (
+          <>
+            {Form === null ? (
+              <p role="alert">{t("alertSettings.failed")}</p>
+            ) : (
+              <p>{t("alertSettings.loading")}</p>
+            )}
+            <div>
+              <button type="button" onClick={close}>
+                {t("alertSettings.cancel")}
+              </button>
+            </div>
+          </>
+        )}
+      </DialogSheet>
     </>
   );
 }

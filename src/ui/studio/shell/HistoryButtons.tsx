@@ -53,6 +53,8 @@ function shortcuts() {
       return;
     const key = event.key.toLowerCase();
     if (key !== "z" && !(key === "y" && ctrlKey && !shiftKey)) return;
+    // A control disabled by a system preference can leave the event targeting body.
+    if (document.querySelector("dialog:modal")) return;
     if (
       target instanceof Element &&
       target.closest(

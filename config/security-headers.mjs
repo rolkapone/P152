@@ -36,6 +36,7 @@ export const SECURITY_HEADERS = Object.freeze({
 export const CACHE_RULES = Object.freeze([
   ["/assets/*", { "Cache-Control": "public, max-age=31536000, immutable" }],
   ["/index.html", { "Cache-Control": "no-cache" }],
+  ["/appearance.js", { "Cache-Control": "no-cache" }],
 ]);
 
 /** Content of the `_headers` file (LF line endings, trailing newline). */

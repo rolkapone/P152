@@ -3,8 +3,17 @@
     "name": "Deskfit",
     "title": "{{appName}} - Plan your desk setup"
   },
+  "help": {
+    "title": "Help",
+    "privacy": "Privacy",
+    "close": "Close",
+    "loading": "Loading help…",
+    "failed": "Help couldn't load. You can close this window and keep working."
+  },
   "alertSettings": {
     "title": "Alert settings",
+    "loading": "Loading settings…",
+    "failed": "Settings couldn’t load. Close and reopen to try again.",
     "occupancy": "Maximum desk occupancy",
     "margin": "Comfort margin (depth)",
     "clearance": "Free space in front of keyboard",
@@ -203,7 +212,7 @@
     "issues_other": "Doesn't fit · {{count}} issues",
     "tips_one": "It fits · {{count}} tip",
     "tips_other": "It fits · {{count}} tips",
-    "error": "Error",
+    "error": "Doesn't fit",
     "warning": "Warning",
     "info": "Tip",
     "overflow": "{{name}} extends {{measure}} past the {{edge}} edge of the desk.",

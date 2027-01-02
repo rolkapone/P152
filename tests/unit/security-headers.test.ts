@@ -31,6 +31,7 @@ describe("security headers config", () => {
 
   it("renders a _headers file with every global header and LF endings", () => {
     const file = renderHeadersFile();
+    expect(file).toContain("/appearance.js\n  Cache-Control: no-cache\n");
     expect(file).not.toContain("\r");
     expect(file.endsWith("\n")).toBe(true);
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) {

@@ -23,7 +23,11 @@ describe("index.html", () => {
     expect(html).toContain(`<title>${title}</title>`);
   });
 
-  it("lets the browser paint the system theme before the styles load (no white flash)", () => {
+  it("loads the synchronous appearance script before styles or application code", () => {
+    const script = '<script src="/appearance.js"></script>';
+    expect(html.split("</head>")[0]).toContain(script);
+    expect(html.indexOf(script)).toBeLessThan(html.indexOf('rel="stylesheet"'));
+    expect(html.indexOf(script)).toBeLessThan(html.indexOf('type="module"'));
     expect(html).toContain('<meta name="color-scheme" content="light dark" />');
   });
 

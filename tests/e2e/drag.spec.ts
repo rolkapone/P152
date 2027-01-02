@@ -1,3 +1,4 @@
+import { fixture } from "../unit/helpers/fixtures";
 import { test, expect, type Page } from "./fixtures";
 import { waitForScene } from "./helpers/perf";
 import { deskGroup } from "./helpers/desk";
@@ -197,6 +198,58 @@ for (const [width, height] of [
       await page.keyboard.press("Escape");
       await expect(toggle).toBeFocused();
       await expect(snap).toBeInViewport({ ratio: 1 });
+    }
+  });
+}
+
+for (const gesture of ["drag", "rotation"]) {
+  test("opening a dialog cancels the active " + gesture + " before Escape", async ({ page }) => {
+    await start(page, ["Keyboard"]);
+    const keys = () => origins(page, "keyboard:keycaps");
+    await expect.poll(keys).toHaveLength(104);
+    const original = await keys();
+    for (const [name, action, title] of [
+      ["Help", null, "Help"],
+      ["Alert settings", null, "Alert settings"],
+      ["File", "New setup", "Start a new setup?"],
+      ["File", "Import setup…", "Replace current setup?"],
+    ] as const) {
+      if (gesture === "drag") {
+        await drag(page, 45, 120, 103, 170);
+      } else {
+        const grip = page.locator("[data-grip]");
+        await expect(grip).toBeVisible();
+        const box = (await grip.boundingBox())!;
+        const x = box.x + box.width / 2,
+          y = box.y + box.height / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + 30, y + 18, { steps: 2 });
+      }
+      await expect.poll(keys).not.toEqual(original);
+      await button(page, name).press("Enter");
+      if (action) {
+        const picker = action === "Import setup…" ? page.waitForEvent("filechooser") : null;
+        await page.getByRole("menuitem", { name: action }).press("Enter");
+        if (picker)
+          await (
+            await picker
+          ).setFiles({
+            name: "setup.json",
+            mimeType: "application/json",
+            buffer: Buffer.from(fixture("valid", "full")),
+          });
+      }
+      const modal = page.getByRole("dialog", { name: title });
+      await expect(modal).toBeVisible();
+      await expect.poll(keys).toEqual(original);
+      await page.mouse.move(20, 20);
+      await page.keyboard.press("Escape");
+      await expect(modal).toBeHidden();
+      await expect(button(page, name)).toBeFocused();
+      await page.mouse.up();
+      await expect(button(page, "Undo Add Keyboard")).toBeEnabled();
+      expect(await keys()).toEqual(original);
     }
   });
 }
