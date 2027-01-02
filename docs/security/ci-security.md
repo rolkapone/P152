@@ -1,6 +1,6 @@
 # Sécurité en CI — P152
 
-> **Version 1.4 du 2026-12-31**. Contrôles de sécurité de Deskfit, historique en §9.
+> **Version 1.5 du 2027-01-02**. Contrôles de sécurité de Deskfit, historique en §9.
 > Cadre : ADR-OPS-01 (pnpm, `onlyBuiltDependencies`, `minimumReleaseAge`), ADR-OPS-03 (GitHub Actions, slot `# SECDEVOPS-SLOT`, `ci-ok`), ADR-OPS-06 (Cloudflare Pages, CSP stricte, hooks `VITE_E2E`), ADR-APP-03 (import) dans [`architecture/index.md`](../architecture/index.md) ; threat model [`threat-model.md`](threat-model.md) ; scan [`scans/US-001.md`](scans/US-001.md) ; exécution locale [`docs/ci/local-run-US-001.md`](../ci/local-run-US-001.md).
 > **Le devops intègre** : secdevops n'édite pas `.github/`. Depuis US-001, les jobs sont **intégrés** : la source de vérité du YAML est [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) (bloc `SECDEVOPS-SLOT`) et [`.github/workflows/security-scheduled.yml`](../../.github/workflows/security-scheduled.yml). Ce document fixe la **politique** et l'**état** ; il ne duplique plus le YAML.
 > Les résultats de chaque branche sont consignés dans [les scans](scans/). Une vérification locale ne prouve pas l’exécution hébergée de la CI.
@@ -21,7 +21,7 @@ Les mentions historiques « Inactif » et « À faire » décrivent le scan init
 | Vulnérabilités dépendances (2e source) | OSV-Scanner (`google/osv-scanner-action` v2.7.0) | idem | PR, push `main`, hebdo | non (rapport SARIF) | M-16 | Vérifié local (OSV-Scanner 2.7.0) |
 | Diff de dépendances en PR | `actions/dependency-review-action` v5.0.0 | `ci.yml` `sec-dependencies` | PR | **HIGH/CRITICAL** + licence hors liste | M-16, M-20, M-21 | Contrôle hébergé sur PR |
 | Licences | `pnpm licenses list --prod --json` + [`scripts/check-licenses.mjs`](../../scripts/check-licenses.mjs) | `ci.yml` `sec-dependencies` | PR, push `main` | licence **hors liste blanche** | M-21 | Vérifié local (0 refusée, 0 à revoir) |
-| CSP et en-têtes du build | bash sur `dist/_headers` | `ci.yml` `sec-build-hardening` | PR, push `main` | directive manquante ou interdite, **fichier absent** | M-11, SR-03 | Contrôle intégré depuis SEC-03a |
+| CSP et en-têtes du build | comparaison exacte et règles bash sur `dist/_headers` | `ci.yml` `sec-build-hardening` | PR, push `main` | directive manquante ou interdite, **fichier absent** | M-11, SR-03 | Contrôle intégré depuis SEC-03a |
 | `index.html` sans inline ni tiers | bash sur `dist/index.html` | `ci.yml` `sec-build-hardening` | PR, push `main` | script/style inline, URL externe | M-11, M-14 | Vérifié local |
 | Hooks de test absents | `check:bundle` (job `build`) + grep `__p152test`, `__p152perf`, `VITE_E2E`, `*.map` | `ci.yml` `build` et `sec-build-hardening` | PR, push `main` | **toute occurrence** | M-12, SR-04 | Vérifié local |
 | Mises à jour | Dependabot (npm, github-actions, docker-compose) | [`.github/dependabot.yml`](../../.github/dependabot.yml) | hebdo + alertes | n/a (PR revues) | M-16, M-17 | Inactif ; l'entrée `docker-compose` ne suit rien : **SEC-06** |
@@ -99,15 +99,11 @@ Exécuté sur l'artefact `dist` du job `build` (celui-là même qui serait dépl
    - CSP avec `default-src 'self'`, `script-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`, `frame-ancestors 'none'` ;
    - nulle part `'unsafe-inline'`, `'unsafe-eval'`, `'unsafe-hashes'` ; dans `script-src` ni `*`, ni `data:`, ni `blob:`, ni `http:`/`https:` ;
    - `'wasm-unsafe-eval'` : **avertissement** jusqu'à l'ADR de SEC-10, ensuite accepté ;
-   - `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`.
+   - `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`. L'empreinte et la comparaison exacte à `renderHeadersFile()` couvrent aussi HSTS, les règles de cache et l'absence de `X-Robots-Tag` en production.
 3. **`dist/index.html`** : aucun `<script>` sans `src`, aucun `<style>`, aucun attribut `style=`, aucun `src`/`href` vers `http(s)://` ou `//` (pas de CDN, polices auto-hébergées).
 4. **gitleaks** sur `dist/`.
 
-**Décision (scan US-001)** : l'absence de `dist/_headers` reste une **erreur bloquante** ; pas d'avertissement temporaire. Le fichier n'existe pas encore : **SEC-03a** livre `config/security-headers.mjs` (source unique, ADR-OPS-06) qui génère `public/_headers`, copié par Vite dans `dist/`, **en tête du Sprint 2 et avant le premier push**. La CSP de référence est celle d'ADR-OPS-06 (elle inclut `form-action 'none'` et `upgrade-insecure-requests`, exigés ou compatibles avec ce contrôle).
-
-**Ajout demandé avec SEC-03a** (spécification, intégration par le devops) : vérifier aussi `Strict-Transport-Security` (`max-age` ≥ 31536000), exigé par le critère de SEC-03a. Sur `*.pages.dev`, HTTPS est déjà imposé par le préchargement HSTS du TLD `.dev` ; l'en-tête reste utile si l'app change d'hôte. `includeSubDomains` et `preload` ne seront envisagés qu'avec un domaine du PO (SEC-37).
-
-Le test E2E (job `e2e`, QA) complète ce contrôle statique : échec sur tout `securitypolicyviolation` avec la même CSP (amendement US-022). Aujourd'hui `vite preview` ne sert aucun en-tête de sécurité : la configuration `preview.headers` vient avec SEC-03a. Après déploiement, SEC-03b vérifie les en-têtes réellement servis.
+Le plugin Vite émet directement `dist/_headers`. Son absence bloque la CI. Le contrôle indépendant impose un an minimum pour HSTS et les E2E échouent sur toute violation CSP. Voir [ADR-OPS-06](../architecture/ADR-OPS-06.md) pour le cache et le traitement des erreurs.
 
 ### 3.5 Épinglage et mises à jour
 - **Actions** : épinglées par SHA de commit complet avec la version en commentaire (`uses: actions/checkout@<sha40> # v7.0.1`). Résolution d'un tag : `git ls-remote https://github.com/<owner>/<repo> refs/tags/<tag>` (prendre le SHA du commit ; pour un tag annoté, la ligne `^{}`). Activer l'option de dépôt « Require actions to be pinned to a full-length commit SHA » (SEC-02).
@@ -122,8 +118,20 @@ Le test E2E (job `e2e`, QA) complète ce contrôle statique : échec sur tout `s
 - `id-token: write` dans `security-scheduled.yml` (`scorecard`) retiré (SEC-01) : `publish_results: false` ne l'exige pas.
 - **Jamais** de `pull_request_target`, ni de `workflow_run` qui consomme un artefact de PR (sauf ADR + revue secdevops) : aucun dans les workflows actuels.
 - Aucun contexte non fiable (`github.event.*`, `head_ref`) interpolé dans un `run:` ; les contextes utilisés passent par `env:`.
-- Aucun secret dans `ci.yml` : les secrets de déploiement vivront dans `deploy.yml` (absent tant que le PO n'a pas ordonné de déploiement) sous l'environnement protégé (SEC-03b).
+- Aucun secret de publication dans `ci.yml`. Seule l'étape d'envoi de [`deploy.yml`](../../.github/workflows/deploy.yml) lit les deux secrets de l'environnement `production`.
 - Les PR de forks (dépôt public) s'exécutent avec un jeton en lecture seule : l'envoi SARIF peut y échouer ; c'est attendu, le résultat du scan reste visible dans le log.
+
+#### SEC-03b — publication préparée, non activée
+
+- Le job `build` nomme son artefact `dist-<SHA-256>` pour sept jours. [check-dist.ts](../../scripts/check-dist.ts) hache les chemins triés et les empreintes des fichiers. Le job `sec-build-hardening` recalcule ce nom sur le dossier téléchargé avant ses contrôles. Aucun déploiement de `dist-e2e`.
+- `DEPLOY_ENABLED` est une variable du dépôt. Seule la chaîne exacte `true` autorise la préparation puis l’envoi. La protection des tags `v*` doit précéder les secrets car le tag fournit le workflow. L’environnement `production` impose en plus l’approbation de Carol ([guide](deploiement.md)). Ce verrou ne remplace ni la protection des tags ni celle de `main`.
+- Trois machines distinctes. `prepare` prend ses scripts sur `main`. [check-release.ts](../../scripts/check-release.ts) lit ensemble le tag distant (objet et commit) et la tête distante de `main`. Il exige l’égalité avec la révision déclenchante et la copie de `main`, la dernière CI `push` verte de cette révision et son job `ci-ok`. Un ancien commit, un dossier expiré ou ambigu sont refusés.
+- Seul `publish` utilise l’environnement. Il extrait de `main` uniquement les fichiers nécessaires aux vérifications et à Wrangler. Le site reste un dossier de données hors de la copie Git. Chaque job reprend l’artefact de la même CI et recalcule son empreinte. Juste avant l’étape d’envoi, nouvelle vérification de l’identité de la CI et de l’artefact puis relecture distante du tag et de `main`. Ce contrôle et l’envoi ne sont pas atomiques. Retour arrière par Pages uniquement.
+- **Outil retenu**. Wrangler 4.177.0 et son arbre sont verrouillés sous `tools/deploy`, avec `ws` forcé en 8.23.4. `npm ci --ignore-scripts` installe hors de l’application, avant l’accès aux secrets. Le code de Wrangler et de ses dépendances reste de confiance lors de l’envoi. L’action officielle `cloudflare/wrangler-action` ajouterait un intermédiaire ayant accès au jeton, un SHA à vérifier et une modification des actions autorisées par [SEC-02](sec-02-reglages.md).
+- Dependabot suit séparément `/tools/deploy`. En CI et chaque semaine, `npm audit` bloque à partir de High sur ce verrou et OSV reçoit les deux verrous. Le contrôle de licences pnpm porte sur l’application livrée. Les 14 paquets `@img/sharp*` sous LGPL du verrou sont exceptés un par un dans Dependency Review : outil exécuté en CI, sans modification et jamais livré avec l’app. La liste de licences de l’application ne change pas. La CI installe et démarre Wrangler sous Linux sans scripts d’installation, dans un job sans secret.
+- `check`, sans environnement ni secret Cloudflare, exécute [check-headers.ts](../../scripts/check-headers.ts) avec la configuration de la révision approuvée. Rejeu avec `node scripts/check-headers.ts URL --dist dist --retry`. Chaque fichier sauf `_headers` est comparé octet par octet. Page à `/`, alias `/index.html` identique ou redirection stricte vers cette racine, `404.html` à `/404`, erreur HTTP 404 distincte, avec le même contenu que `404.html` sur le site publié (`--retry`). Les en-têtes d’une redirection ne sont pas contrôlés, seule sa destination compte. Dix essais maximum, quatre secondes entre essais, dix secondes par requête et 90 secondes au total. Échec après envoi, restauration immédiate.
+- **Aperçu local** via `pnpm preview` après compilation, contrôle avec `--preview`. Le mode `vite build --mode preview` produit des règles d’aperçu refusées en production. Aucun aperçu distant.
+- **Arrêt d’urgence** : annuler l’exécution dans Actions. Retirer `DEPLOY_ENABLED` ne stoppe pas forcément un envoi déjà lancé. **À vérifier en ligne** avec le PO avant activation, protections GitHub, tag annoté, téléchargement entre workflows, compatibilité du verrou et des scans. Les scripts d’installation de `esbuild` et `workerd` sont désactivés. Le verrou liste leurs binaires Linux x64 optionnels. Vérifier leur disponibilité et le fonctionnement de Wrangler sans ces scripts. Vérifier aussi la branche publique `main`, l’adresse du projet et après autorisation les réponses de Pages, notamment `/index.html`, `/404` et la restauration.
 
 ## 4. Correspondance spécification → workflows
 
@@ -151,7 +159,7 @@ Toute modification du bloc `SECDEVOPS-SLOT` passe par une revue secdevops (CODEO
 | [`scripts/check-licenses.mjs`](../../scripts/check-licenses.mjs) | devops (règles : secdevops) | [`ci/check-licenses.mjs`](ci/check-licenses.mjs) |
 | [`.github/dependabot.yml`](../../.github/dependabot.yml) | devops | v1.0 de ce document |
 | [`.github/workflows/security-scheduled.yml`](../../.github/workflows/security-scheduled.yml) | devops (contenu : secdevops) | v1.0 de ce document |
-| `config/security-headers.mjs` → `public/_headers` | devops + secdevops | créé (SEC-03a) : le plugin Vite émet `dist/_headers` (pas de `public/_headers`) et configure `preview.headers` |
+| `config/security-headers.mjs` → `dist/_headers` | devops + secdevops | créé (SEC-03a) : le plugin Vite émet `dist/_headers` (pas de `public/_headers`) et configure `preview.headers` |
 | `CODEOWNERS`, `SECURITY.md` | devops, avec l'accord du PO | **à créer (SEC-02)** |
 
 Les brouillons de [`docs/security/ci/`](ci/) ne sont plus maintenus (ils peuvent déjà différer des fichiers en place : formatage, en-tête). **Toute modification se fait dans les fichiers en place.** Ils portent un bandeau « Obsolète, voir les fichiers en place » (SEC-01) et pourront être supprimés (des tâches du sprint 1 y font encore référence).
@@ -219,3 +227,4 @@ Points restant à confirmer au premier passage sur GitHub (confiance moyenne) : 
 | 1.2 | 2026-10-20 | Revue US-002 cycle 1 : MFA GitHub et Cloudflare du PO avant la création du dépôt (§6.1) |
 | 1.3 | 2026-10-20 | SEC-01 : findings LOW de SEC-06 absorbés (persist-credentials, id-token, `skipped` = échec, gitleaks et CodeQL hebdomadaires) ; exécution locale consignée dans [`docs/ci/local-run-SEC-01.md`](../ci/local-run-SEC-01.md) ; Semgrep et CodeQL non vérifiés ; restent en SEC-06 : zizmor sans empreinte, digests d'images non suivis, migration ESLint |
 | 1.4 | 2026-12-31 | SEC-06a. Garde SARIF CodeQL, fuzz planifié, notification isolée, ancrage Semgrep et empreinte zizmor. |
+| 1.5 | 2027-01-02 | SEC-03b. Empreinte de production, CORP, préparation du workflow sur tag et contrôle HTTP. |

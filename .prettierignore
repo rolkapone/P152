@@ -2,6 +2,7 @@ dist
 dist-e2e
 coverage
 pnpm-lock.yaml
+tools/deploy
 docs
 .claude
 _claude-setup
