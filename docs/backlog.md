@@ -11,7 +11,7 @@
 | Points livrés | **61 / 99 = 61,6 %**. Par sprint : 16, 16, 3, 11 et 15 pts MVP. |
 | Vitesse moyenne | **15 pts par sprint**, maintenance incluse (16 + 16 + 12 + 16 + 15 sur cinq sprints). |
 | Dernier sprint validé | [Sprint 5](sprints/sprint-5.md#revue) validé le 2 janvier 2027, **15 / 15 pts livrés** : US-009 (5), US-011 (5), US-012 (5). |
-| Sprint en cours | [Sprint 6](sprints/sprint-6.md) · **13 pts en préparation** : US-014 (3), US-015 (5), US-017 (5). Le code commence après l’accord du PO sur la maquette. |
+| Sprint en cours | [Sprint 6](sprints/sprint-6.md) · **13 pts engagés** : US-014 (3), US-015 (5), US-017 (5). |
 | Projection MVP | 38 pts restants, soit environ 3 sprints à la vitesse moyenne observée si toute la capacité va au MVP. L’estimation dépendra de la part de maintenance. |
 | Dernière mise à jour | 2027-01-02, Sprint 5 validé. |
 
@@ -40,12 +40,12 @@ Aucune question ouverte pour le Sprint 2 : la question 1 (bornes du bureau) est 
 
 **Le placement à la main fait partie du cœur du MVP.** Le bras à pince de base reste dans [US-009](archive/stories/US-009.md). Les variantes de bras et de positions d’écran seront estimées à part, plus tard, avec les assets ([US-125](backlog-plus-tard.md#us-125)). Le périmètre et les points restent inchangés.
 
-L’ordre suit les [décisions 64, 67 et 73](decisions.md). Le Sprint 6 est en préparation, le reste est une projection.
+L’ordre suit les [décisions 64, 67 et 73](decisions.md). Le Sprint 6 est engagé, le reste est une projection.
 
 | Sprint | Stories | Pts |
 |---|---|---:|
 | S5 (livré) | US-009, US-011, US-012 | 15 |
-| S6 (en préparation) | US-014, US-015, US-017 | 13 |
+| S6 (engagé) | US-014, US-015, US-017 | 13 |
 | S7 | US-013, US-016, US-018, US-024, US-019 | 14 |
 | S8 | US-025, US-020, US-022, SEC-04, SEC-03b, SEC-05 | 11 |
 
@@ -82,7 +82,7 @@ Statuts au 2 janvier 2027. Chaque ligne renvoie à la fiche de la story. La voie
 | US-011 | Panneau de propriétés de l'objet | [UI] | STANDARD | 5 | DONE | S5 | [fiche](archive/stories/US-011.md) |
 | US-012 | Déplacer un objet à la souris | [3D] | STANDARD | 5 | DONE | S5 | [fiche](archive/stories/US-012.md) |
 | US-013 | Sélectionner, pivoter, dupliquer, supprimer | [UI][3D] | — | 3 | TODO | — | [fiche](stories/US-013.md) |
-| US-014 | Détection de débordement du bureau | [3D] | STANDARD | 3 | TODO | S6 | [fiche](stories/US-014.md) |
+| US-014 | Détection de débordement du bureau | [3D] | STANDARD | 3 | IN PROGRESS | S6 | [fiche](stories/US-014.md) |
 | US-015 | Détection d'encombrement et collisions | [3D] | STANDARD | 5 | TODO | S6 | [fiche](stories/US-015.md) |
 | US-016 | Alertes de profondeur utile | [3D] | — | 3 | TODO | — | [fiche](stories/US-016.md) |
 | US-017 | Affichage des alertes | [UI][3D] | STANDARD | 5 | TODO | S6 | [fiche](stories/US-017.md) |

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { testCatalog } from "../../../tests/unit/helpers/fixtures";
 import { objectSpecOf, type ObjectSpec } from "../catalog/object";
+import { evaluateFit } from "../fit";
 import { isOnDesk } from "../geometry/deskFootprint";
 import { objectFootprint, objectSupportHeightMm } from "../geometry/objectFootprint";
 import { parseSetup } from "../io/parseSetup";
@@ -30,6 +31,123 @@ function append(setup: SetupV1, type: Kind) {
   if (!result.ok) throw new Error(result.error);
   return result.value;
 }
+
+describe("opt-in placement without free space (US-014)", () => {
+  const compact = { ...empty, desk: deskForChoice(catalog, "desk.rect/compact")! };
+  const permissive = { allowOverflow: true };
+  function add(setup: SetupV1, type: Kind, selectedId: string | null = null) {
+    const result = addObject(
+      setup,
+      catalog,
+      type,
+      uuid(setup.objects.length + 1),
+      later,
+      selectedId,
+      new Set(),
+      permissive,
+    );
+    if (!result.ok) throw new Error(result.error);
+    return result.value;
+  }
+
+  it.each([1, -1])("keeps the manual row and uses its freer side (direction %i)", (sign) => {
+    const start = append(append(compact, "monitor"), "keyboard");
+    const first = start.objects[0]!;
+    first.transform = { x: -180 * sign, z: -165, rotationY: 0 };
+    start.objects[1]!.transform = { x: 0, z: 70, rotationY: 0 };
+    const before = structuredClone(start);
+    expect(
+      addObject(start, catalog, "monitor", uuid(3), later, null, new Set(), {
+        allowOverflow: false,
+      }),
+    ).toEqual({ ok: false, error: "noRoom" });
+    const pair = add(start, "monitor");
+    expect(start).toEqual(before);
+    expect(pair.objects.slice(0, 2)).toEqual(before.objects);
+    // Two 27" panels need 611.73 + 10 mm between centres, rounded up to 630.
+    // The mockup starts 320 mm from the left: 320 + 630 = 950.
+    expect(pair.objects[2]!.transform).toEqual({ x: sign * (950 - 500), z: -165, rotationY: 0 });
+    expect(evaluateFit(pair, catalog)).toMatchObject([
+      {
+        objectId: uuid(3),
+        side: sign > 0 ? "right" : "left",
+        mm: expect.closeTo((27 * 25.4 * 8) / Math.sqrt(337) + 7 - 50, 9),
+      },
+    ]);
+  });
+
+  it("keeps the centre on the desk even if that forces overlap", () => {
+    const first = append(compact, "monitor");
+    first.objects[0]!.transform.x = 5;
+    const next = add(first, "monitor");
+    expect(next.objects[1]!.transform).toEqual({ ...first.objects[0]!.transform, x: -500 });
+    expect(next.objects[0]).toBe(first.objects[0]);
+  });
+
+  it("accounts for a tower occupying the wider end of the row", () => {
+    const start = append(append(compact, "monitor"), "pc-case");
+    start.objects[0]!.transform = { x: -10, z: -165, rotationY: 0 };
+    start.objects[1]!.transform = { x: 395, z: 0, rotationY: 0 };
+    // The 210 mm tower occupies [290, 500] at panel height.
+    const next = add(start, "monitor");
+    expect(next.objects[2]!.transform).toEqual({ x: -500, z: -165, rotationY: 0 });
+  });
+
+  it("preserves free placements and never shifts a manual screen to group a pair", () => {
+    expect(add(empty, "monitor")).toEqual(append(empty, "monitor"));
+    const first = append(empty, "monitor");
+    const next = add(first, "monitor");
+    expect(next.objects[0]).toBe(first.objects[0]);
+    expect(next.objects[1]!.transform.x).toBe(45 - 630);
+  });
+
+  const covered = append(empty, "mousepad");
+  covered.objects[0]!.params = { width: 1400, depth: 700, corner: 0 };
+  covered.objects[0]!.transform = { x: 0, z: 0, rotationY: 0 };
+
+  it("keeps clamps on the back edge and staggers repeated copies", () => {
+    const manual = append(covered, "monitor");
+    const first = add(manual, "monitor-arm", uuid(2));
+    expect(first.objects[1]).toBe(manual.objects[1]);
+    // The study clamp is 355 mm left of centre, half its 60 mm depth from the back.
+    expect(first.objects[2]!.transform).toEqual({ x: -355, z: -350 + 30, rotationY: 0 });
+    const next = add(first, "monitor-arm");
+    expect(next.objects[3]!.transform.z).toBe(-320);
+    expect(next.objects[3]!.transform.x).not.toBe(-355);
+    expect(evaluateFit(next, catalog)).toEqual([]);
+  });
+
+  it("uses the study poses on a covered desk and keeps repeated objects visible", () => {
+    for (const [type, x, z] of [
+      ["pc-case", -535, -65],
+      ["lamp", 600, 50],
+      ["controller-stand", -515, 100],
+      ["speakers", 0, -205],
+      ["mousepad", 115, 105],
+    ] as const) {
+      const first = add(covered, type);
+      expect(first.objects[1]!.transform).toEqual({ x, z, rotationY: 0 });
+      const next = add(first, type);
+      expect(next.objects[2]!.transform.x).not.toBe(x);
+      expect(next.objects[1]).toBe(first.objects[1]);
+      expect(next.objects[0]).toBe(covered.objects[0]);
+    }
+  });
+
+  it("retains validation and the object limit", () => {
+    const full = {
+      ...empty,
+      objects: Array.from({ length: 50 }, (_, i) => ({ ...covered.objects[0]!, id: uuid(i + 1) })),
+    };
+    expect(addObject(full, catalog, "lamp", uuid(51), later, null, undefined, permissive)).toEqual({
+      ok: false,
+      error: "limit",
+    });
+    expect(
+      addObject(covered, catalog, "lamp", uuid(1), later, null, undefined, permissive),
+    ).toEqual({ ok: false, error: "invalid" });
+  });
+});
 
 describe("additional monitors (US-010)", () => {
   const width = (27 * 25.4 * 16) / Math.hypot(16, 9) + 14;

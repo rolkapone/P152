@@ -2,11 +2,11 @@
 
 Mis à jour le 2027-01-02, Sprint 5 validé. Lire ce fichier en premier, puis uniquement les fichiers de la story.
 
-## Sprint 6 en préparation
+## Sprint 6 en cours
 
 **[Sprint 6](sprints/sprint-6.md) · 13 pts** : US-014 (3), US-015 (5), US-017 (5). Le MVP est à **61 / 99 pts** (38 restants). Le [Sprint 5](sprints/sprint-5.md) est validé (15 / 15 pts).
 
-**Prochaine étape** — faire valider la [maquette des alertes](design/ui/maquettes/US-017.html) par le PO, puis coder US-014. L’[ordre du backlog fonctionnel](backlog.md#ordre-du-backlog-fonctionnel) suit les [décisions 64, 67 et 73](decisions.md).
+**Prochaine étape** — fusionner US-014, puis coder US-015 et US-017 d’après la [maquette validée](design/ui/maquettes/US-017.html). L’[ordre du backlog fonctionnel](backlog.md#ordre-du-backlog-fonctionnel) suit les [décisions 64, 67 et 73](decisions.md).
 
 ## Stories
 | Story | Statut | Voie | Prochain agent | PR |
@@ -30,13 +30,14 @@ Mis à jour le 2027-01-02, Sprint 5 validé. Lire ce fichier en premier, puis un
 | US-009 quatre accessoires 3D | DONE (S5) | STANDARD | — | [#64](https://github.com/rolkapone/P152/pull/64), [#67](https://github.com/rolkapone/P152/pull/67) |
 | US-011 panneau de propriétés | DONE (S5) | STANDARD | — | [#69](https://github.com/rolkapone/P152/pull/69) |
 | US-012 déplacement à la souris | DONE (S5) | STANDARD | — | [#70](https://github.com/rolkapone/P152/pull/70), [#71](https://github.com/rolkapone/P152/pull/71) |
-| US-014, US-015, US-017 alertes | TODO (S6) | STANDARD | accord du PO sur la maquette | — |
+| US-014 débordement | IN PROGRESS (S6) | STANDARD | CI, puis fusion | — |
+| US-015 chevauchements, US-017 affichage | TODO (S6) | STANDARD | implémentation | — |
 | Autres ouvertes (SEC-03b, SEC-04, SEC-05, SEC-06 reste, US-013, US-016, US-018 à US-025) | TODO | à attribuer | Scrum Master | — |
 
 Le [backlog](backlog.md) recense aussi les 16 points du Sprint 1 (US-001 à US-004 et SEC-01) et renvoie à chaque fiche.
 
 ## Dernières décisions ([decisions.md](decisions.md))
-- [75](decisions.md) — Sprint 5 validé.
+- [75 et 76](decisions.md) — Sprint 5 validé, maquette des alertes validée.
 - [74](decisions.md) — les plafonds de poids ne bloquent plus.
 - [72 et 73](decisions.md) — montrer ce qui ne rentre pas et quoi faire, alertes visibles dès le Sprint 6.
 - [65 à 71](decisions.md) — validation du Sprint 4, engagement du Sprint 5, navigateur de bureau uniquement, modèles provisoires.

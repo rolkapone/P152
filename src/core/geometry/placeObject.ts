@@ -1,6 +1,12 @@
 /** Deterministic placement in the desk frame, in mm (US-010, ADR-3D-06). */
 import type { DeskSpec } from "../catalog/desk";
-import type { LampSpec, MonitorArmSpec, ObjectSpec, SpeakersSpec } from "../catalog/object";
+import type {
+  LampSpec,
+  MonitorArmSpec,
+  MonitorSpec,
+  ObjectSpec,
+  SpeakersSpec,
+} from "../catalog/object";
 import type { Transform } from "../schema/setupV1";
 import { accessoryTranslations } from "./accessories";
 import { deskFootprint, type PointMm, type RectMm } from "./deskFootprint";
@@ -478,6 +484,13 @@ function makeRoomForCase(
   return best;
 }
 
+function armTarget(main: RectMm, arm: MonitorArmSpec, chosen?: PlacedObject): Transform {
+  const x = chosen
+    ? chosen.transform.x - arm.contact.x
+    : (STUDY["monitor-arm"][0] * (main.maxX - main.minX)) / 1400;
+  return { x, z: main.minZ + arm.base.depthMm / 2, rotationY: 0 };
+}
+
 /** Intersect the clamp and panel constraints along the same rear-edge line. */
 function fitArm(
   main: RectMm,
@@ -487,11 +500,7 @@ function fitArm(
 ): PlacementPlan | null {
   const chosen = mountIndex === undefined ? undefined : scene[mountIndex];
   const fixed = obstacles(scene.filter((_, i) => i !== mountIndex));
-  const z = main.minZ + arm.base.depthMm / 2;
-  const x = chosen
-    ? chosen.transform.x - arm.contact.x
-    : (STUDY["monitor-arm"][0] * (main.maxX - main.minX)) / 1400;
-  const target = { x, z, rotationY: 0 };
+  const target = armTarget(main, arm, chosen);
   const slots = [{ offset: 0, ...placementSpace([main], arm, target, fixed, []) }];
   if (chosen) {
     if (chosen.spec.type !== "monitor") return null;
@@ -510,7 +519,7 @@ function fitArm(
       ),
     });
   }
-  const center = fitRow(slots, x, z);
+  const center = fitRow(slots, target.x, target.z);
   return center === null ? null : { transform: { ...target, x: center }, shifts: new Map() };
 }
 
@@ -630,6 +639,21 @@ export function planAddition(
   scene: readonly PlacedObject[],
   mountIndex?: number,
   canMove: (index: number) => boolean = () => true,
+  allowOverflow = false,
+): PlacementPlan | null {
+  const plan = searchAddition(desk, spec, scene, mountIndex, canMove, allowOverflow);
+  if (plan || !allowOverflow) return plan;
+  const chosen = mountIndex === undefined ? undefined : scene[mountIndex];
+  return { transform: naturalPosition(desk, spec, scene, chosen), shifts: new Map() };
+}
+
+function searchAddition(
+  desk: DeskSpec,
+  spec: ObjectSpec,
+  scene: readonly PlacedObject[],
+  mountIndex: number | undefined,
+  canMove: (index: number) => boolean,
+  allowOverflow: boolean,
 ): PlacementPlan | null {
   if (spec.type === "monitor-arm") return fitArm(deskFootprint(desk)[0]!, spec, scene, mountIndex);
   if (spec.type === "lamp") return planLamp(desk, spec, scene, canMove);
@@ -668,7 +692,9 @@ export function planAddition(
   const addingScreen =
     spec.type === "monitor" && (hasMonitor || scene.some((item) => canHidePanel(item.spec)));
   if (!addingCase && !addingScreen) {
-    const transform = placeObject(desk, spec, scene);
+    const transform = allowOverflow
+      ? findPosition(desk, spec, scene)
+      : placeObject(desk, spec, scene);
     return transform && { transform, shifts: new Map() };
   }
 
@@ -752,6 +778,75 @@ function studyPosition(desk: DeskSpec, main: RectMm, spec: ObjectSpec): Transfor
   };
 }
 
+function nextMonitorX(
+  spec: MonitorSpec,
+  first: PlacedObject,
+  scene: readonly PlacedObject[],
+  zone: RectMm,
+) {
+  const { x, z } = first.transform;
+  let left = x,
+    right = x;
+  let min = zone.minX,
+    max = zone.maxX;
+  for (const { owner, part } of obstacles(scene)) {
+    const [a, b] = range(part, 1, 0);
+    if (owner.spec.type === "monitor" && owner.transform.z === z) {
+      left = Math.min(left, a);
+      right = Math.max(right, b);
+      continue;
+    }
+    if (part.maxY <= spec.heightMm - spec.panel.heightMm || part.minY >= spec.heightMm) continue;
+    const [back, front] = range(part, 0, 1);
+    if (back >= z + spec.panel.maxZ || front <= z + spec.panel.minZ) continue;
+    if (b <= x) min = Math.max(min, b);
+    if (a >= x) max = Math.min(max, a);
+  }
+  // Round the pitch up to the 10 mm grid while retaining the minimum gap.
+  const onRight = max - right >= left - min;
+  const pitch = (onRight ? right - x : x - left) + spec.widthMm / 2 + MONITOR_GAP;
+  return x + (onRight ? 1 : -1) * Math.ceil(pitch / 10) * 10;
+}
+
+function naturalPosition(
+  desk: DeskSpec,
+  spec: ObjectSpec,
+  scene: readonly PlacedObject[],
+  chosen?: PlacedObject,
+): Transform {
+  const zones = deskFootprint(desk);
+  const main = zones[0]!;
+  const wing = zones[1];
+  const target =
+    spec.type === "monitor-arm" ? armTarget(main, spec, chosen) : studyPosition(desk, main, spec);
+  const peers = scene.filter((item) => item.spec.type === spec.type);
+  const first = peers[0];
+  let zone = main;
+  if (spec.type === "monitor" && first) {
+    target.z = first.transform.z;
+    if (wing && target.z > main.maxZ) zone = wing;
+    target.x = nextMonitorX(spec, first, scene, zone);
+  }
+  const inset = spec.type === "monitor-arm" ? spec.base.widthMm / 2 : 0;
+  const min = zone.minX + inset;
+  const max = zone.maxX - inset;
+  target.z = Math.max(zone.minZ, Math.min(zone.maxZ, target.z));
+  target.x = Math.max(min, Math.min(max, target.x));
+
+  // Stagger coincident copies along the row, including clamps on a full rear edge.
+  const occupied = peers
+    .filter(({ transform }) => Math.abs(transform.z - target.z) < 20)
+    .map(({ transform }) => transform.x);
+  const step = Math.min(40, (max - min) / (occupied.length + 1));
+  for (let i = 0; i <= occupied.length; i++) {
+    for (const x of [target.x + i * step, target.x - i * step]) {
+      if (x >= min && x <= max && occupied.every((u) => Math.abs(u - x) >= step / 2))
+        return { ...target, x };
+    }
+  }
+  return target;
+}
+
 function fitAccessory(
   desk: DeskSpec,
   zones: readonly RectMm[],
@@ -777,6 +872,17 @@ export function placeObject(
   spec: ObjectSpec,
   scene: readonly PlacedObject[],
 ): Transform | null {
+  const position = findPosition(desk, spec, scene);
+  if (position || spec.type === "monitor-arm" || isAccessory(spec)) return position;
+  const main = deskFootprint(desk)[0]!;
+  return { x: 0, z: (main.minZ + main.maxZ) / 2, rotationY: 0 };
+}
+
+function findPosition(
+  desk: DeskSpec,
+  spec: ObjectSpec,
+  scene: readonly PlacedObject[],
+): Transform | null {
   const zones = deskFootprint(desk);
   const main = zones[0]!;
   if (spec.type === "monitor-arm") return fitArm(main, spec, scene)?.transform ?? null;
@@ -787,10 +893,6 @@ export function placeObject(
   const rotationY = desk.shape === "corner" && desk.orientation === "left" ? 90 : -90;
   return (
     search(zones, spec, preferred, fixed, pads) ??
-    search(zones, spec, { ...preferred, rotationY }, fixed, pads) ?? {
-      x: 0,
-      z: (main.minZ + main.maxZ) / 2,
-      rotationY: 0,
-    }
+    search(zones, spec, { ...preferred, rotationY }, fixed, pads)
   );
 }
