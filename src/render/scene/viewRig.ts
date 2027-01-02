@@ -235,6 +235,7 @@ export class ViewRig implements ViewController {
     for (const [type, listener] of this.listeners)
       controls.addEventListener(type as "update", listener);
     controls.connect(this.element);
+    window.addEventListener("beforetoggle", this.onBeforeToggle, true);
     this.element.dataset["cursor"] = "grab";
     this.invalidate();
   }
@@ -565,6 +566,7 @@ export class ViewRig implements ViewController {
     for (const [type, listener] of this.listeners) {
       this.controls.removeEventListener(type as "update", listener);
     }
+    window.removeEventListener("beforetoggle", this.onBeforeToggle, true);
     this.controls.disconnect();
     this.controls.dispose();
     this.camera.clearViewOffset();
@@ -625,6 +627,12 @@ export class ViewRig implements ViewController {
     this.tween = null;
     this.onPointerViewChange();
     this.invalidate();
+  };
+
+  /** A dialog opened from the keyboard ends the drag: camera-controls listens to the document. */
+  private readonly onBeforeToggle = (event: Event) => {
+    if (event.target instanceof HTMLDialogElement && (event as ToggleEvent).newState === "open")
+      this.controls.cancel();
   };
 
   private readonly onControlEnd = () => {

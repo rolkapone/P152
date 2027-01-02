@@ -42,8 +42,9 @@ export function AlertSettings({ settings }: { settings: Settings }) {
         onFocus={Form === undefined ? prepare : undefined}
         onClick={() => {
           prepare();
+          // Mounted first, so that the dialog opens on the first field and not on Cancel.
+          flushSync(() => setOpen(true));
           dialog.current?.showModal();
-          setOpen(true);
         }}
       >
         {title}

@@ -70,6 +70,21 @@ function makeRig(
   return { rig, camera, element, invalidate, onPointerViewChange, advance, settle };
 }
 
+it("ends a camera drag when a dialog opens, and only then", () => {
+  const { rig } = makeRig();
+  const cancel = vi.spyOn(rig.controls, "cancel");
+  const toggle = (target: HTMLElement, newState: string) => {
+    document.body.append(target);
+    target.dispatchEvent(Object.assign(new Event("beforetoggle"), { newState }));
+    target.remove();
+  };
+  toggle(document.createElement("dialog"), "closed");
+  toggle(document.createElement("div"), "open");
+  expect(cancel).not.toHaveBeenCalled();
+  toggle(document.createElement("dialog"), "open");
+  expect(cancel).toHaveBeenCalledOnce();
+});
+
 describe("stepFor (keyboard steps)", () => {
   it("turns 15 degrees left / right, tilts 10 degrees up / down", () => {
     expect(stepFor({ type: "turn", direction: "left" }, 1.4)).toEqual({
