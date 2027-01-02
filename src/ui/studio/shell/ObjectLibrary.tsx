@@ -83,6 +83,7 @@ export function ObjectLibrary() {
                     type="button"
                     className={cx(styles.add)}
                     key={type}
+                    data-add={type}
                     aria-label={t("objects.add", { name })}
                     aria-disabled={full || undefined}
                     aria-describedby={full ? limitId : undefined}

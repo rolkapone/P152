@@ -56,6 +56,8 @@ const capture = (page: Page, name: string) =>
 async function open(page: Page, theme = "System") {
   await button(page, "Help").press("Enter");
   await expect(sheet(page)).toHaveAccessibleName("Help");
+  await expect(button(page, "Replay the guide")).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(radio(page, theme)).toBeFocused();
 }
 async function audit(page: Page, min: number) {
@@ -100,7 +102,7 @@ for (const scheme of ["light", "dark"] as const) {
       const camera = await page.evaluate(() => window.__p152perf!.viewDirection());
       await open(page);
       await expect(sheet(page)).toHaveCSS("width", "688px");
-      await expect(button(page, "Replay the guide")).toHaveCount(0);
+      await expect(button(page, "Replay the guide")).toHaveCount(1);
       await expect(sheet(page)).toContainText("Alt + arrows");
       await expect(sheet(page)).toContainText("Mounted monitor? Move the arm.");
       await expect(sheet(page)).toContainText(
@@ -123,11 +125,14 @@ for (const scheme of ["light", "dark"] as const) {
         glass(page),
         privacy(page),
         button(page, "Close"),
+        button(page, "Replay the guide"),
         radio(page, "System"),
       ]) {
         await page.keyboard.press("Tab");
         await expect(target).toBeFocused();
       }
+      await page.keyboard.press("Shift+Tab");
+      await expect(button(page, "Replay the guide")).toBeFocused();
       await page.keyboard.press("Shift+Tab");
       await expect(button(page, "Close")).toBeFocused();
       for (const key of ["Control+z", "Delete", "r", "Alt+ArrowDown", "ArrowLeft"])
@@ -425,6 +430,8 @@ test("@cross-browser slow then missing Help chunk leaves a closable modal and th
   await capture(page, "failure");
   await page.unroute(chunk);
   await button(page, "Try again").press("Enter");
+  await expect(button(page, "Replay the guide")).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(radio(page, "System")).toBeFocused();
   await expect(sheet(page).getByRole("alert")).toHaveCount(0);
   await page.keyboard.press("Escape");
@@ -562,6 +569,7 @@ test("Privacy instructions: export, New setup, Undo, then clear the disposable o
   });
   const entries = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage)));
   const prefs = [
+    "welcomeSeen",
     "sceneTipDismissed",
     "sidebarCollapsed",
     "inspectorCollapsed",
@@ -572,6 +580,7 @@ test("Privacy instructions: export, New setup, Undo, then clear the disposable o
     [setupKey, "p152:v1:setup:recovered", ...prefs].sort(),
   );
   expect(entries["p152:v1:setup:recovered"]).toBe("{broken");
+  expect(entries["p152:v1:pref:welcomeSeen"]).toBe("1");
   expect(entries["p152:v1:pref:theme"]).toBe("dark");
   expect(entries["p152:v1:pref:reduceTransparency"]).toBe("1");
   await page.keyboard.press("Control+z");

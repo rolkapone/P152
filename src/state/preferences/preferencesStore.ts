@@ -13,6 +13,7 @@ export interface PreferencesState extends UiPreferences {
   connect(repository: PreferencesRepository): void;
   /** "Got it" / "Hide tip" of the 3D view tip: hidden for good (PO decision 2026-10-19). */
   dismissSceneTip(): void;
+  seeWelcome(): void;
   /** Collapse state of a side panel on a wide screen (the shell layout calls it, UX-6). */
   setPanelCollapsed(panel: "sidebarCollapsed" | "inspectorCollapsed", collapsed: boolean): void;
 }
@@ -28,6 +29,7 @@ export function createPreferencesStore() {
     return {
       theme: "system",
       reduceTransparency: false,
+      welcomeSeen: false,
       sceneTipDismissed: false,
       sidebarCollapsed: false,
       inspectorCollapsed: false,
@@ -38,6 +40,7 @@ export function createPreferencesStore() {
         set({
           theme: loaded.theme ?? "system",
           reduceTransparency: loaded.reduceTransparency === true,
+          welcomeSeen: loaded.welcomeSeen === true,
           sceneTipDismissed: loaded.sceneTipDismissed === true,
           sidebarCollapsed: loaded.sidebarCollapsed === true,
           inspectorCollapsed: loaded.inspectorCollapsed === true,
@@ -48,6 +51,9 @@ export function createPreferencesStore() {
       },
       setReduceTransparency(reduceTransparency) {
         update("reduceTransparency", reduceTransparency);
+      },
+      seeWelcome() {
+        update("welcomeSeen", true);
       },
       dismissSceneTip() {
         update("sceneTipDismissed", true);

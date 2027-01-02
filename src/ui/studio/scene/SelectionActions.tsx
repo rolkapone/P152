@@ -11,6 +11,7 @@ import styles from "./SceneOverlay.module.css";
 
 export function SelectionActions() {
   const { t } = useTranslation();
+  const { t: dock } = useTranslation("dock");
   const { setup, catalog, selectedId, changeSelection } = useSetupDocument();
   const item = setup?.objects.find((o) => o.id === selectedId);
   if (!setup || !catalog || !item) return null;
@@ -31,23 +32,23 @@ export function SelectionActions() {
         className={cx(styles.actions)}
         data-actions=""
         role="group"
-        aria-label={t("selection.actions", { name })}
+        aria-label={dock("selection.actions", { name })}
       >
         {!item.mount && (
           <>
-            <Tooltip content={t("selection.leftHint")}>
+            <Tooltip content={dock("selection.leftHint")}>
               <ToolbarButton
                 icon="rotate-ccw"
-                label={t("selection.left")}
+                label={dock("selection.left")}
                 onPress={() => {
                   changeSelection({ kind: "turn", degrees: -15 });
                 }}
               />
             </Tooltip>
-            <Tooltip content={t("selection.rightHint")}>
+            <Tooltip content={dock("selection.rightHint")}>
               <ToolbarButton
                 icon="rotate-cw"
-                label={t("selection.right")}
+                label={dock("selection.right")}
                 onPress={() => {
                   changeSelection({ kind: "turn", degrees: 15 });
                 }}
@@ -56,21 +57,21 @@ export function SelectionActions() {
           </>
         )}
         <Tooltip
-          content={full ? t("objects.limit", { max: MAX_OBJECTS }) : t("selection.duplicate")}
+          content={full ? t("objects.limit", { max: MAX_OBJECTS }) : dock("selection.duplicate")}
         >
           <ToolbarButton
             icon="copy"
-            label={t("selection.duplicate")}
+            label={dock("selection.duplicate")}
             aria-disabled={full}
             onPress={() => {
               if (!full && changeSelection({ kind: "duplicate" })) focusScene();
             }}
           />
         </Tooltip>
-        <Tooltip content={t("selection.deleteHint")}>
+        <Tooltip content={dock("selection.deleteHint")}>
           <ToolbarButton
             icon="trash"
-            label={t("selection.delete")}
+            label={dock("selection.delete")}
             onPress={() => {
               if (changeSelection({ kind: "delete" })) focusScene();
             }}
@@ -78,11 +79,11 @@ export function SelectionActions() {
         </Tooltip>
       </div>
       {!item.mount && (
-        <Tooltip content={t("selection.handle")}>
+        <Tooltip content={dock("selection.handle")}>
           <Button
             className={cx(styles.grip)}
             data-grip=""
-            aria-label={t("selection.handle")}
+            aria-label={dock("selection.handle")}
             onPress={angle}
           >
             <Icon name="rotate-cw" />

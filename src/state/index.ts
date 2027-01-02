@@ -50,4 +50,5 @@ export { prepareMove, type PositionPreview } from "./document/movePreview";
 export { documentFit, percentText, usedPercent } from "./document/documentFit";
 export type { HistoryEntry, Direction as HistoryDirection } from "./document/history";
 export { selectionKey } from "./document/selectionKey";
+export { useGuide, replayGuide, type GuidePhase } from "./shell/guide";
 export { connectSaving, useSaving } from "./document/saving";

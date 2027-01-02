@@ -8,6 +8,18 @@ import {
   type PreferenceStorage,
 } from "./localPreferences";
 
+it("accepts only the exact welcome flag and writes it independently", () => {
+  const storage = memoryStorage({});
+  const repo = createLocalPreferences(() => storage);
+  for (const value of ["", "01", "true", "1 ".repeat(10000), '{"__proto__":1}']) {
+    storage.data.set(PREFERENCE_KEYS.welcomeSeen, value);
+    expect(repo.load().welcomeSeen).toBe(false);
+  }
+  repo.save("welcomeSeen", true);
+  expect(repo.load()).toEqual({ ...DEFAULT_PREFERENCES, welcomeSeen: true });
+  expect(storage.data.size).toBe(1);
+});
+
 function memoryStorage(initial: Record<string, string> = {}): PreferenceStorage & {
   data: Map<string, string>;
 } {

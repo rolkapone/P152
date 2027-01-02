@@ -1,11 +1,25 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { Catalog, ImportError, Result, SetupV1 } from "../../../core";
-import { useSaving, useSetupDocument } from "../../../state";
+import { replayGuide, useGuide, usePreferences, useSaving, useSetupDocument } from "../../../state";
 import { Icon } from "../../components/Icon";
 import { DialogSheet } from "./DialogSheet";
 import styles from "./Files.module.css";
+
+function loadGuide(i18n: import("i18next").i18n, retry: () => void) {
+  return lazy(async () => {
+    try {
+      const content = await import("./Guide");
+      i18n.addResourceBundle("en", "guide", content.messages);
+      return content;
+    } catch {
+      useGuide.setState({ phase: null, replay: "failed" });
+      retry();
+      return { default: () => null };
+    }
+  });
+}
 
 export interface FileActions {
   fresh(name: string): SetupV1;
@@ -19,8 +33,13 @@ export interface FileActions {
 type Choice = { kind: "new" } | { kind: "import"; setup: SetupV1; remote?: boolean };
 
 export function FileControls({ files }: { files?: FileActions | undefined }) {
-  const { t } = useTranslation(["common", "errors"]);
+  const { t, i18n } = useTranslation(["common", "errors"]);
   const { blocked, other, status, keep, notice } = useSaving();
+  const phase = useGuide((s) => s.phase);
+  function attempt(): ReturnType<typeof loadGuide> {
+    return loadGuide(i18n, () => setGuide(attempt));
+  }
+  const [Guide, setGuide] = useState(attempt);
   const setup = useSetupDocument((s) => s.setup);
   const [open, setOpen] = useState(false);
   const [choice, setChoice] = useState<Choice | null>(null);
@@ -88,6 +107,10 @@ export function FileControls({ files }: { files?: FileActions | undefined }) {
       return finish(useSaving.getState().acceptOther(choice.setup));
     const next = choice.kind === "new" ? files.fresh(t("shell.documentName")) : choice.setup;
     if (useSetupDocument.getState().replace(choice.kind, next)) {
+      if (phase === "welcome") {
+        usePreferences.getState().seeWelcome();
+        flushSync(() => useGuide.setState({ phase: null }));
+      }
       finish(true);
     }
   }
@@ -121,6 +144,13 @@ export function FileControls({ files }: { files?: FileActions | undefined }) {
     else download();
   }
   const importing = choice?.kind === "import";
+  const welcome = useGuide((s) => s.welcomeOpen);
+  const replay = useGuide((s) => s.replay);
+  const error = failure && (
+    <span key={failure.token} role="alert">
+      {t(`errors:import.${failure.code}`)}
+    </span>
+  );
   const exportFailed = result === "exportFailed";
   return (
     <>
@@ -176,7 +206,38 @@ export function FileControls({ files }: { files?: FileActions | undefined }) {
           {!choice && result === "exported" && t("file.exported")}
         </span>
       </div>
-      {(blocked || failure || (!choice && exportFailed)) && (
+      {replay === "failed" ? (
+        <div className={styles.retry} aria-live="polite">
+          {t("help.guideFailed")}
+          <button type="button" onClick={replayGuide}>
+            {t("scene.error.retry")}
+          </button>
+          <button
+            type="button"
+            aria-label={t("help.close")}
+            onClick={() => {
+              useGuide.setState({ replay: null });
+              trigger.current?.focus();
+            }}
+          >
+            <Icon name="x" />
+          </button>
+        </div>
+      ) : (
+        (phase || replay) && (
+          <Suspense fallback={null}>
+            <Guide
+              choose={choose}
+              error={error}
+              clear={() => {
+                request.current++;
+                setFailure(null);
+              }}
+            />
+          </Suspense>
+        )
+      )}
+      {(blocked || (!welcome && failure) || (!choice && exportFailed)) && (
         <div className={styles.banner}>
           <Icon name="circle-x" />
           {blocked && (
@@ -190,11 +251,7 @@ export function FileControls({ files }: { files?: FileActions | undefined }) {
               )}
             </span>
           )}
-          {failure && (
-            <span key={failure.token} role="alert">
-              {t(`errors:import.${failure.code}`)}
-            </span>
-          )}
+          {!welcome && error}
           {!choice && exportFailed && <span role="alert">{t("file.exportFailed")}</span>}
           {blocked && (
             <button

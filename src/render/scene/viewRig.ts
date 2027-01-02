@@ -322,12 +322,15 @@ export class ViewRig implements ViewController {
 
   /**
    * The free zone changed (panel collapsed or opened, window resized). The camera stays where
-   * it is (UX-7): the next Reset / Top / Front reads the new zone. Only exception: the first
+   * it is (UX-7): the next Reset / Top / Front reads the new zone. Exceptions: Welcome and the guide (US-020), or when the first
    * framing had no measured zone yet and nobody has moved the view, then the start framing is
    * simply redone (first display, UX-8).
    */
   freeZoneChanged(): void {
-    if (this.touched || this.zone !== null) return;
+    // Opening or closing the guide changes the space available even on a full desk.
+    // Never reset a camera that the user has moved.
+    if (this.touched) return;
+    if (this.zone && !this.zone.bottom && this.zone.guided === this.freeZone()?.guided) return;
     const pose = this.frameView("reset");
     if (this.zone === null) return;
     this.tween = null;

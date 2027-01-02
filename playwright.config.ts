@@ -75,7 +75,7 @@ export default defineConfig({
       ? [
           {
             name: "firefox-help",
-            testMatch: /help\.spec\.ts$/,
+            testMatch: /(help|welcome)\.spec\.ts$/,
             grep: /@cross-browser/,
             use: {
               ...devices["Desktop Firefox"],

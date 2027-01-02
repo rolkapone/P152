@@ -9,6 +9,7 @@ function setup(stored: Partial<UiPreferences> = {}) {
   preferences.getState().connect({
     load: () => ({
       sceneTipDismissed: false,
+      welcomeSeen: false,
       sidebarCollapsed: false,
       theme: "system" as const,
       reduceTransparency: false,

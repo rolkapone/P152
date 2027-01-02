@@ -9,22 +9,16 @@ import { cx } from "../../components/cx";
 import styles from "./SceneOverlay.module.css";
 
 export function SceneTip({ onDismiss }: { readonly onDismiss: () => void }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("dock");
   return (
     <div className={cx("material-regular", "float", styles.tip)}>
       <Icon name="info" className={cx(styles.tipIcon)} />
-      <p className={cx(styles.tipText)}>{t("scene.tip.text")}</p>
+      <p className={cx(styles.tipText)}>{t("tip.text")}</p>
       <div className={cx(styles.tipActions)}>
         <Button size="sm" onPress={onDismiss}>
-          {t("scene.tip.dismiss")}
+          {t("tip.dismiss")}
         </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          iconOnly
-          aria-label={t("scene.tip.hide")}
-          onPress={onDismiss}
-        >
+        <Button size="sm" variant="ghost" iconOnly aria-label={t("tip.hide")} onPress={onDismiss}>
           <Icon name="x" size="sm" />
         </Button>
       </div>

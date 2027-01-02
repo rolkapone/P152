@@ -19,6 +19,8 @@ import { clamp } from "./units";
 export interface ScreenZone {
   /** Insets of the free zone inside the view. */
   readonly top: number;
+  readonly bottom?: number;
+  readonly guided?: boolean;
   readonly left: number;
   readonly right: number;
   /** Size of the whole view. */
@@ -85,7 +87,10 @@ function zoneTop(zone: ScreenZone): number {
   return ndcY(zone.top + FREE_ZONE_MARGIN_PX, zone);
 }
 function zoneBottom(zone: ScreenZone): number {
-  return ndcY(zone.height * (1 - FRAMING_BOTTOM_INSET) - FREE_ZONE_MARGIN_PX, zone);
+  return ndcY(
+    zone.height - (zone.bottom ?? zone.height * FRAMING_BOTTOM_INSET) - FREE_ZONE_MARGIN_PX,
+    zone,
+  );
 }
 
 /**
@@ -94,7 +99,8 @@ function zoneBottom(zone: ScreenZone): number {
  */
 export function isUsableZone(zone: ScreenZone | null | undefined): zone is ScreenZone {
   if (!zone) return false;
-  const { top, left, right, width, height } = zone;
+  const { top, left, right, width, height, bottom = 0 } = zone;
+  if (!Number.isFinite(bottom) || bottom < 0) return false;
   if (![top, left, right, width, height].every(Number.isFinite)) return false;
   if (width <= 0 || height <= 0 || top < 0 || left < 0 || right < 0) return false;
   return zoneRight(zone) > zoneLeft(zone) && zoneTop(zone) > zoneBottom(zone);
