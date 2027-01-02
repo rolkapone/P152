@@ -72,6 +72,16 @@ for (const colorScheme of ["light", "dark"] as const) {
       );
       await page.keyboard.press("Tab");
       await expect(button(page, "Alert settings")).toBeFocused();
+      await page.keyboard.press("Enter");
+      const settings = page.getByRole("dialog", { name: "Alert settings" });
+      await expect(settings.getByRole("spinbutton").first()).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(settings.getByRole("button", { name: "Save" })).toBeFocused();
+      await page.keyboard.press("Control+z");
+      await page.keyboard.press("Escape");
+      await expect(button(page, "Alert settings")).toBeFocused();
+      await expect(button(page, "Undo Add Monitor 2")).toBeEnabled();
+      await expect.poll(() => stands(page)).toEqual(before);
       await page.keyboard.press("Tab");
       const show = button(page, "Show Monitor 2");
       await expect(show).toBeFocused();

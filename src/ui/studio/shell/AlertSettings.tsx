@@ -2,8 +2,9 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_ALERT_SETTINGS, type AlertSettings as Settings } from "../../../core";
-import { useSetupDocument } from "../../../state";
-import { NumberField, readDecimal } from "../../components/NumberField";
+import { useSetupDocument, useShellLayout } from "../../../state";
+import { NumberField } from "../../components/NumberField";
+import { draftOf, readDraft, settingsOf } from "./alertDraft";
 import { DialogSheet } from "./DialogSheet";
 
 const fields = [
@@ -12,37 +13,30 @@ const fields = [
   ["keyboardClearanceMm", "clearance"],
 ] as const;
 
-function draftOf(settings: Settings) {
-  return {
-    occupancyMax: String(Number((settings.occupancyMax * 100).toPrecision(15))),
-    depthMarginMm: String(settings.depthMarginMm),
-    keyboardClearanceMm: String(settings.keyboardClearanceMm),
-  };
-}
-
 export function AlertSettings({ settings }: { settings: Settings }) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [draft, setDraft] = useState<ReturnType<typeof draftOf> | null>(null);
   const title = t("alertSettings.title");
+  const values = draft && readDraft(draft, settings);
 
   function close() {
     dialog.current?.close();
-    setDraft(null);
+    // Crossing the drawer breakpoint can close the inspector behind the modal.
+    flushSync(() => {
+      setDraft(null);
+      useShellLayout.getState().openPanel("right");
+    });
     trigger.current?.focus();
   }
   function save() {
-    if (!draft) return;
+    if (!values) return;
     const invalid = dialog.current?.querySelector<HTMLInputElement>('input[aria-invalid="true"]');
     if (invalid) return invalid.focus();
-    const percent = readDecimal(draft.occupancyMax)!;
-    useSetupDocument.getState().changeAlertSettings({
-      occupancyMax:
-        percent === Number(draftOf(settings).occupancyMax) ? settings.occupancyMax : percent / 100,
-      depthMarginMm: readDecimal(draft.depthMarginMm)!,
-      keyboardClearanceMm: readDecimal(draft.keyboardClearanceMm)!,
-    });
+    const next = settingsOf(values, settings);
+    if (!next) return;
+    useSetupDocument.getState().changeAlertSettings(next);
     close();
   }
   return (
@@ -58,7 +52,7 @@ export function AlertSettings({ settings }: { settings: Settings }) {
       >
         {title}
       </button>
-      {draft && (
+      {draft && values && (
         <DialogSheet ref={dialog} title={title} onCancel={close}>
           {fields.map(([key, label]) => {
             const percent = key === "occupancyMax";
@@ -71,6 +65,7 @@ export function AlertSettings({ settings }: { settings: Settings }) {
                 unit={percent ? "percent" : "mm"}
                 rangeError={t(percent ? "alertSettings.rangePercent" : "alertSettings.rangeMm")}
                 draft={draft[key]}
+                value={values[key]}
                 onDraft={(text) => setDraft({ ...draft, [key]: text })}
                 onSubmit={save}
               />

@@ -12,6 +12,7 @@ import { historyLabel } from "../shell/historyLabel";
 import { changeText, verdictText } from "../shell/fitText";
 import {
   documentFit,
+  useSaving,
   useSceneView,
   useSetupDocument,
   type SceneStatus,
@@ -171,7 +172,13 @@ export function SceneAnnouncer() {
         return;
       }
       if (action?.kind === "alertSettings") {
-        say(t("alertSettings.saved", { verdict: verdict() }));
+        keys = undefined;
+        const { blocked, status } = useSaving.getState();
+        say(
+          blocked || status === "failed"
+            ? withVerdict(t("alertSettings.changed"))
+            : t("alertSettings.saved", { verdict: verdict() }),
+        );
         return;
       }
       if (action?.kind === "new" || action?.kind === "import") {

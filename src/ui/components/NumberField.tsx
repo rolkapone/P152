@@ -52,13 +52,14 @@ type Modifiers = { ctrlKey: boolean; shiftKey: boolean };
 
 interface DraftField extends Omit<Bounds, "step"> {
   readonly draft: string;
+  readonly value: number | null;
   readonly unit: "mm" | "percent";
   readonly rangeError: string;
   readonly onDraft: (text: string) => void;
   readonly onSubmit: () => void;
 }
 
-export function readDecimal(raw: string) {
+function readDecimal(raw: string) {
   return /^\d+(?:[.,]\d+)?$/.test(raw.trim()) ? Number(raw.replace(",", ".")) : null;
 }
 
@@ -94,10 +95,19 @@ export function NumberField(props: DeskField | PropertyField | DraftField) {
   return "draft" in props ? <DraftNumber {...props} /> : <AppliedNumber {...props} />;
 }
 
-function DraftNumber({ label, draft, min, max, unit, rangeError, onDraft, onSubmit }: DraftField) {
+function DraftNumber({
+  label,
+  draft,
+  value,
+  min,
+  max,
+  unit,
+  rangeError,
+  onDraft,
+  onSubmit,
+}: DraftField) {
   const { t } = useTranslation();
   const id = useId();
-  const value = readDecimal(draft);
   const invalid = value === null || value < min || value > max;
   const symbol = unit === "mm" ? t("properties.units.mm") : t("alertSettings.percent");
   return (
@@ -120,11 +130,10 @@ function DraftNumber({ label, draft, min, max, unit, rangeError, onDraft, onSubm
           if (event.key === "Enter") onSubmit();
           else if (event.key === "Home") onDraft(String(min));
           else if (event.key === "End") onDraft(String(max));
-          else if (!invalid && (event.key === "ArrowUp" || event.key === "ArrowDown"))
-            onDraft(
-              String(Math.min(max, Math.max(min, value + (event.key === "ArrowUp" ? 1 : -1)))),
-            );
-          else return;
+          else if (!invalid && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+            const next = Math.round(value * 100) + (event.key === "ArrowUp" ? 100 : -100);
+            onDraft(String(Math.min(max, Math.max(min, next / 100))));
+          } else return;
           event.preventDefault();
         }}
       />
@@ -132,7 +141,9 @@ function DraftNumber({ label, draft, min, max, unit, rangeError, onDraft, onSubm
         {invalid ? (
           <>
             <Icon name="circle-alert" size="sm" />
-            {rangeError}
+            {value === null && readDecimal(draft) !== null
+              ? t("alertSettings.precision")
+              : rangeError}
           </>
         ) : (
           t(unit === "mm" ? "properties.bounds" : "alertSettings.hintPercent", {

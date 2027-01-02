@@ -12,10 +12,12 @@
     "hintPercent": "{{min}}–{{max}}%",
     "rangePercent": "Enter a value from 10 to 100%.",
     "rangeMm": "Enter a value from 0 to 500 mm.",
+    "precision": "Use up to two decimal places.",
     "reset": "Reset to defaults",
     "cancel": "Cancel",
     "save": "Save",
     "saved": "Alert settings saved. {{verdict}}.",
+    "changed": "Alert settings changed.",
     "change": "Change alert settings"
   },
   "scene": {
