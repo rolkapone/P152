@@ -14,11 +14,19 @@ export const RECOVERED = "p152:v1:setup:recovered";
 
 export function createLocalSetup(
   catalog: Catalog,
-  storage = () => window.localStorage,
+  storage: () => Pick<Storage, "getItem" | "setItem" | "removeItem"> = () => window.localStorage,
 ): SetupRepository {
   let expected: string | null = null;
   let unreadable = false;
+  function isCurrent() {
+    try {
+      return storage().getItem(CURRENT) === expected;
+    } catch {
+      return false;
+    }
+  }
   return {
+    isCurrent,
     async loadCurrent() {
       try {
         expected = storage().getItem(CURRENT);
@@ -59,12 +67,7 @@ export function createLocalSetup(
     watch(onChange) {
       function changed(event: StorageEvent) {
         if (event.key !== CURRENT && event.key !== null) return;
-        try {
-          if (storage().getItem(CURRENT) === expected) return;
-        } catch {
-          // Re-read through loadCurrent to report the unavailable storage.
-        }
-        onChange();
+        if (!isCurrent()) onChange();
       }
       window.addEventListener("storage", changed);
       return () => window.removeEventListener("storage", changed);

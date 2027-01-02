@@ -8,6 +8,7 @@ interface Saving {
   blocked: "restore" | "conflict" | null;
   other: SetupV1 | null;
   keep(): void;
+  acceptOther(setup: SetupV1): boolean;
 }
 
 const initial: Saving = {
@@ -16,6 +17,7 @@ const initial: Saving = {
   blocked: null,
   other: null,
   keep: () => {},
+  acceptOther: () => false,
 };
 export const useSaving = create<Saving>(() => initial);
 
@@ -52,6 +54,16 @@ export function connectSaving(
     dirty = true;
     void flush();
   }
+  function acceptOther(setup: SetupV1) {
+    if (setup !== useSaving.getState().other) return false;
+    if (!repository.isCurrent()) {
+      void read(false);
+      return false;
+    }
+    if (!useSetupDocument.getState().replace("import", setup)) return false;
+    keep();
+    return true;
+  }
   async function read(start: boolean) {
     const token = cancel();
     const result = await repository.loadCurrent();
@@ -63,13 +75,20 @@ export function connectSaving(
       update({
         ...initial,
         keep,
+        acceptOther,
         notice: failed ? "failed" : null,
         blocked: result.ok || failed ? null : "restore",
         status: failed ? "failed" : "pending",
       });
       if (result.ok) keep();
     } else {
-      update({ blocked: "conflict", other: setup, status: failed ? "failed" : "pending" });
+      const error = failed || useSaving.getState().status === "failed";
+      update({
+        blocked: "conflict",
+        other: setup,
+        status: error ? "failed" : "pending",
+        notice: error ? "failed" : null,
+      });
     }
   }
   function visibility() {

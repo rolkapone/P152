@@ -7,6 +7,8 @@ import { createSetup } from "../../../core";
 import { useSceneView, useSetupDocument, useShellLayout } from "../../../state";
 import { SceneOverlay } from "../scene/SceneOverlay";
 import { StudioShell } from "./StudioShell";
+import { objectNames } from "./objectNames";
+import { createI18n } from "../../i18n/config";
 
 const catalog = bundledCatalog();
 const prefix = "00000000-0000-4000-8000-";
@@ -24,6 +26,32 @@ afterEach(() => {
 const properties = () => screen.getByRole("region", { name: "Properties" });
 const live = () => within(screen.getByRole("main")).getByRole("status");
 const button = (name: string) => screen.getByRole("button", { name: "Add " + name });
+
+it("reserves imported numbered names before numbering duplicate monitors and speakers", () => {
+  const s = useSetupDocument.getState;
+  initialDocument.open(
+    catalog,
+    createSetup(catalog, { id: uuid(0), name: "Test", now: "2027-01-02T00:00:00Z" })!,
+    () => uuid(s().setup!.objects.length + 1),
+  );
+  s().add("monitor");
+  s().add("speakers");
+  const doc = s().setup!;
+  const objects = [null, null, "Monitor 2", null, null, "Speakers 1"].map((label, i) => ({
+    ...doc.objects[i < 3 ? 0 : 1]!,
+    id: uuid(i + 1),
+    label,
+  }));
+  const names = objectNames({ ...doc, objects }, catalog, createI18n().t);
+  expect([...names.values()]).toEqual([
+    "Monitor 1",
+    "Monitor 3",
+    "Monitor 2",
+    "Speakers 2",
+    "Speakers 3",
+    "Speakers 1",
+  ]);
+});
 
 async function library({ invalidAt = -1, existing = 0 } = {}) {
   const user = userEvent.setup();

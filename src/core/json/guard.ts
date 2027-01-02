@@ -14,7 +14,7 @@ export const FORBIDDEN_KEYS: ReadonlySet<string> = new Set([
 export type JsonPath = readonly (string | number)[];
 
 export interface JsonGuardIssue {
-  readonly code: "forbiddenKey" | "tooDeep" | "notPlainObject";
+  readonly code: "forbiddenKey" | "tooDeep" | "notPlainObject" | "nonFinite";
   readonly path: JsonPath;
 }
 
@@ -42,6 +42,9 @@ export function inspectJsonTree(root: unknown, maxDepth: number): JsonGuardIssue
   while (stack.length > 0) {
     const node = stack.pop() as Node;
     const { value } = node;
+    // JSON.parse accepts overflowing exponents, which stringify would turn into null.
+    if (typeof value === "number" && !Number.isFinite(value))
+      return { code: "nonFinite", path: pathOf(node) };
     if (typeof value !== "object" || value === null) continue;
     if (node.depth >= maxDepth) return { code: "tooDeep", path: pathOf(node) };
     if (Array.isArray(value)) {

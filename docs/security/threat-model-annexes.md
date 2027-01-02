@@ -28,3 +28,4 @@ Tous les amendements ont été intégrés au backlog comme critères *(sécurit�
 | 1.3 | 2026-10-20 | secdevops | Scan SEC-03a : M-11 et SR-03 à jour (en-têtes livrés, `dist/_headers` émis par le plugin) ; §14 : point 5 fait, MFA Cloudflare reporté à la création du projet Pages, état des conditions restantes |
 | 1.4 | 2026-10-31 | secdevops | Scan US-005 : M-29 (police tierce), M-30 (`lucide-react`), M-31 (préférences locales), M-14 (état) |
 | 1.5 | 2027-01-02 | US-018 | Import local et restauration, protection de l’original, choix inter-onglets, contrôles M-01 à M-06 |
+| 1.6 | 2027-01-02 | US-018 | Taille après normalisation, nombres finis, montages VESA, hachures bornées et contrôle avant remplacement inter-onglets |

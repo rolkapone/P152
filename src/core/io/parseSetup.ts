@@ -15,6 +15,8 @@
 import type { Catalog } from "../catalog/validate";
 import { DESK_TYPE } from "../catalog/validate";
 import { isCaseFanCount, isValidParamValue } from "../catalog/params";
+import { objectSpecOf } from "../catalog/object";
+import { canMount } from "../commands/properties";
 import type { ObjectType } from "../catalog/schema";
 import { deepFreeze } from "../json/freeze";
 import { inspectJsonTree, isPlainRecord } from "../json/guard";
@@ -117,26 +119,28 @@ function checkEntry(
   return error === null ? ok(entry) : err(error);
 }
 
-function checkMounts(setup: SetupV1): ImportError | null {
-  const parents = new Map<string, string | null>();
+function checkMounts(setup: SetupV1, catalog: Catalog): ImportError | null {
+  const items = new Map<string, SetupObject>();
   for (const [index, object] of setup.objects.entries()) {
-    if (parents.has(object.id)) {
+    if (items.has(object.id)) {
       return importError("duplicateId", formatJsonPath(["objects", index, "id"]));
     }
-    parents.set(object.id, object.mount?.parentId ?? null);
+    items.set(object.id, object);
   }
   for (const [index, object] of setup.objects.entries()) {
     if (object.mount === null) continue;
     const path = formatJsonPath(["objects", index, "mount", "parentId"]);
-    // Walk up the chain: more steps than objects means a cycle.
-    let current: string | null = object.id;
-    for (let steps = 0; current !== null; steps++) {
-      const parent: string | null | undefined = parents.get(current);
-      if (parent === undefined || steps > setup.objects.length) {
-        return importError("invalidMount", path);
-      }
-      current = parent;
-    }
+    // Only one level: canMount requires an unmounted arm and an exclusive socket.
+    const arm = items.get(object.mount.parentId);
+    const screen = objectSpecOf(catalog, object);
+    if (
+      !arm ||
+      object.mount.socket !== "vesa" ||
+      screen?.type !== "monitor" ||
+      screen.stand !== "vesa" ||
+      !canMount(setup, catalog, object.id, screen, arm)
+    )
+      return importError("invalidMount", path);
   }
   return null;
 }
@@ -153,7 +157,7 @@ function checkAgainstCatalog(
     if (!checked.ok) return checked;
     objects.push({ object, entry: checked.value });
   }
-  const mountError = checkMounts(setup);
+  const mountError = checkMounts(setup, catalog);
   if (mountError !== null) return err(mountError);
   const style = setup.environment.stylePreset;
   if (style !== null && !catalog.styles.has(style)) {
@@ -188,7 +192,12 @@ function normalize(setup: SetupV1, entries: CatalogEntries): SetupV1 {
 function parseDocument(raw: unknown, catalog: Catalog): Result<SetupV1, ImportError> {
   const guard = inspectJsonTree(raw, MAX_JSON_DEPTH);
   if (guard !== null) {
-    const code = guard.code === "tooDeep" ? "tooDeep" : "forbiddenKey";
+    const code =
+      guard.code === "nonFinite"
+        ? "invalid"
+        : guard.code === "tooDeep"
+          ? "tooDeep"
+          : "forbiddenKey";
     return err(importError(code, formatJsonPath(guard.path)));
   }
   if (!isPlainRecord(raw) || raw["format"] !== SETUP_FORMAT) {
@@ -221,7 +230,11 @@ function parseDocument(raw: unknown, catalog: Catalog): Result<SetupV1, ImportEr
   const entries = checkAgainstCatalog(parsed.data, catalog);
   if (!entries.ok) return entries;
 
-  return ok(deepFreeze(normalize(parsed.data, entries.value)));
+  const setup = normalize(parsed.data, entries.value);
+  // Defaults and decimal expansion can make even the compact export larger than the input.
+  if (utf8ByteLength(JSON.stringify(setup), MAX_SETUP_BYTES) > MAX_SETUP_BYTES)
+    return err(importError("tooLarge"));
+  return ok(deepFreeze(setup));
 }
 
 export function parseSetup(

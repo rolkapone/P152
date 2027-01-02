@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { bundledCatalog } from "../../tests/unit/helpers/bundledCatalog";
-import { createSetup, serializeSetup, type SetupV1 } from "../core";
+import full from "../../tests/fixtures/setups/v1/valid/full.json";
+import {
+  createSetup,
+  serializeSetup,
+  type SetupV1,
+  evaluateFit,
+  suggestFixes,
+  parseSetup,
+} from "../core";
 import { createLocalSetup, CURRENT, RECOVERED } from "../persistence/localSetup";
 import { downloadSetup, readSelection } from "../persistence/setupFiles";
 import { connectSaving, useSaving, useSetupDocument, prepareMove } from "../state";
@@ -100,6 +108,109 @@ it("works in memory if storage is denied, including reads on storage events", as
   window.dispatchEvent(new StorageEvent("storage", { key: CURRENT }));
   await vi.advanceTimersByTimeAsync(0);
   expect(saving().status).toBe("failed");
+});
+
+async function external(raw: string) {
+  localStorage.setItem(CURRENT, raw);
+  window.dispatchEvent(new StorageEvent("storage", { key: CURRENT }));
+  await vi.advanceTimersByTimeAsync(0);
+}
+
+it("keeps the failed indicator through a conflict until a successful write", async () => {
+  await start();
+  state().add("mouse");
+  vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => {
+    throw new DOMException("full", "QuotaExceededError");
+  });
+  await vi.advanceTimersByTimeAsync(400);
+  expect(saving().status).toBe("failed");
+  await external(serializeSetup({ ...empty, name: "B" }));
+  expect(saving()).toMatchObject({ blocked: "conflict", status: "failed" });
+  saving().keep();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(saving()).toMatchObject({ status: "saved", notice: "saved" });
+});
+
+it("checks the common revision before replacing, even before storage fires", async () => {
+  await start();
+  state().add("mouse");
+  const before = state();
+  await external(serializeSetup({ ...empty, name: "B" }));
+  const chosen = saving().other!;
+  localStorage.setItem(CURRENT, serializeSetup({ ...empty, name: "C" }));
+  expect(saving().acceptOther(chosen)).toBe(false);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(state()).toBe(before);
+  expect(saving().other?.name).toBe("C");
+  expect(saving().acceptOther(chosen)).toBe(false);
+  expect(saving().acceptOther(saving().other!)).toBe(true);
+  expect(state().setup?.name).toBe("C");
+  state().undo();
+  expect(state().setup).toBe(before.setup);
+});
+
+it("rejects a forbidden key hidden inside an otherwise valid shared document", async () => {
+  await start();
+  const raw = JSON.stringify({ ...empty, extensions: { note: [{ constructor: 1 }] } });
+  await external(raw);
+  expect(saving()).toMatchObject({ blocked: "conflict", other: null });
+  hide();
+  expect(current()).toBe(raw);
+});
+
+it("rejects a false mount on restore and storage without overwriting the original", async () => {
+  const raw = structuredClone(full);
+  raw.objects[4]!.mount!.socket = "other";
+  localStorage.setItem(CURRENT, JSON.stringify(raw));
+  await start();
+  expect(saving().blocked).toBe("restore");
+  expect(state().setup).toBe(empty);
+  raw.name = "Other tab";
+  await external(JSON.stringify(raw));
+  expect(saving()).toMatchObject({ blocked: "conflict", other: null });
+  hide();
+  expect(current()).toBe(JSON.stringify(raw));
+});
+
+it("round-trips edits through real commands, including fixes and mounted monitors", async () => {
+  await start();
+  const check = () => {
+    const setup = state().setup!;
+    expect(parseSetup(serializeSetup(setup), catalog)).toEqual({ ok: true, value: setup });
+  };
+  expect(state().add("monitor")).toBe("added");
+  check();
+  expect(state().add("monitor-arm")).toBe("added");
+  expect(state().setup!.objects[0]!.mount?.parentId).toBe(id(2));
+  check();
+  state().select(id(1));
+  expect(state().edit({ kind: "mount", value: null })).toBe(true);
+  check();
+  expect(state().edit({ kind: "mount", value: id(2) })).toBe(true);
+  check();
+  expect(state().changeSelection({ kind: "duplicate" })).toBe(true);
+  check();
+  expect(state().changeSelection({ kind: "delete" })).toBe(true);
+  check();
+  state().select(id(2));
+  expect(state().changeSelection({ kind: "delete" })).toBe(true);
+  check();
+  state().select(id(1));
+  expect(state().edit({ kind: "x", value: 0 })).toBe(true);
+  const setup = state().setup!;
+  const alerts = evaluateFit(setup, catalog);
+  const fixes = suggestFixes(
+    setup,
+    catalog,
+    alerts.find((a) => a.code === "overflow")!,
+    alerts,
+  );
+  expect(fixes.length).toBeGreaterThan(0);
+  for (const fix of fixes) {
+    expect(state().applyFix(fix)).toBe(true);
+    check();
+    expect(state().undo()).toBe(true);
+  }
 });
 
 it.each(["{", serializeSetup(empty).replace('"schemaVersion": 1', '"schemaVersion": 42')])(

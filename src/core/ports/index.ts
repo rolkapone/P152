@@ -19,6 +19,8 @@ export type PersistenceErrorCode = "quotaExceeded" | "unavailable" | "changed";
 export interface SetupRepository {
   /** `null` when nothing is stored. Stored data always goes through `parseSetup`. */
   loadCurrent(): Promise<Result<SetupV1 | null, ImportError | { code: "unavailable" }>>;
+  /** Synchronous check just before accepting a shared revision. */
+  isCurrent(): boolean;
   saveCurrent(setup: SetupV1): Promise<Result<void, { readonly code: PersistenceErrorCode }>>;
   clear(): Promise<void>;
   watch(onChange: () => void): () => void;
