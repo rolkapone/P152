@@ -31,6 +31,18 @@ function edit(setup: SetupV1, change: ObjectEdit, target = 1) {
 const pair = add(add(empty, "monitor"), "monitor");
 const param = (key: string, value: string | number) => ({ kind: "param", key, value }) as const;
 
+it("translates by whole millimetres from a fractional origin and respects placement limits", () => {
+  const delta = (dxMm: number, dzMm: number) => ({ kind: "translate", dxMm, dzMm }) as const;
+  const moved = edit(pair, delta(30, -10));
+  expect(moved.objects[0]!.transform.x).toBe(pair.objects[0]!.transform.x + 30);
+  expect(moved.objects[0]!.transform.z).toBe(-230);
+  for (const change of [delta(0.5, 0), delta(0, Infinity), delta(2000, 0)]) {
+    expect(editObject(pair, catalog, id(1), change, later).ok).toBe(false);
+  }
+  const arm = add(empty, "monitor-arm");
+  expect(editObject(arm, catalog, id(1), delta(0, 1), later).ok).toBe(false);
+});
+
 it("UX-3/5 validates catalog members, inclusive limits and increments without mutating the source", () => {
   const before = structuredClone(pair);
   for (const value of [19, 27.5, 49]) {

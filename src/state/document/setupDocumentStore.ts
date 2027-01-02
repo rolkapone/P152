@@ -16,6 +16,8 @@ import { create } from "zustand";
 import {
   addObject,
   editObject,
+  recheckFix,
+  type FitFix,
   type ObjectEdit,
   MAX_OBJECTS,
   type AddObjectError,
@@ -45,6 +47,15 @@ export interface SetupDocumentState {
   /** Session-only: a custom desk may have exactly the dimensions of a preset. */
   readonly customActive: boolean;
   readonly customDesk: Desk | null;
+  readonly lastFix: {
+    readonly fix: FitFix;
+    readonly selectedId: string | null;
+    readonly automaticIds: ReadonlySet<string>;
+    readonly customActive: boolean;
+    readonly customDesk: Desk | null;
+  } | null;
+  applyFix(fix: FitFix): boolean;
+  undoFix(): boolean;
   /** The catalog could not load (no desk can be chosen). */
   readonly failed: boolean;
   open(catalog: Catalog, setup: SetupV1, nextObjectId?: () => string): void;
@@ -57,10 +68,12 @@ export interface SetupDocumentState {
 export interface SetupDocumentOptions {
   /** ISO 8601 time of a change (injected in tests). */
   readonly now?: () => string;
+  readonly allowOverflow?: boolean;
 }
 
 export function createSetupDocumentStore({
   now = () => new Date().toISOString(),
+  allowOverflow = false,
 }: SetupDocumentOptions = {}) {
   return create<SetupDocumentState>()((set, get) => ({
     catalog: null,
@@ -72,7 +85,58 @@ export function createSetupDocumentStore({
     nextObjectId: null,
     customActive: false,
     customDesk: null,
+    lastFix: null,
     failed: false,
+    applyFix(proposal) {
+      const {
+        setup,
+        catalog,
+        selectedId,
+        automaticIds,
+        customActive,
+        customDesk,
+        moving,
+        preview,
+      } = get();
+      if (!setup || !catalog || moving || preview) return false;
+      const checked = recheckFix(setup, catalog, proposal);
+      if (!checked) return false;
+      const next = { ...checked.setup, updatedAt: now() };
+      const change = checked.change;
+      const ids = new Set(automaticIds);
+      if (change.kind === "move") {
+        ids.delete(change.objectId);
+        for (const item of setup.objects) {
+          if (item.mount?.parentId === change.objectId) ids.delete(item.id);
+        }
+      } else if (change.kind === "centerMonitors") {
+        ids.delete(change.leftId);
+        ids.delete(change.rightId);
+      }
+      const resized = change.kind === "resizeDesk";
+      set({
+        setup: next,
+        selectedId: null,
+        automaticIds: ids,
+        customActive: resized || customActive,
+        customDesk: resized ? next.desk : customDesk,
+        lastFix: {
+          fix: { ...checked, setup: next },
+          selectedId,
+          automaticIds,
+          customActive,
+          customDesk,
+        },
+      });
+      return true;
+    },
+    undoFix() {
+      const { lastFix, setup, moving, preview } = get();
+      if (!lastFix || lastFix.fix.setup !== setup || moving || preview) return false;
+      const { fix, selectedId, automaticIds, customActive, customDesk } = lastFix;
+      set({ setup: fix.source, selectedId, automaticIds, customActive, customDesk, lastFix: null });
+      return true;
+    },
     select(id) {
       const { setup, selectedId } = get();
       if (id === selectedId || (id !== null && !setup?.objects.some((item) => item.id === id)))
@@ -96,7 +160,13 @@ export function createSetupDocumentStore({
       const positioned = result.value !== setup && change.kind !== "param";
       const ids = positioned ? new Set(automaticIds) : null;
       ids?.delete(selectedId);
-      set({ setup: result.value, moving: null, preview: null, automaticIds: ids ?? automaticIds });
+      set({
+        setup: result.value,
+        moving: null,
+        preview: null,
+        automaticIds: ids ?? automaticIds,
+        lastFix: result.value === setup ? get().lastFix : null,
+      });
       return true;
     },
     open(catalog, setup, nextObjectId) {
@@ -109,6 +179,7 @@ export function createSetupDocumentStore({
         selectedId: null,
         nextObjectId: nextObjectId ?? null,
         failed: false,
+        lastFix: null,
         customActive,
         customDesk: customActive ? setup.desk : null,
       });
@@ -118,6 +189,7 @@ export function createSetupDocumentStore({
         catalog: null,
         setup: null,
         failed: true,
+        lastFix: null,
         automaticIds: new Set<string>(),
         moving: null,
         preview: null,
@@ -137,7 +209,9 @@ export function createSetupDocumentStore({
       } catch {
         return "invalid";
       }
-      const result = addObject(setup, catalog, type, id, now(), selectedId, automaticIds);
+      const result = addObject(setup, catalog, type, id, now(), selectedId, automaticIds, {
+        allowOverflow,
+      });
       if (!result.ok) return result.error;
       set({
         setup: result.value,
@@ -145,6 +219,7 @@ export function createSetupDocumentStore({
         moving: null,
         preview: null,
         automaticIds: new Set(automaticIds).add(id),
+        lastFix: null,
       });
       return "added";
     },
@@ -163,6 +238,7 @@ export function createSetupDocumentStore({
         preview: null,
         customActive: custom,
         customDesk: custom ? result.value.desk : customDesk,
+        lastFix: null,
       });
       return true;
     },
@@ -172,7 +248,13 @@ export function createSetupDocumentStore({
       const desk = { ...setup.desk, params: { ...setup.desk.params, [axis]: mm } };
       const result = setDesk(setup, desk, catalog, now());
       if (!result.ok || result.value === setup) return false;
-      set({ setup: result.value, customDesk: result.value.desk, moving: null, preview: null });
+      set({
+        setup: result.value,
+        customDesk: result.value.desk,
+        moving: null,
+        preview: null,
+        lastFix: null,
+      });
       return true;
     },
   }));
