@@ -49,7 +49,7 @@ Le [backlog](backlog.md) recense aussi les 16 points du Sprint 1 (US-001 à US-0
 - [32 à 41](decisions.md) — design v0.4, ordre des versions et règles de livraison.
 
 ## Seuils actifs
-- **Bundle shell** — 195 kB gz pour index et 295 kB gz pour SceneCanvas (décision 43), à relever au besoin (décision 74). [Mesures SEC-13](reviews/SEC-13.md) de 183,6 et 263,2 kB gz respectivement.
+- **Bundle shell** — 215 kB gz pour index et 310 kB gz pour SceneCanvas ([ADR-APP-11](architecture/ADR-APP-11.md), décision 74). [Mesures SEC-13](reviews/SEC-13.md) de 183,6 et 263,2 kB gz respectivement.
 - Perf : ≥ 60 FPS desktop milieu de gamme ; écran minimal 1366×768 (zone libre 806 px).
 - Règle d'équipe — ne jamais utiliser `waitForTimeout` ni exécuter deux Playwright ou deux `pnpm check` en parallèle.
 - Docs : ETAT ≤ 8 Ko, fiche de story ≤ 8 Ko, autres ≤ 40 Ko.
