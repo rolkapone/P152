@@ -361,15 +361,15 @@ jobs:
 
   # E2E-SLOT
   e2e:
-    name: e2e (playwright ${{ matrix.shard }}/3)
+    name: e2e (playwright ${{ matrix.shard }}/8)
     needs: [quality, unit, build]
     runs-on: ubuntu-24.04
-    # Suite complète en trois lots parallèles (26 min en un seul job au sprint 4). needs.e2e.result
-    # n'est "success" dans ci-ok que si les trois lots réussissent.
+    # Suite complète en huit lots parallèles (14 à 16 min par lot avec trois lots au sprint 7). needs.e2e.result
+    # n'est "success" dans ci-ok que si les huit lots réussissent.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     timeout-minutes: 30
     # Image officielle Playwright, tag = version de @playwright/test (1.64.1), épinglée par digest
     # (index multi-arch relevé sur mcr.microsoft.com le 2026-10-19). Mettre à jour tag ET digest ensemble.
@@ -419,7 +419,7 @@ jobs:
       - run: pnpm build:e2e
         if: steps.scope.outputs.docs_only != 'true'
       # Navigateurs fournis par l'image (aucun cache navigateur utile) ; le store pnpm est deja cache par setup-node.
-      - run: pnpm test:e2e --shard="$SHARD/3"
+      - run: pnpm test:e2e --shard="$SHARD/8"
         if: steps.scope.outputs.docs_only != 'true'
         env:
           SHARD: ${{ matrix.shard }}
