@@ -118,6 +118,10 @@ export default defineConfig(
           selector: String.raw`:matches(ImportDeclaration,ExportNamedDeclaration,ExportAllDeclaration,ImportExpression,TSImportType,TSExternalModuleReference,CallExpression[callee.name="require"]) > Literal[value=/^(.*\/node_modules\/)?zod(\/|$)/]`,
           message: "Only src/core/schema/zod.ts imports Zod (jitless under CSP).",
         },
+        {
+          selector: String.raw`:matches(ImportExpression,CallExpression[callee.name="require"]) > TemplateLiteral > TemplateElement:first-child[value.cooked=/^(.*\/node_modules\/)?zod(\/|$)/]`,
+          message: "Only src/core/schema/zod.ts imports Zod (jitless under CSP).",
+        },
       ],
     },
   },

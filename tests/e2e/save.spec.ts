@@ -1,8 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
+import { join } from "node:path";
 import { fixture } from "../unit/helpers/fixtures";
 import { CSP, expect, test, type Page } from "./fixtures";
-import { waitForScene } from "./helpers/perf";
+import { measurePerf, waitForScene } from "./helpers/perf";
 
 const key = "p152:v1:setup:current";
 const original = "{private content";
@@ -257,35 +258,90 @@ test("a second tab never replaces local edits, even when the external value beco
   expect(JSON.parse((await stored(page))!).objects[0].type).toBe("mouse");
 });
 
+test("a delayed storage event cannot authorize a stale replacement", async ({ page }) => {
+  await start(page);
+  await add(page, "Keyboard");
+  await expect(page.getByText(saved)).toBeVisible();
+  await page.evaluate(
+    ([k, raw]) => {
+      localStorage.setItem(k, raw);
+      window.dispatchEvent(new StorageEvent("storage", { key: k }));
+    },
+    [key, valid] as const,
+  );
+  await button(page, "Use saved setup").click();
+  // Change the shared value without delivering its notification yet.
+  await page.evaluate((k) => localStorage.removeItem(k), key);
+  await button(page, "Replace setup").click();
+  await expect(button(page, "Undo Add Keyboard")).toBeEnabled();
+  await expect(page.getByRole("alert")).toContainText("no longer available");
+  await expect(button(page, "Use saved setup")).toHaveCount(0);
+  expect(await stored(page)).toBeNull();
+});
+
+test("50 coincident arms keep every collision but bound the drawn details", async ({
+  page,
+}, info) => {
+  await page.setViewportSize(info.project.use.viewport!);
+  const setup = JSON.parse(valid);
+  const arm = setup.objects[3];
+  setup.objects = Array.from({ length: 50 }, (_, i) => ({
+    ...arm,
+    id: "00000000-0000-4000-8000-" + String(i + 100).padStart(12, "0"),
+  }));
+  await page.addInitScript(([k, raw]) => localStorage.setItem(k, raw), [
+    key,
+    JSON.stringify(setup),
+  ] as const);
+  await start(page);
+  const hatch = page.locator("[data-hatch]");
+  await expect(hatch).toHaveAttribute("d", /M/);
+  const paths = (await hatch.getAttribute("d"))!.split("M").length - 1;
+  if (process.env["E2E_GPU"] === "1")
+    console.log("50 arms", page.viewportSize(), paths, await measurePerf(page));
+  // 50 × 49 / 2 pairs plus 50 rear overflows (330 + 30 > 700 / 2).
+  await expect(button(page, "Doesn't fit · 1275 issues")).toBeVisible();
+  await expect(page.locator("article p").filter({ hasText: "overlap by" })).toHaveCount(1225);
+  expect(paths).toBeLessThanOrEqual(64);
+});
+
 test("real production dist validates the setup with Zod jitless and the production CSP", async ({
   page,
 }, info) => {
   const { existsSync } = await import("node:fs");
-  const { build, preview } = await import("vite");
+  const { build } = await import("vite");
   // E2E-only CI shards do not download the production artifact.
   const outDir = existsSync("dist/index.html") ? "dist" : info.outputPath("dist");
   if (outDir !== "dist") await build({ build: { outDir }, logLevel: "error" });
-  const server = await preview({
-    build: { outDir },
-    preview: { host: "127.0.0.1", port: 0, open: false },
+  // Serve only files from the production artifact on this page, using its emitted CSP
+  // and the same origin as the E2E preview. No second listening port.
+  const files = new Map(
+    (await readdir(outDir, { recursive: true })).map((file) => [
+      "/" + file.replaceAll("\\", "/"),
+      join(outDir, file),
+    ]),
+  );
+  const headers = await readFile(join(outDir, "_headers"), "utf8");
+  const policy = headers.match(/^ {2}Content-Security-Policy: (.+)$/m)?.[1];
+  expect(policy).toBe(CSP);
+  await page.route("**/*", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const file = files.get(path === "/" ? "/index.html" : path);
+    return file
+      ? route.fulfill({ path: file, headers: { "Content-Security-Policy": policy! } })
+      : route.abort();
   });
-  try {
-    const address = server.httpServer.address();
-    if (!address || typeof address === "string") throw new Error("Missing preview address");
-    await page.addInitScript(([k, raw]) => localStorage.setItem(k, raw), [key, valid] as const);
-    const response = await page.goto("http://127.0.0.1:" + address.port);
-    expect(response?.headers()["content-security-policy"]).toBe(CSP);
-    await expect(page.getByRole("banner")).toContainText("Gaming corner");
-    expect(
-      await page.evaluate(() => ({
-        jitless: (window as Window & { __zod_globalConfig?: { jitless: boolean } })
-          .__zod_globalConfig?.jitless,
-        probe: "__p152perf" in window,
-      })),
-    ).toEqual({ jitless: true, probe: false });
-  } finally {
-    await server.close();
-  }
+  await page.addInitScript(([k, raw]) => localStorage.setItem(k, raw), [key, valid] as const);
+  const response = await page.goto("/");
+  expect(response?.headers()["content-security-policy"]).toBe(CSP);
+  await expect(page.getByRole("banner")).toContainText("Gaming corner");
+  expect(
+    await page.evaluate(() => ({
+      jitless: (window as Window & { __zod_globalConfig?: { jitless: boolean } }).__zod_globalConfig
+        ?.jitless,
+      probe: "__p152perf" in window,
+    })),
+  ).toEqual({ jitless: true, probe: false });
 });
 
 test("oversized and future files cannot reach the replacement dialog", async ({ page }) => {
@@ -297,6 +353,15 @@ test("oversized and future files cannot reach the replacement dialog", async ({ 
   await choose(page, fixture("invalid", "newer-version"));
   await expect(page.getByRole("alert")).toHaveText(
     "This file was made with a newer version of the app.",
+  );
+  const bad = JSON.parse(valid);
+  bad.desk.params.privateToken = 7;
+  await choose(page, JSON.stringify(bad));
+  await expect(page.getByRole("alert")).toHaveText(
+    "This file isn't a valid setup. Choose another file.",
+  );
+  await expect(page.locator("body")).not.toContainText(
+    /privateToken|desk\.params|private\.json|Error:|\bat .*:\d+:\d+/,
   );
   await expect(dialog(page)).toHaveCount(0);
   await expect(button(page, "Undo")).toBeDisabled();

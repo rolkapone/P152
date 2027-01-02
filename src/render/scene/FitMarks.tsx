@@ -6,6 +6,7 @@ import { STAND_PLATE_MM } from "../generators/monitor";
 import styles from "./FitMarks.module.css";
 
 const MAX_LABELS = 8;
+const MAX_HATCH_POLYGONS = 64;
 /** Beyond this many errors, a selected object shows the detail of its own alerts only. */
 const MAX_DETAILED_ERRORS = 3;
 export function FitMarks() {
@@ -159,6 +160,7 @@ export function createFitDisplay(
       tips = "",
       errors = "";
     const marked = new Set<string>();
+    let remaining = MAX_HATCH_POLYGONS;
     const mark = (id: string) => {
       if (marked.has(id)) return "";
       marked.add(id);
@@ -177,6 +179,8 @@ export function createFitDisplay(
         if (!detailed) continue;
         const area: Vector3[] = [];
         for (const [i, polygon] of a.polygons.entries()) {
+          if (!remaining) break;
+          remaining--;
           const [lo, top] = a.heights[i]!;
           const owner = objects[indices.get(a.objectId) ?? -1]?.spec;
           // The stand collision box includes its post. Only the plate spans the full base.

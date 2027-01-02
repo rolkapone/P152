@@ -83,11 +83,10 @@ export function FileControls({ files }: { files?: FileActions | undefined }) {
   }
   function confirm() {
     if (!files || !choice) return;
-    const remote = choice.kind === "import" && choice.remote;
-    if (remote && choice.setup !== useSaving.getState().other) return finish();
+    if (choice.kind === "import" && choice.remote)
+      return finish(useSaving.getState().acceptOther(choice.setup));
     const next = choice.kind === "new" ? files.fresh(t("shell.documentName")) : choice.setup;
     if (useSetupDocument.getState().replace(choice.kind, next)) {
-      if (remote) keep();
       finish(true);
     }
   }
