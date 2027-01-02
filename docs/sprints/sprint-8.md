@@ -35,5 +35,5 @@
 | US-025 | IN PROGRESS | 0 / 3 | — |
 | SEC-04 | IN PROGRESS | 0 / 3 | — |
 | US-020 | TODO | 0 / 3 | — |
-| SEC-03b | IN PROGRESS | 0 / 3 | — |
+| SEC-03b | IN REVIEW | 1 / 3 | — |
 | SEC-05 | TODO | 0 / 3 | — |

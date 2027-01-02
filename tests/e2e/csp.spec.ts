@@ -9,6 +9,9 @@ test("the document is served with the production security headers", async ({ pag
   expect(headers["referrer-policy"]).toBe("no-referrer");
   expect(headers["permissions-policy"]).toContain("camera=()");
   expect(headers["cross-origin-opener-policy"]).toBe("same-origin");
+  expect(headers["cross-origin-resource-policy"]).toBe("same-origin");
+  expect(headers["cache-control"]).toBe("no-store");
+  expect(headers["x-robots-tag"]).toBeUndefined();
   expect(headers["strict-transport-security"]).toMatch(/^max-age=/);
 });
 

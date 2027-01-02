@@ -57,11 +57,15 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version-file: .nvmrc }
       - run: pnpm audit --audit-level high
+      - name: Audit the isolated Wrangler lock (High and Critical)
+        working-directory: tools/deploy
+        run: npm audit --package-lock-only --ignore-scripts --audit-level=high
       - uses: google/osv-scanner-action/osv-scanner-action@b1d267aea5211fa648d9d442fa64b90dbdcbdd36 # v2.7.0
         continue-on-error: true
         with:
           scan-args: |-
             --lockfile=pnpm-lock.yaml
+            --lockfile=tools/deploy/package-lock.json
             --format=sarif
             --output=osv.sarif
       - if: always() && hashFiles('osv.sarif') != ''

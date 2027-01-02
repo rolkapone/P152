@@ -16,6 +16,7 @@ Regroupe les anciennes sections « Dette et suivi » du backlog (issues de US-00
 - `typescript-eslint` 8.74.0 (moins de 3 jours le 2026-11-23, refusé par `minimumReleaseAge`) et `globals` 17.14.0 (hors périmètre de SEC-09) non montés : prochain lot de maintenance ou Dependabot.
 
 ## SEC-06
+- PR de forks, constat antérieur à SEC-03b. Les envois de rapports SARIF vers GitHub peuvent échouer avec le jeton en lecture seule et faire échouer la CI. Vérifier les cas concernés et préserver le verdict des analyses sans élargir les droits des forks. Aucun changement de ces envois dans SEC-03b.
 Fiche : [stories/SEC-06.md](stories/SEC-06.md).
 - drei (LOW) et dette de test (critères ajoutés à SEC-06, issus de US-004).
 - Règle de lint `waitForTimeout` : variantes calculées, alias et déstructuration non couverts (issu de US-005).
