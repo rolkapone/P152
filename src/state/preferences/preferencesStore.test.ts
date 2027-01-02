@@ -4,7 +4,13 @@ import { createPreferencesStore } from "./preferencesStore";
 
 function repository(sceneTipDismissed: boolean): PreferencesRepository {
   return {
-    load: vi.fn(() => ({ sceneTipDismissed, sidebarCollapsed: false, inspectorCollapsed: false })),
+    load: vi.fn(() => ({
+      sceneTipDismissed,
+      sidebarCollapsed: false,
+      theme: "system" as const,
+      reduceTransparency: false,
+      inspectorCollapsed: false,
+    })),
     save: vi.fn(),
   };
 }
@@ -15,6 +21,22 @@ describe("preferences store", () => {
     expect(store.getState().sceneTipDismissed).toBe(false);
     store.getState().dismissSceneTip();
     expect(store.getState().sceneTipDismissed).toBe(true);
+  });
+
+  it("keeps personal appearance separate from panel changes and only saves real changes", () => {
+    const store = createPreferencesStore();
+    const repo = repository(false);
+    store.getState().connect(repo);
+    const { setTheme, setReduceTransparency, setPanelCollapsed } = store.getState();
+    setTheme("dark");
+    setTheme("dark");
+    setReduceTransparency(true);
+    setReduceTransparency(true);
+    setPanelCollapsed("sidebarCollapsed", true);
+    expect(repo.save).toHaveBeenCalledTimes(3);
+    expect(repo.save).toHaveBeenNthCalledWith(1, "theme", "dark");
+    expect(repo.save).toHaveBeenNthCalledWith(2, "reduceTransparency", true);
+    expect(repo.save).toHaveBeenLastCalledWith("sidebarCollapsed", true);
   });
 
   it("loads the stored values when connected", () => {
@@ -31,11 +53,7 @@ describe("preferences store", () => {
     store.getState().dismissSceneTip();
     expect(store.getState().sceneTipDismissed).toBe(true);
     expect(repo.save).toHaveBeenCalledTimes(1);
-    expect(repo.save).toHaveBeenCalledWith({
-      sceneTipDismissed: true,
-      sidebarCollapsed: false,
-      inspectorCollapsed: false,
-    });
+    expect(repo.save).toHaveBeenCalledWith("sceneTipDismissed", true);
   });
 
   it("remembers the collapsed panels, saving only real changes", () => {
@@ -46,11 +64,7 @@ describe("preferences store", () => {
     expect(repo.save).not.toHaveBeenCalled();
     store.getState().setPanelCollapsed("inspectorCollapsed", true);
     expect(store.getState().inspectorCollapsed).toBe(true);
-    expect(repo.save).toHaveBeenLastCalledWith({
-      sceneTipDismissed: false,
-      sidebarCollapsed: false,
-      inspectorCollapsed: true,
-    });
+    expect(repo.save).toHaveBeenLastCalledWith("inspectorCollapsed", true);
   });
 
   it("loads the collapsed panels, a missing value being open", () => {

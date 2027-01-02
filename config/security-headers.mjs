@@ -38,6 +38,7 @@ export const CACHE_RULES = Object.freeze([
   ["/assets/*", { "Cache-Control": "public, max-age=31536000, immutable" }],
   ["/", { "Cache-Control": "no-store" }],
   ["/index.html", { "Cache-Control": "no-store" }],
+  ["/appearance.js", { "Cache-Control": "no-cache" }],
 ]);
 
 function globalHeaders(preview) {

@@ -7,6 +7,8 @@ import { create } from "zustand";
 import type { PreferencesRepository, UiPreferences } from "../../core";
 
 export interface PreferencesState extends UiPreferences {
+  setTheme(theme: UiPreferences["theme"]): void;
+  setReduceTransparency(reduceTransparency: boolean): void;
   /** app/ only: loads the stored values and saves the next changes there. */
   connect(repository: PreferencesRepository): void;
   /** "Got it" / "Hide tip" of the 3D view tip: hidden for good (PO decision 2026-10-19). */
@@ -15,20 +17,17 @@ export interface PreferencesState extends UiPreferences {
   setPanelCollapsed(panel: "sidebarCollapsed" | "inspectorCollapsed", collapsed: boolean): void;
 }
 
-const values = (state: UiPreferences): UiPreferences => ({
-  sceneTipDismissed: state.sceneTipDismissed,
-  sidebarCollapsed: state.sidebarCollapsed,
-  inspectorCollapsed: state.inspectorCollapsed,
-});
-
 export function createPreferencesStore() {
   let repository: PreferencesRepository | null = null;
   return create<PreferencesState>()((set, get) => {
-    const update = (change: Partial<UiPreferences>) => {
-      set(change);
-      repository?.save(values(get()));
-    };
+    function update<K extends keyof UiPreferences>(key: K, value: UiPreferences[K]) {
+      if (get()[key] === value) return;
+      set({ [key]: value });
+      repository?.save(key, value);
+    }
     return {
+      theme: "system",
+      reduceTransparency: false,
       sceneTipDismissed: false,
       sidebarCollapsed: false,
       inspectorCollapsed: false,
@@ -37,18 +36,24 @@ export function createPreferencesStore() {
         repository = next;
         const loaded = next.load();
         set({
+          theme: loaded.theme ?? "system",
+          reduceTransparency: loaded.reduceTransparency === true,
           sceneTipDismissed: loaded.sceneTipDismissed === true,
           sidebarCollapsed: loaded.sidebarCollapsed === true,
           inspectorCollapsed: loaded.inspectorCollapsed === true,
         });
       },
+      setTheme(theme) {
+        update("theme", theme);
+      },
+      setReduceTransparency(reduceTransparency) {
+        update("reduceTransparency", reduceTransparency);
+      },
       dismissSceneTip() {
-        if (get().sceneTipDismissed) return;
-        update({ sceneTipDismissed: true });
+        update("sceneTipDismissed", true);
       },
       setPanelCollapsed(panel, collapsed) {
-        if (get()[panel] === collapsed) return;
-        update({ [panel]: collapsed });
+        update(panel, collapsed);
       },
     };
   });

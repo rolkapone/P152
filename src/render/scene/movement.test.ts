@@ -161,6 +161,7 @@ it.each([
   "pointercancel",
   "lostpointercapture",
   "webglcontextlost",
+  "dialog",
   "unchanged",
   "failed",
 ])("UX-7/8 restores the original on %s", (reason) => {
@@ -171,7 +172,13 @@ it.each([
   f.send("pointermove", 150, 60);
   expect(state().preview).not.toBeNull();
   if (reason === "Escape") window.dispatchEvent(new KeyboardEvent("keydown", { key: reason }));
-  else if (reason === "unchanged") {
+  else if (reason === "dialog") {
+    const dialog = document.createElement("dialog");
+    document.body.append(dialog);
+    dialog.dispatchEvent(Object.assign(new Event("beforetoggle"), { newState: "open" }));
+    dialog.remove();
+    f.send("pointerup", 150, 60);
+  } else if (reason === "unchanged") {
     useSceneView.setState({ snap: false });
     f.send("pointermove");
     f.send("pointerup");

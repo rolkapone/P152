@@ -16,6 +16,7 @@ import { useTranslation } from "react-i18next";
 import { useSetupDocument, useShellLayout, type PanelSide } from "../../../state";
 import { cx } from "../../components/cx";
 import { FileControls, type FileActions } from "./FileControls";
+import { HelpButton } from "./HelpButton";
 import { HistoryButtons } from "./HistoryButtons";
 import { Inspector } from "./Inspector";
 import { watchNarrowWindow } from "./layout";
@@ -29,6 +30,8 @@ export const SIDEBAR_ID = "studio-sidebar";
 export const INSPECTOR_ID = "studio-inspector";
 
 export interface StudioShellProps {
+  /** US-020 supplies this when the guide is available. */
+  readonly onReplayGuide?: () => void;
   readonly files?: FileActions;
   /** The 3D view and its overlays. */
   readonly children: ReactNode;
@@ -45,7 +48,7 @@ function closeDrawerOnEscape(side: PanelSide) {
   };
 }
 
-export function StudioShell({ children, files }: StudioShellProps) {
+export function StudioShell({ children, files, onReplayGuide }: StudioShellProps) {
   const { t } = useTranslation();
   const narrow = useShellLayout((state) => state.narrow);
   const leftOpen = useShellLayout((state) => state.leftOpen);
@@ -91,6 +94,7 @@ export function StudioShell({ children, files }: StudioShellProps) {
         </p>
         <FileControls files={files} />
         <HistoryButtons />
+        <HelpButton onReplayGuide={onReplayGuide} />
         <Verdict />
         <PanelToggle side="right" controls={INSPECTOR_ID} />
       </header>

@@ -1,6 +1,6 @@
 import { useEffect, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import { createSetup, defaultDesk, toStudioConfig } from "../core";
+import { type UiPreferences, createSetup, defaultDesk, toStudioConfig } from "../core";
 import {
   createLocalPreferences,
   loadEmbeddedCatalog,
@@ -42,8 +42,20 @@ const scene = catalog.ok
 connectSceneDesk();
 if (!catalog.ok) useSetupDocument.getState().fail();
 
-// Display preferences of this browser (the dismissed tip), read before the first render.
+// Set the page and the WebGL studio together before React mounts. System follows CSS
+// and useTheme's media query. Never persist an OS override as a personal choice.
+function applyAppearance({ theme, reduceTransparency }: UiPreferences) {
+  const root = document.documentElement;
+  if (theme === "system") delete root.dataset["theme"];
+  else root.dataset["theme"] = theme;
+  root.classList.toggle("no-glass", reduceTransparency);
+}
 usePreferences.getState().connect(createLocalPreferences());
+applyAppearance(usePreferences.getState());
+usePreferences.subscribe((next, previous) => {
+  if (next.theme !== previous.theme || next.reduceTransparency !== previous.reduceTransparency)
+    applyAppearance(next);
+});
 // Docked (remembered) panels or closed drawers, known before the first render (no flash).
 useShellLayout.getState().setNarrow(isNarrowWindow());
 

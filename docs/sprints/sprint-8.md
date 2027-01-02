@@ -32,8 +32,8 @@
 | Story | Statut | Cycles | PR |
 |---|---|---|---|
 | US-022 | IN PROGRESS | 0 / 3 | — |
-| US-025 | IN PROGRESS | 0 / 3 | — |
-| SEC-04 | IN PROGRESS | 0 / 3 | — |
+| US-025 | IN REVIEW | 1 / 3 | — |
+| SEC-04 | IN REVIEW | 1 / 3 | — |
 | US-020 | TODO | 0 / 3 | — |
-| SEC-03b | IN REVIEW | 1 / 3 | — |
+| SEC-03b | PRÉPARÉ, activation à venir | 1 / 3 | [PR 90](https://github.com/rolkapone/P152/pull/90) |
 | SEC-05 | TODO | 0 / 3 | — |

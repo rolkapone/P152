@@ -256,6 +256,8 @@ describe("tab order and tip (UX-3, UX-11)", () => {
         load: () => ({
           sceneTipDismissed: false,
           sidebarCollapsed: false,
+          theme: "system" as const,
+          reduceTransparency: false,
           inspectorCollapsed: false,
         }),
         save: vi.fn(),
@@ -269,11 +271,7 @@ describe("tab order and tip (UX-3, UX-11)", () => {
       await user().keyboard("{Enter}");
       expect(screen.queryByText(/Drag to turn the view/)).toBeNull();
       expect(document.activeElement).toBe(button("Reset view"));
-      expect(repository.save).toHaveBeenCalledWith({
-        sceneTipDismissed: true,
-        sidebarCollapsed: false,
-        inspectorCollapsed: false,
-      });
+      expect(repository.save).toHaveBeenCalledWith("sceneTipDismissed", true);
       expect(toolbar()).toBeTruthy();
     },
   );
@@ -283,6 +281,8 @@ describe("tab order and tip (UX-3, UX-11)", () => {
       load: () => ({
         sceneTipDismissed: true,
         sidebarCollapsed: false,
+        theme: "system" as const,
+        reduceTransparency: false,
         inspectorCollapsed: false,
       }),
       save: vi.fn(),

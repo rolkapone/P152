@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createLocalPreferences,
@@ -43,13 +45,13 @@ describe("local preferences (PreferencesRepository adapter)", () => {
   it("stores the dismissed tip and reads it back", () => {
     const storage = memoryStorage();
     const repository = createLocalPreferences(() => storage);
-    repository.save({ ...DEFAULT_PREFERENCES, sceneTipDismissed: true });
+    repository.save("sceneTipDismissed", true);
     expect(storage.data.get(PREFERENCE_KEYS.sceneTipDismissed)).toBe("1");
     expect(createLocalPreferences(() => storage).load()).toEqual({
       ...DEFAULT_PREFERENCES,
       sceneTipDismissed: true,
     });
-    repository.save({ ...DEFAULT_PREFERENCES, sceneTipDismissed: false });
+    repository.save("sceneTipDismissed", false);
     expect(storage.data.has(PREFERENCE_KEYS.sceneTipDismissed)).toBe(false);
   });
 
@@ -71,28 +73,27 @@ describe("local preferences (PreferencesRepository adapter)", () => {
     ]) {
       const repository = createLocalPreferences(getStorage);
       expect(repository.load()).toEqual({ ...DEFAULT_PREFERENCES, sceneTipDismissed: false });
-      expect(() =>
-        repository.save({ ...DEFAULT_PREFERENCES, sceneTipDismissed: true }),
-      ).not.toThrow();
-      expect(() =>
-        repository.save({ ...DEFAULT_PREFERENCES, sceneTipDismissed: false }),
-      ).not.toThrow();
+      expect(() => repository.save("sceneTipDismissed", true)).not.toThrow();
+      expect(() => repository.save("sceneTipDismissed", false)).not.toThrow();
     }
   });
 
   it("stores each collapsed panel under its own key", () => {
     const storage = memoryStorage();
     const repository = createLocalPreferences(() => storage);
-    repository.save({ sceneTipDismissed: false, sidebarCollapsed: true, inspectorCollapsed: true });
+    repository.save("sidebarCollapsed", true);
+    repository.save("inspectorCollapsed", true);
     expect(storage.data.get(PREFERENCE_KEYS.sidebarCollapsed)).toBe("1");
     expect(storage.data.get(PREFERENCE_KEYS.inspectorCollapsed)).toBe("1");
     expect(storage.data.has(PREFERENCE_KEYS.sceneTipDismissed)).toBe(false);
     expect(createLocalPreferences(() => storage).load()).toEqual({
-      sceneTipDismissed: false,
+      ...DEFAULT_PREFERENCES,
       sidebarCollapsed: true,
       inspectorCollapsed: true,
     });
-    repository.save(DEFAULT_PREFERENCES);
+    repository.save("sidebarCollapsed", false);
+    expect(storage.data.get(PREFERENCE_KEYS.inspectorCollapsed)).toBe("1");
+    repository.save("inspectorCollapsed", false);
     expect(storage.data.size).toBe(0);
   });
 
@@ -104,9 +105,38 @@ describe("local preferences (PreferencesRepository adapter)", () => {
     },
   );
 
+  it.each(["light", "dark"] as const)(
+    "round trips %s and transparency, removes defaults",
+    (theme) => {
+      const storage = memoryStorage();
+      const repo = createLocalPreferences(() => storage);
+      const prefs = { ...DEFAULT_PREFERENCES, theme, reduceTransparency: true };
+      repo.save("theme", theme);
+      repo.save("reduceTransparency", true);
+      expect(storage.data.get("p152:v1:pref:theme")).toBe(theme);
+      expect(storage.data.get("p152:v1:pref:reduceTransparency")).toBe("1");
+      expect(repo.load()).toEqual(prefs);
+      repo.save("theme", "system");
+      expect(storage.data.get(PREFERENCE_KEYS.reduceTransparency)).toBe("1");
+      repo.save("reduceTransparency", false);
+      expect(storage.data.size).toBe(0);
+    },
+  );
+
+  it.each(["", "Dark", "system", "dark ", "true", "__proto__", '"light"', "x".repeat(1024)])(
+    "rejects unknown appearance values %#",
+    (value) => {
+      const storage = memoryStorage({
+        [PREFERENCE_KEYS.theme]: value,
+        [PREFERENCE_KEYS.reduceTransparency]: value,
+      });
+      expect(createLocalPreferences(() => storage).load()).toEqual(DEFAULT_PREFERENCES);
+    },
+  );
+
   it("uses the browser localStorage by default", () => {
     const repository = createLocalPreferences();
-    repository.save({ ...DEFAULT_PREFERENCES, sceneTipDismissed: true });
+    repository.save("sceneTipDismissed", true);
     expect(localStorage.getItem(PREFERENCE_KEYS.sceneTipDismissed)).toBe("1");
     expect(repository.load()).toEqual({ ...DEFAULT_PREFERENCES, sceneTipDismissed: true });
   });
@@ -117,8 +147,38 @@ describe("local preferences (PreferencesRepository adapter)", () => {
     });
     const repository = createLocalPreferences();
     expect(repository.load()).toEqual({ ...DEFAULT_PREFERENCES, sceneTipDismissed: false });
-    expect(() =>
-      repository.save({ ...DEFAULT_PREFERENCES, sceneTipDismissed: true }),
-    ).not.toThrow();
+    expect(() => repository.save("sceneTipDismissed", true)).not.toThrow();
   });
 });
+
+it("the external prepaint script uses exactly the two display keys", () => {
+  const source = readFileSync("public/appearance.js", "utf8");
+  expect(Array.from(source.matchAll(/getItem\("([^"]+)"\)/g), (match) => match[1])).toEqual([
+    PREFERENCE_KEYS.theme,
+    PREFERENCE_KEYS.reduceTransparency,
+  ]);
+});
+
+// The script runs before the bundle and cannot import it. Both readers must agree on any content.
+it.each([null, "", "light", "dark", "system", "DARK", " dark", "1", "0", "true", "<b>"])(
+  "the prepaint script and the application read %j the same way",
+  (value) => {
+    const root = document.documentElement;
+    delete root.dataset["theme"];
+    root.classList.remove("no-glass");
+    window.localStorage.clear();
+    if (value !== null)
+      for (const key of [PREFERENCE_KEYS.theme, PREFERENCE_KEYS.reduceTransparency])
+        window.localStorage.setItem(key, value);
+    runInNewContext(readFileSync("public/appearance.js", "utf8"), {
+      document,
+      localStorage: window.localStorage,
+    });
+    const { theme, reduceTransparency } = createLocalPreferences().load();
+    expect(root.dataset["theme"] ?? "system").toBe(theme);
+    expect(root.classList.contains("no-glass")).toBe(reduceTransparency);
+    delete root.dataset["theme"];
+    root.classList.remove("no-glass");
+    window.localStorage.clear();
+  },
+);

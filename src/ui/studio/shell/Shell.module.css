@@ -24,8 +24,8 @@
   display: grid;
   grid-template-columns:
     auto auto auto minmax(0, max-content) auto auto minmax(max-content, 1fr)
-    auto auto;
-  grid-template-areas: "tl brand sep name file history saved verdict tr";
+    auto auto auto;
+  grid-template-areas: "tl brand sep name file history saved help verdict tr";
   align-items: center;
   column-gap: var(--space-2);
   min-height: var(--topbar-h);
@@ -34,6 +34,97 @@
   border-bottom: var(--border-width) solid var(--color-separator);
 }
 
+.help {
+  grid-area: help;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-text);
+  height: var(--toggle-size);
+  font: var(--font-callout);
+  font-weight: var(--weight-semibold);
+  padding-inline: var(--space-3);
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-spring);
+}
+.help:hover {
+  background: var(--color-fill);
+}
+.help:active {
+  transform: scale(var(--press-scale));
+}
+
+.helpSheet {
+  --sheet-padding: var(--space-6);
+  width: 688px;
+  max-width: calc(100% - var(--space-6));
+  max-height: calc(100% - var(--space-6));
+  overscroll-behavior: contain;
+  scroll-padding: var(--space-3);
+  padding: var(--sheet-padding);
+  border: none;
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-3);
+  font: var(--font-subheadline);
+  color: var(--color-text);
+  background: var(--color-surface);
+  background: light-dark(var(--color-surface), var(--color-surface-2));
+}
+.helpSheet::backdrop {
+  background: var(--color-overlay);
+}
+@media (prefers-reduced-transparency: no-preference) {
+  :global(html:not(.no-glass)) .helpSheet::backdrop {
+    backdrop-filter: blur(var(--focus-width));
+  }
+}
+.helpSheet h2 {
+  width: fit-content;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  min-height: var(--control-md);
+  margin: 0 var(--space-12) 0 0;
+  font: var(--font-title-2);
+  font-size: 1.5rem;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+}
+.helpSheet button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--font-subheadline);
+  font-weight: var(--weight-semibold);
+  padding: var(--space-1) var(--space-3);
+  min-height: var(--control-sm);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-fill);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-spring);
+}
+.helpSheet button:hover:enabled {
+  background: var(--color-fill-hover);
+}
+.helpSheet button:active:enabled {
+  transform: scale(var(--press-scale));
+}
+.helpSheet .closeHelp {
+  position: absolute;
+  top: var(--sheet-padding);
+  right: var(--sheet-padding);
+  width: var(--control-md);
+  height: var(--control-md);
+  padding: 0;
+}
+@media (max-width: 700px) {
+  .helpSheet {
+    --sheet-padding: var(--space-4);
+  }
+}
 .toggle {
   display: grid;
   place-items: center;
@@ -127,16 +218,16 @@
     display: none;
   }
   .toolbar {
-    grid-template-columns: auto auto auto auto 1fr auto auto;
-    grid-template-areas: "tl brand file history saved verdict tr";
+    grid-template-columns: auto auto auto auto 1fr auto auto auto;
+    grid-template-areas: "tl brand file history saved help verdict tr";
   }
 }
 @container app (max-width: 880px) {
   .toolbar {
-    grid-template-columns: auto auto auto auto 1fr auto;
+    grid-template-columns: auto auto auto auto auto 1fr auto;
     grid-template-areas:
-      "tl brand file history verdict tr"
-      "tl saved saved saved verdict tr";
+      "tl brand file history help verdict tr"
+      "tl saved saved saved help verdict tr";
   }
 }
 @container app (max-width: 639px) {
@@ -144,7 +235,7 @@
     grid-template-columns: minmax(76px, auto) minmax(0, 1fr) auto auto;
     grid-template-areas:
       "tl brand file tr"
-      "history saved saved saved"
+      "history saved saved help"
       "verdict verdict verdict verdict";
     row-gap: var(--space-half);
     padding-bottom: var(--space-2);
@@ -165,7 +256,7 @@
     grid-template-columns: var(--toggle-size) 54px minmax(0, 1fr) auto auto auto;
     grid-template-areas:
       "tl brand brand file history tr"
-      "saved saved verdict verdict verdict verdict";
+      "saved saved help verdict verdict verdict";
   }
 }
 

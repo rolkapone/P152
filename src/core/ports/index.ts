@@ -3,6 +3,7 @@
  * Only ports whose shape is already clear are declared; the others (ProductCatalog,
  * ShareService, AuthService, AssetStorage) stay reserved in the ADR table.
  */
+import type { ThemeName } from "../catalog";
 import type { Catalog, CatalogIssue } from "../catalog/validate";
 import type { ImportError } from "../io/errors";
 import type { Result } from "../result";
@@ -28,7 +29,9 @@ export interface SetupRepository {
 
 /** Display preferences of this browser: never in the setup, never in the history. */
 export interface UiPreferences {
-  /** The 3D view tip ("Drag to turn the view…") was dismissed (US-004, reopened by Help in US-025). */
+  readonly theme: ThemeName | "system";
+  readonly reduceTransparency: boolean;
+  /** The 3D view tip ("Drag to turn the view…") was dismissed. */
   readonly sceneTipDismissed: boolean;
   /** The left panel (Desk and objects) was collapsed on a wide screen (US-005, UX-6). */
   readonly sidebarCollapsed: boolean;
@@ -43,5 +46,6 @@ export interface UiPreferences {
  */
 export interface PreferencesRepository {
   load(): UiPreferences;
-  save(preferences: UiPreferences): void;
+  /** Only this key. Other tabs can have more recent values for the rest. */
+  save<K extends keyof UiPreferences>(key: K, value: UiPreferences[K]): void;
 }

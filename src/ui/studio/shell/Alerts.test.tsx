@@ -61,7 +61,7 @@ it("groups sides before pairs on the later object, counts findings and frames bo
   expect(screen.getByRole("heading", { name: "Alerts 4" })).toBeTruthy();
   const cards = screen.getAllByRole("article");
   expect(cards).toHaveLength(2);
-  expect(cards[0]!.textContent).toMatch(/Error.*55\smm.*right.*110\smm.*front.*135\smm/);
+  expect(cards[0]!.textContent).toMatch(/Doesn't fit.*55\smm.*right.*110\smm.*front.*135\smm/);
   expect(cards[1]!.textContent).toMatch(/Warning.*0\smm/);
   const show = within(cards[0]!).getByRole("button", { name: "Show PC case" });
   const report = documentFit(state());

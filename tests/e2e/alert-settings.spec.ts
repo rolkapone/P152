@@ -412,3 +412,15 @@ test("ten objects keep their selection and issues during keyboard editing", asyn
   await expect(verdict).toBeVisible();
   await expect(page.locator("[data-scene-status]")).toHaveAccessibleName(/Monitor 3 selected/);
 });
+
+test("a missing settings form stays closable and retries on reopening", async ({ page }) => {
+  const pattern = "**/assets/AlertForm-*.js";
+  await page.route(pattern, (route) => route.abort());
+  await trigger(page).press("Enter");
+  await expect(sheet(page).getByRole("alert")).toContainText("Settings couldn’t load");
+  await page.keyboard.press("Escape");
+  await expect(trigger(page)).toBeFocused();
+  await page.unroute(pattern);
+  await open(page);
+  await values(page, ["70", "100", "150"]);
+});

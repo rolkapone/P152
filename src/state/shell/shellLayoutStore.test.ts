@@ -10,6 +10,8 @@ function setup(stored: Partial<UiPreferences> = {}) {
     load: () => ({
       sceneTipDismissed: false,
       sidebarCollapsed: false,
+      theme: "system" as const,
+      reduceTransparency: false,
       inspectorCollapsed: false,
       ...stored,
     }),

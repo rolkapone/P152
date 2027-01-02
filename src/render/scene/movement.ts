@@ -211,6 +211,18 @@ export function bindMovement({
   const abort = new AbortController();
   const opts = { capture: true, signal: abort.signal };
   const viewport = canvas.closest<HTMLElement>("[data-scene-status]");
+  // Native beforetoggle is synchronous, before focus moves into any dialog.
+  // Capture it because it does not bubble. Discard previews just like Escape.
+  function openingDialog(e: Event) {
+    return e.target instanceof HTMLDialogElement && (e as ToggleEvent).newState === "open";
+  }
+  window.addEventListener(
+    "beforetoggle",
+    (e) => {
+      if (openingDialog(e)) cancel();
+    },
+    opts,
+  );
   function rotate(e: PointerEvent) {
     const grip = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-grip]") : null;
     const index = objects.findIndex((o) => o.id === state().selectedId);
@@ -257,6 +269,13 @@ export function bindMovement({
       refresh();
       if (viewport!.hasPointerCapture(e.pointerId)) viewport!.releasePointerCapture(e.pointerId);
     }
+    window.addEventListener(
+      "beforetoggle",
+      (event) => {
+        if (openingDialog(event)) finish(false);
+      },
+      capture,
+    );
     window.addEventListener("pointermove", sample, capture);
     window.addEventListener(
       "pointerup",

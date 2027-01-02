@@ -178,7 +178,7 @@ test("Tab order: skip links, toggles, tab, the desk list, 3D view, view bar, tip
   await page.goto("/");
   await waitForScene(page);
   const names: string[] = [];
-  for (let i = 0; i < 15; i += 1) {
+  for (let i = 0; i < 16; i += 1) {
     await page.keyboard.press("Tab");
     names.push(
       await page.evaluate(() => {
@@ -195,6 +195,7 @@ test("Tab order: skip links, toggles, tab, the desk list, 3D view, view bar, tip
     "Skip to alerts",
     "Desk and objects panel",
     "File",
+    "Help",
     "Nothing to check yet",
     "Properties and alerts panel",
     "tab",

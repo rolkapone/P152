@@ -70,6 +70,21 @@ export default defineConfig({
         launchOptions: isCI ? { firefoxUserPrefs: { "webgl.force-enabled": true } } : {},
       },
     },
+    // Opt in locally with E2E_FIREFOX=1 and --project firefox-help.
+    ...(process.env["E2E_FIREFOX"] === "1"
+      ? [
+          {
+            name: "firefox-help",
+            testMatch: /help\.spec\.ts$/,
+            grep: /@cross-browser/,
+            use: {
+              ...devices["Desktop Firefox"],
+              launchOptions: { args: [] },
+              viewport: { width: 1366, height: 768 },
+            },
+          },
+        ]
+      : []),
     ...(withMobile
       ? [
           {
