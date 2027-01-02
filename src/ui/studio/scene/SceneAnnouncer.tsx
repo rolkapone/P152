@@ -12,6 +12,7 @@ import { historyLabel } from "../shell/historyLabel";
 import { changeText, verdictText } from "../shell/fitText";
 import {
   documentFit,
+  useGuide,
   useSaving,
   useSceneView,
   useSetupDocument,
@@ -89,7 +90,7 @@ export function SceneAnnouncer() {
         const item = setup?.objects.find((o) => o.id === move.id);
         if (catalog && setup && item) {
           clearTimeout(timer);
-          clearTimeout(deskTimer);
+          cancelDesk();
           pending = [];
           const names = objectNames(setup, catalog, t);
           const name = names.get(item.id);
@@ -122,6 +123,23 @@ export function SceneAnnouncer() {
     });
     // Desk: once, 400 ms after the last change of a burst (UX-7), with the desk shown then.
     let deskTimer: ReturnType<typeof setTimeout> | undefined;
+    function cancelDesk() {
+      clearTimeout(deskTimer);
+      deskTimer = undefined;
+    }
+    function deskMessage() {
+      const { catalog, setup, customActive } = useSetupDocument.getState();
+      const desk = catalog === null || setup === null ? null : describeDesk(catalog, setup.desk);
+      if (desk === null) return;
+      const language = i18n.resolvedLanguage ?? i18n.language;
+      const change = t(customActive ? "desk.custom.announce" : "desk.announce", {
+        name: desk.name,
+        width: formatCentimetres(desk.widthMm, language),
+        depth: formatCentimetres(desk.depthMm, language),
+        height: formatCentimetres(desk.heightMm, language),
+      });
+      return setup?.objects.length ? withVerdict(change) : change;
+    }
     let keys: { id: string; x: number; z: number; text: string } | undefined;
     function flush() {
       if (keys) say(keys.text);
@@ -132,12 +150,28 @@ export function SceneAnnouncer() {
     }
     window.addEventListener("keyup", release);
     window.addEventListener("blur", flush);
+    useGuide.setState({
+      announce(text, append) {
+        const desk =
+          deskTimer !== undefined && useGuide.getState().phase === 2 ? deskMessage() : undefined;
+        clearTimeout(initial);
+        cancelDesk();
+        clearTimeout(timer);
+        pending = [];
+        keys = undefined;
+        // A committed addition and its guide transition share the same live update.
+        setMessage((last) => ({
+          id: last.id + 1,
+          text: (desk ? desk + " " : append ? last.text + " " : "") + text,
+        }));
+      },
+    });
     const unsubscribeDesk = useSetupDocument.subscribe((state, previous) => {
       const { setup, catalog, selectedId } = state;
       if (state.moving) {
         clearTimeout(initial);
         clearTimeout(timer);
-        clearTimeout(deskTimer);
+        cancelDesk();
         pending = [];
         return;
       }
@@ -157,7 +191,7 @@ export function SceneAnnouncer() {
       )
         return;
       clearTimeout(initial);
-      clearTimeout(deskTimer);
+      cancelDesk();
       clearTimeout(timer);
       pending = [];
       const action = state.action;
@@ -268,27 +302,20 @@ export function SceneAnnouncer() {
         return;
       }
       deskTimer = setTimeout(() => {
-        const { catalog, setup, customActive } = useSetupDocument.getState();
-        const desk = catalog === null || setup === null ? null : describeDesk(catalog, setup.desk);
-        if (desk === null) return;
-        const language = i18n.resolvedLanguage ?? i18n.language;
-        const change = t(customActive ? "desk.custom.announce" : "desk.announce", {
-          name: desk.name,
-          width: formatCentimetres(desk.widthMm, language),
-          depth: formatCentimetres(desk.depthMm, language),
-          height: formatCentimetres(desk.heightMm, language),
-        });
-        say(setup?.objects.length ? withVerdict(change) : change);
+        deskTimer = undefined;
+        const text = deskMessage();
+        if (text) say(text);
       }, DESK_ANNOUNCE_DELAY_MS);
     });
     return () => {
       unsubscribe();
       unsubscribeDesk();
+      useGuide.setState({ announce: null });
       window.removeEventListener("keyup", release);
       window.removeEventListener("blur", flush);
       clearTimeout(initial);
       clearTimeout(timer);
-      clearTimeout(deskTimer);
+      cancelDesk();
     };
   }, [say, t, i18n]);
 

@@ -5,6 +5,7 @@
  */
 import { Tab, TabList, TabPanel, Tabs } from "react-aria-components";
 import { useTranslation } from "react-i18next";
+import { useGuide } from "../../../state";
 import { ObjectLibrary } from "./ObjectLibrary";
 import { cx } from "../../components/cx";
 import { DeskTab } from "../desk/DeskTab";
@@ -12,8 +13,14 @@ import styles from "./Shell.module.css";
 
 export function Sidebar() {
   const { t } = useTranslation();
+  const library = useGuide((s) => s.library);
+  const tab = useGuide((s) => s.tab);
   return (
-    <Tabs className={cx(styles.tabs)} defaultSelectedKey="desk">
+    <Tabs
+      className={cx(styles.tabs)}
+      selectedKey={tab}
+      onSelectionChange={(key) => useGuide.setState({ tab: String(key) })}
+    >
       <TabList className={cx(styles.segmented)}>
         <Tab id="desk" className={cx(styles.segment)}>
           {t("shell.sidebar.desk")}
@@ -26,7 +33,7 @@ export function Sidebar() {
         <DeskTab />
       </TabPanel>
       <TabPanel id="objects" className={cx(styles.objects)}>
-        <ObjectLibrary />
+        <ObjectLibrary key={library} />
       </TabPanel>
     </Tabs>
   );

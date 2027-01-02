@@ -1,11 +1,13 @@
 import { SelectionActions } from "./SelectionActions";
 import { useRef } from "react";
-import { usePreferences } from "../../../state";
+import { useGuide, usePreferences } from "../../../state";
 import { cx } from "../../components/cx";
 import { SceneTip } from "./SceneTip";
 import { ViewToolbar } from "./ViewToolbar";
 import styles from "./SceneOverlay.module.css";
+export { default as messages } from "../../../locales/en/dock.json";
 export default function SceneDock({ ready }: { ready: boolean }) {
+  const phase = useGuide((s) => s.phase);
   const tipDismissed = usePreferences((state) => state.sceneTipDismissed);
 
   const resetButton = useRef<HTMLButtonElement>(null);
@@ -16,12 +18,12 @@ export default function SceneDock({ ready }: { ready: boolean }) {
     usePreferences.getState().dismissSceneTip();
   };
 
-  return ready ? (
+  return ready && phase !== "welcome" ? (
     <>
       <SelectionActions />
       <div data-view-dock="" className={cx(styles.dock)}>
         <ViewToolbar resetRef={resetButton} />
-        {!tipDismissed && <SceneTip onDismiss={dismissTip} />}
+        {!phase && !tipDismissed && <SceneTip onDismiss={dismissTip} />}
       </div>
     </>
   ) : null;

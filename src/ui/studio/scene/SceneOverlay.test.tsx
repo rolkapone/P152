@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axeViolations, renderWithI18n } from "../../../../tests/unit/helpers/ui";
 import { bundledCatalog } from "../../../../tests/unit/helpers/bundledCatalog";
 import { createSetup, type PreferencesRepository } from "../../../core";
+import dock from "../../../locales/en/dock.json";
 import common from "../../../locales/en/common.json";
 import {
   usePreferences,
@@ -255,6 +256,7 @@ describe("tab order and tip (UX-3, UX-11)", () => {
       const repository: PreferencesRepository = {
         load: () => ({
           sceneTipDismissed: false,
+          welcomeSeen: false,
           sidebarCollapsed: false,
           theme: "system" as const,
           reduceTransparency: false,
@@ -280,6 +282,7 @@ describe("tab order and tip (UX-3, UX-11)", () => {
     usePreferences.getState().connect({
       load: () => ({
         sceneTipDismissed: true,
+        welcomeSeen: false,
         sidebarCollapsed: false,
         theme: "system" as const,
         reduceTransparency: false,
@@ -441,7 +444,7 @@ describe("failed start: neutral text and Reload page from the 2nd failure (US-00
 
 describe("wording (UX-15)", () => {
   it("never uses 3D jargon in the texts of the 3D view", () => {
-    const texts = JSON.stringify(common.scene);
+    const texts = JSON.stringify([common.scene, dock]);
     expect(texts).not.toMatch(/\b(orbit|orbiting|pan|panning|mesh|meshes|camera)\b/i);
   });
 });

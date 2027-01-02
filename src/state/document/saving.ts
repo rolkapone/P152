@@ -1,5 +1,7 @@
 import { create } from "zustand";
 import type { Catalog, SetupRepository, SetupV1 } from "../../core";
+import { usePreferences } from "../preferences/preferencesStore";
+import { useGuide } from "../shell/guide";
 import { useSetupDocument } from "./setupDocumentStore";
 
 interface Saving {
@@ -43,6 +45,7 @@ export function connectSaving(
     const result = await repository.saveCurrent(setup);
     if (token !== revision) return;
     if (!result.ok && result.error.code === "changed") return read(false);
+    if (!result.ok && useGuide.getState().phase === "welcome") useGuide.setState({ phase: null });
     const { notice } = useSaving.getState();
     update({
       status: result.ok ? "saved" : "failed",
@@ -71,6 +74,10 @@ export function connectSaving(
     const setup = result.ok ? result.value : null;
     const failed = !result.ok && result.error.code === "unavailable";
     if (start) {
+      // Snapshot absence before opening the document and persisting the starter desk.
+      useGuide.setState({
+        phase: result.ok && !setup && !usePreferences.getState().welcomeSeen ? "welcome" : null,
+      });
       useSetupDocument.getState().open(catalog, setup ?? fresh(), uuid);
       update({
         ...initial,
@@ -82,6 +89,7 @@ export function connectSaving(
       });
       if (result.ok) keep();
     } else {
+      if (useGuide.getState().phase === "welcome") useGuide.setState({ phase: null });
       const error = failed || useSaving.getState().status === "failed";
       update({
         blocked: "conflict",

@@ -261,6 +261,13 @@
 }
 
 /* ---- Scene: the whole frame, beneath the panes and the toolbar ---- */
+.guideHost {
+  grid-row: 2;
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  pointer-events: none;
+}
 .scene {
   position: absolute;
   inset: 0;
@@ -542,7 +549,7 @@
   border-radius: var(--radius-md);
 }
 /* React Aria also marks the Tabs wrapper when a nested action has focus. */
-.tabs[data-focus-visible]:has(.add:focus-visible) {
+.tabs[data-focus-visible]:has(.add:focus-visible, label[data-focus-visible]) {
   outline: none;
   box-shadow: none;
 }
@@ -895,6 +902,18 @@
   .emptyList {
     flex: none;
     max-height: 90px;
+  }
+}
+/* Stacked guide: the drawer itself scrolls, so reserving 240px for
+   feedback and a second scrollport cannot collapse the library to zero. */
+@media (max-width: 639px) {
+  .app:has(.guideHost:not(:empty)) .tabs:has(.objects) {
+    height: auto;
+    grid-template-rows: auto auto;
+  }
+  .app:has(.guideHost:not(:empty)) .objects .choices {
+    max-height: none;
+    flex: none;
   }
 }
 /* Below a two-row toolbar, reclaim the drawer insets before clipping a 44px

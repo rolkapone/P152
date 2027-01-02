@@ -6,6 +6,7 @@ function repository(sceneTipDismissed: boolean): PreferencesRepository {
   return {
     load: vi.fn(() => ({
       sceneTipDismissed,
+      welcomeSeen: false,
       sidebarCollapsed: false,
       theme: "system" as const,
       reduceTransparency: false,
@@ -37,6 +38,16 @@ describe("preferences store", () => {
     expect(repo.save).toHaveBeenNthCalledWith(1, "theme", "dark");
     expect(repo.save).toHaveBeenNthCalledWith(2, "reduceTransparency", true);
     expect(repo.save).toHaveBeenLastCalledWith("sidebarCollapsed", true);
+  });
+
+  it("remembers a handled welcome once even without persistent storage", () => {
+    const store = createPreferencesStore();
+    const repo = repository(false);
+    store.getState().connect(repo);
+    store.getState().seeWelcome();
+    store.getState().seeWelcome();
+    expect(store.getState().welcomeSeen).toBe(true);
+    expect(repo.save).toHaveBeenCalledExactlyOnceWith("welcomeSeen", true);
   });
 
   it("loads the stored values when connected", () => {
