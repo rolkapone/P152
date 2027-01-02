@@ -83,7 +83,7 @@ Statuts au 2 janvier 2027. Chaque ligne renvoie à la fiche de la story. La voie
 | US-012 | Déplacer un objet à la souris | [3D] | STANDARD | 5 | DONE | S5 | [fiche](archive/stories/US-012.md) |
 | US-013 | Sélectionner, pivoter, dupliquer, supprimer | [UI][3D] | — | 3 | TODO | — | [fiche](stories/US-013.md) |
 | US-014 | Détection de débordement du bureau | [3D] | STANDARD | 3 | IN PROGRESS | S6 | [fiche](stories/US-014.md) |
-| US-015 | Détection d'encombrement et collisions | [3D] | STANDARD | 5 | TODO | S6 | [fiche](stories/US-015.md) |
+| US-015 | Détection d'encombrement et collisions | [3D] | STANDARD | 5 | IN PROGRESS | S6 | [fiche](stories/US-015.md) |
 | US-016 | Alertes de profondeur utile | [3D] | — | 3 | TODO | — | [fiche](stories/US-016.md) |
 | US-017 | Affichage des alertes | [UI][3D] | STANDARD | 5 | TODO | S6 | [fiche](stories/US-017.md) |
 | US-024 | Réglages des alertes (écran « Alert settings ») | [UI] | — | 2 | TODO | — | [fiche](stories/US-024.md) |

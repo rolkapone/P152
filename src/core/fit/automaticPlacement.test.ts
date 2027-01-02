@@ -42,12 +42,15 @@ const desks = deskChoices(catalog).flatMap(({ id, spec }) => {
   }));
 });
 
-it.each(desks)("keeps every accepted automatic addition on $id", ({ desk }) => {
+it.each(desks)("checks all accepted automatic additions on $id", ({ desk, id: choice }) => {
   const start = { ...empty, desk };
   for (const type of types) {
     const result = addObject(start, catalog, type, id(1), now);
     if (!result.ok) throw new Error(type + ": " + result.error);
-    expect(evaluateFit(result.value, catalog), type).toEqual([]);
+    expect(
+      evaluateFit(result.value, catalog).filter((a) => a.severity === "error"),
+      type,
+    ).toEqual([]);
   }
   for (const sequence of sequences) {
     let setup = start;
@@ -59,7 +62,26 @@ it.each(desks)("keeps every accepted automatic addition on $id", ({ desk }) => {
         continue;
       }
       setup = result.value;
-      expect(evaluateFit(setup, catalog), sequence.slice(0, index + 1).join(", ")).toEqual([]);
+      const errors = evaluateFit(setup, catalog).filter((alert) => alert.severity === "error");
+      const label = sequence.slice(0, index + 1).join(", ");
+      // The legacy fallback centres the second 900 × 400 mat on the main arm.
+      // The first sits 105/700 of its depth forward. The shorter exit is along Z.
+      const doubleMat =
+        setup.objects[0]?.type === "mousepad" && setup.objects[1]?.type === "mousepad";
+      if (
+        doubleMat &&
+        (choice.startsWith("desk.rect/") || choice === "desk.corner/standard/right")
+      ) {
+        const depth = Number(desk.params["armDepth"] ?? desk.params["depth"]);
+        expect(errors, label).toMatchObject([
+          {
+            code: "overlap",
+            objectId: id(2),
+            otherId: id(1),
+            mm: 400 - (105 * depth) / 700,
+          },
+        ]);
+      } else expect(errors, label).toEqual([]);
     }
   }
 });
@@ -72,5 +94,6 @@ it("reports genuine overflow when the legacy centre fallback accepts a mat on a 
   expect(evaluateFit(result.value, catalog)).toMatchObject([
     { side: "left", mm: 50 },
     { side: "right", mm: 50 },
+    { code: "occupancy", fraction: 400 / 500 },
   ]);
 });

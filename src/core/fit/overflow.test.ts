@@ -39,7 +39,9 @@ function object(
 
 const mouse = (x: number, z: number, angle = 0) => object("mouse", x, z, angle, { width: 60 });
 const evaluate = (...objects: SetupObject[]) =>
-  evaluateFit({ ...setup, desk: compact, objects }, catalog);
+  evaluateFit({ ...setup, desk: compact, objects }, catalog).filter(
+    (alert) => alert.code === "overflow",
+  );
 // The 27-inch diagonal spans sqrt(16² + 9²) ratio units. Each side adds a 7 mm bezel.
 const halfPanel = (27 * 25.4 * 8) / Math.sqrt(337) + 7;
 
@@ -144,7 +146,7 @@ describe("overflow on a 1000 × 600 top", () => {
     );
     // Of the 450 mm reach, 90 mm run forward.
     const pivot = Math.sqrt(450 ** 2 - 90 ** 2);
-    expect(hardware[0]!.mm).toBeCloseTo(pivot + 60 - 40, 9);
+    expect(hardware.find((a) => a.code === "overflow")!.mm).toBeCloseTo(pivot + 60 - 40, 9);
     const panel = {
       ...object("monitor", -500, 300, 90, { stand: "vesa" }),
       id: id(2),
@@ -177,7 +179,10 @@ describe.each(["right", "left"])("%s return", (orientation) => {
   // The main arm ends at -700 + 600 = -100. The inner edge is at ±(800 - 600).
   const sign = orientation === "right" ? 1 : -1;
   const desk = { ...corner, params: { ...corner.params, orientation } };
-  const onL = (item: SetupObject) => evaluateFit({ ...setup, desk, objects: [item] }, catalog);
+  const onL = (item: SetupObject) =>
+    evaluateFit({ ...setup, desk, objects: [item] }, catalog).filter(
+      (alert) => alert.code === "overflow",
+    );
   const square = (x: number, z: number, angle = 0) =>
     object("controller-stand", sign * x, z, angle, { width: 100 });
 
