@@ -118,6 +118,7 @@ Une ligne par décision, numérotation d'origine conservée (1 à 36 : ancien `b
 | 75 | 2027-01-02 | **Sprint 5 validé** : US-009, US-011 et US-012, soit 15 / 15 pts. Le MVP atteint 61 / 99 pts. | [Sprint 5](sprints/sprint-5.md#revue) |
 | 76 | 2027-01-02 | **Maquette des alertes validée.** Un objet trop grand est posé et signalé. Le verdict compte chaque problème. Un clic peut modifier plusieurs objets si le bouton le dit et si « Undo » annule tout. | [Maquette](design/ui/maquettes/US-017.html) |
 | 77 | 2027-01-02 | **Sprint 6 validé** : US-014, US-015 et US-017, soit 13 / 13 pts. Le MVP atteint 74 / 99 pts. | [Sprint 6](sprints/sprint-6.md#revue) |
+| 78 | 2027-01-02 | **Sprint 7 engagé et maquette validée** : US-013, US-019, US-018, US-016, US-024, soit 14 pts. Dupliquer passe par le bouton, Ctrl+D reste au navigateur. Un seul historique : « Undo » n’apparaît dans Alerts que si la dernière action est une solution. Conseil de distance entre la dalle et le bord avant : 450 mm jusqu’à 24″, 500 mm jusqu’à 32″, 600 mm au-delà, sans effet sur le verdict. | [Maquette](design/ui/maquettes/sprint-7.html), [Sprint 7](sprints/sprint-7.md) |
 
 ## Questions ouvertes (long terme, non bloquantes)
 Voir [backlog.md](backlog.md).

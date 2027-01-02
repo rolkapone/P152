@@ -2,11 +2,11 @@
 
 Mis à jour le 2027-01-02, Sprint 6 validé. Lire ce fichier en premier, puis uniquement les fichiers de la story.
 
-## Sprint 7 en conception
+## Sprint 7 en cours
 
 **[Sprint 7](sprints/sprint-7.md) · 14 pts** : US-013 (3), US-019 (3), US-018 (3), US-016 (3), US-024 (2). Le MVP est à **74 / 99 pts** (25 restants). Le [Sprint 6](sprints/sprint-6.md) est validé (13 / 13 pts).
 
-**Prochaine étape** — maquette et UX du Sprint 7, à valider par le PO avant tout code. L’[ordre du backlog fonctionnel](backlog.md#ordre-du-backlog-fonctionnel) suit les [décisions 64, 67 et 73](decisions.md).
+**Prochaine étape** — coder US-013 d’après la [maquette validée](design/ui/maquettes/sprint-7.html), puis US-019. L’[ordre du backlog fonctionnel](backlog.md#ordre-du-backlog-fonctionnel) suit les [décisions 64, 67 et 73](decisions.md).
 
 ## Stories
 | Story | Statut | Voie | Prochain agent | PR |
@@ -37,7 +37,7 @@ Mis à jour le 2027-01-02, Sprint 6 validé. Lire ce fichier en premier, puis un
 Le [backlog](backlog.md) recense aussi les 16 points du Sprint 1 (US-001 à US-004 et SEC-01) et renvoie à chaque fiche.
 
 ## Dernières décisions ([decisions.md](decisions.md))
-- [75 à 77](decisions.md) — Sprints 5 et 6 validés, maquette des alertes validée.
+- [75 à 78](decisions.md) — Sprints 5 et 6 validés, maquettes des alertes et du Sprint 7 validées.
 - [74](decisions.md) — les plafonds de poids ne bloquent plus.
 - [72 et 73](decisions.md) — montrer ce qui ne rentre pas et quoi faire, alertes visibles dès le Sprint 6.
 - [65 à 71](decisions.md) — validation du Sprint 4, engagement du Sprint 5, navigateur de bureau uniquement, modèles provisoires.
