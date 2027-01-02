@@ -170,6 +170,10 @@ export function SceneAnnouncer() {
         );
         return;
       }
+      if (action?.kind === "new" || action?.kind === "import") {
+        say(withVerdict(t(action.kind === "new" ? "file.created" : "file.imported")));
+        return;
+      }
       if (previous.moving && action?.kind !== "rotate") return; // The drop event includes the final coordinates.
       const names = objectNames(setup, catalog, t);
       if (action?.kind === "delete" || action?.kind === "duplicate") {

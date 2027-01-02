@@ -10,3 +10,5 @@ export {
   PREFERENCE_KEYS,
   type PreferenceStorage,
 } from "./preferences/localPreferences";
+export { createLocalSetup } from "./localSetup";
+export { readSelection, downloadSetup } from "./setupFiles";

@@ -63,6 +63,7 @@ export interface SetupDocumentState extends History {
   readonly failed: boolean;
   open(catalog: Catalog, setup: SetupV1, nextObjectId?: () => string): void;
   add(type: ObjectSpec["type"]): "added" | AddObjectError;
+  replace(kind: "new" | "import", setup: SetupV1): boolean;
   fail(): void;
   chooseDesk(choiceId: string): boolean;
   resizeDesk(axis: "width" | "depth" | "height", mm: number): boolean;
@@ -72,6 +73,12 @@ export interface SetupDocumentOptions {
   /** ISO 8601 time of a change (injected in tests). */
   readonly now?: () => string;
   readonly allowOverflow?: boolean;
+}
+
+function deskState(catalog: Catalog, setup: SetupV1) {
+  const spec = deskSpecOf(catalog, setup.desk);
+  const customActive = spec?.shape === "rect" && spec.presetId === null;
+  return { customActive, customDesk: customActive ? setup.desk : null };
 }
 
 export function createSetupDocumentStore({
@@ -91,6 +98,19 @@ export function createSetupDocumentStore({
       if (!next) return false;
       set(next);
       return true;
+    }
+    function newId() {
+      const { setup, nextObjectId } = get();
+      if (!setup || !nextObjectId) return null;
+      try {
+        for (let i = 0; i <= setup.objects.length; i++) {
+          const id = nextObjectId();
+          if (!setup.objects.some((o) => o.id.toLowerCase() === id.toLowerCase())) return id;
+        }
+      } catch {
+        return null;
+      }
+      return null;
     }
     function manual(
       setup: SetupV1,
@@ -121,11 +141,9 @@ export function createSetupDocumentStore({
         let command: SelectionEdit;
         if (change.kind === "duplicate") {
           if (!nextObjectId || setup.objects.length >= MAX_OBJECTS) return false;
-          try {
-            command = { kind: "duplicate", id: nextObjectId() };
-          } catch {
-            return false;
-          }
+          const id = newId();
+          if (!id) return false;
+          command = { kind: "duplicate", id };
         } else command = change;
         const result = editSelection(setup, catalog, selectedId, command, now());
         if (!result.ok || result.value === setup) return false;
@@ -223,8 +241,7 @@ export function createSetupDocumentStore({
       },
       open(catalog, setup, nextObjectId) {
         if (get().setup !== null) return;
-        const spec = deskSpecOf(catalog, setup.desk);
-        const customActive = spec?.shape === "rect" && spec.presetId === null;
+        const desk = deskState(catalog, setup);
         set({
           catalog,
           setup,
@@ -233,9 +250,17 @@ export function createSetupDocumentStore({
           failed: false,
           past: [],
           future: [],
-          customActive,
-          customDesk: customActive ? setup.desk : null,
+          ...desk,
         });
+      },
+      replace(kind, setup) {
+        const state = get();
+        if (!state.catalog || !state.setup || state.moving || state.preview) return false;
+        commit(
+          { kind },
+          { setup, selectedId: null, automaticIds: new Set(), ...deskState(state.catalog, setup) },
+        );
+        return true;
       },
       fail() {
         set({
@@ -258,12 +283,8 @@ export function createSetupDocumentStore({
         const { setup, catalog, nextObjectId, selectedId, automaticIds } = get();
         if (!setup || !catalog || !nextObjectId) return "invalid";
         if (setup.objects.length >= MAX_OBJECTS) return "limit";
-        let id: string;
-        try {
-          id = nextObjectId();
-        } catch {
-          return "invalid";
-        }
+        const id = newId();
+        if (!id) return "invalid";
         const result = addObject(setup, catalog, type, id, now(), selectedId, automaticIds, {
           allowOverflow,
         });

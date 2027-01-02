@@ -11,6 +11,7 @@ export function historyLabel(
   { before, after, action }: HistoryEntry,
 ) {
   const { kind } = action;
+  if (kind === "new" || kind === "import") return t(`history.${kind}`);
   if (kind === "desk") {
     const name = after.customActive
       ? t("properties.custom")

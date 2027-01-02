@@ -12,9 +12,8 @@ export const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const KEY = /^[a-zA-Z][a-zA-Z0-9]*$/;
 /** sRGB hex colour. */
 export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
-/** No C0 control characters nor DEL in user-visible strings. */
-// eslint-disable-next-line no-control-regex -- intentional: rejects control characters
-export const NO_CONTROL_CHARS = /^[^\u0000-\u001f\u007f]*$/;
+/** No C0, DEL, C1 or bidi controls in user-visible strings. */
+export const NO_CONTROL_CHARS = /^[^\p{Cc}\p{Bidi_Control}]*$/u;
 
 export const MAX_ID_LENGTH = 64;
 export const MAX_KEY_LENGTH = 32;

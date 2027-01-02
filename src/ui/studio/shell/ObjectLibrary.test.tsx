@@ -35,7 +35,8 @@ async function library({ invalidAt = -1, existing = 0 } = {}) {
       name: "My desk",
       now: "2027-01-01T10:00:00.000Z",
     })!,
-    () => (++serial === invalidAt ? uuid(1) : uuid(serial)),
+    // A single duplicate is retried in case an imported object already owns the ID.
+    () => (++serial === invalidAt || serial === invalidAt + 1 ? uuid(1) : uuid(serial)),
   );
   for (let i = 0; i < existing; i++) initialDocument.add("mouse");
   const { container } = renderWithI18n(

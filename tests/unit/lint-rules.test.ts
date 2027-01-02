@@ -476,3 +476,16 @@ export async function f() {
     expect(await ruleIds(code, "tests/e2e/x.spec.ts")).not.toContain("no-restricted-syntax");
   });
 });
+
+describe("Zod has one jitless entry in src", () => {
+  it.each([
+    ['import { z as schema } from "zod";', "ui/x.tsx"],
+    ['export * from "zod/v4";', "persistence/x.ts"],
+    ['import("zod");', "render/x.ts"],
+    ['const z = require("zod");', "state/x.ts"],
+    ['import {z} from "../node_modules/zod";', "main.ts"],
+    ['type Schema = import("zod").ZodType;', "app/x.ts"],
+  ])("rejects %s", async (code, path) => {
+    expect(await ruleIds(code, "src/" + path)).toContain("no-restricted-syntax");
+  });
+});

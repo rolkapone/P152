@@ -13,14 +13,15 @@ export interface CatalogSource {
   load(): Promise<Result<Catalog, readonly CatalogIssue[]>>;
 }
 
-export type PersistenceErrorCode = "quotaExceeded" | "unavailable";
+export type PersistenceErrorCode = "quotaExceeded" | "unavailable" | "changed";
 
 /** Storage of the current setup (MVP adapter: localStorage, US-018). */
 export interface SetupRepository {
   /** `null` when nothing is stored. Stored data always goes through `parseSetup`. */
-  loadCurrent(): Promise<Result<SetupV1 | null, ImportError>>;
+  loadCurrent(): Promise<Result<SetupV1 | null, ImportError | { code: "unavailable" }>>;
   saveCurrent(setup: SetupV1): Promise<Result<void, { readonly code: PersistenceErrorCode }>>;
   clear(): Promise<void>;
+  watch(onChange: () => void): () => void;
 }
 
 /** Display preferences of this browser: never in the setup, never in the history. */

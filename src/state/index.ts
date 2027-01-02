@@ -50,3 +50,4 @@ export { prepareMove, type PositionPreview } from "./document/movePreview";
 export { documentFit } from "./document/documentFit";
 export type { HistoryEntry, Direction as HistoryDirection } from "./document/history";
 export { selectionKey } from "./document/selectionKey";
+export { connectSaving, useSaving } from "./document/saving";

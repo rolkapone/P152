@@ -32,7 +32,7 @@
 | Story | Statut | Cycles | PR |
 |---|---|---|---|
 | US-013 | DONE | 0 / 3 | [PR 80](https://github.com/rolkapone/P152/pull/80) |
-| US-019 | IN REVIEW | 1 / 3 | — |
-| US-018 | IN PROGRESS | 0 / 3 | — |
-| US-016 | TODO | 0 / 3 | — |
+| US-019 | DONE | 1 / 3 | [PR 81](https://github.com/rolkapone/P152/pull/81) |
+| US-018 | IN REVIEW | 0 / 3 | — |
+| US-016 | IN PROGRESS | 0 / 3 | — |
 | US-024 | TODO | 0 / 3 | — |

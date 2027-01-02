@@ -8,7 +8,7 @@
     "newerVersion": "This file was made with a newer version of the app.",
     "unsupportedVersion": "This file was made with an old version of the app that is no longer supported.",
     "migrationFailed": "This file isn't a valid setup. Choose another file.",
-    "tooManyObjects": "This setup has more than 50 objects. Choose another file.",
+    "tooManyObjects": "This setup has too many objects (50 max). Choose another file.",
     "invalid": "This file isn't a valid setup. Choose another file.",
     "unknownCatalogItem": "This file isn't a valid setup. Choose another file.",
     "catalogVersionMismatch": "This file isn't a valid setup. Choose another file.",

@@ -3,8 +3,7 @@
  * unified toolbar (panel toggles, "Deskfit" wordmark, document name, verdict), sidebar on the
  * left, inspector on the right, and the 3D view (`children`) filling the whole frame beneath
  * them. DOM order = reading and Tab order (UX-5 as adapted by the PO: both toggles in the
- * toolbar): skip links, toggles, left panel, 3D view, right panel. File, Help
- * and "Saved" are not rendered until their feature exists (PO decision 29).
+ * toolbar): skip links, toolbar, left panel, 3D view, right panel.
  *
  * - Panels: docked from 1024 px (remembered), drawers below (closed on load, one at a time,
  *   Escape closes and gives the focus back to the toggle): see `useShellLayout`.
@@ -14,8 +13,9 @@
  */
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useShellLayout, type PanelSide } from "../../../state";
+import { useSetupDocument, useShellLayout, type PanelSide } from "../../../state";
 import { cx } from "../../components/cx";
+import { FileControls, type FileActions } from "./FileControls";
 import { HistoryButtons } from "./HistoryButtons";
 import { Inspector } from "./Inspector";
 import { watchNarrowWindow } from "./layout";
@@ -29,6 +29,7 @@ export const SIDEBAR_ID = "studio-sidebar";
 export const INSPECTOR_ID = "studio-inspector";
 
 export interface StudioShellProps {
+  readonly files?: FileActions;
   /** The 3D view and its overlays. */
   readonly children: ReactNode;
 }
@@ -44,13 +45,13 @@ function closeDrawerOnEscape(side: PanelSide) {
   };
 }
 
-export function StudioShell({ children }: StudioShellProps) {
+export function StudioShell({ children, files }: StudioShellProps) {
   const { t } = useTranslation();
   const narrow = useShellLayout((state) => state.narrow);
   const leftOpen = useShellLayout((state) => state.leftOpen);
   const rightOpen = useShellLayout((state) => state.rightOpen);
   const dockZone = useShellLayout((state) => state.dockZone);
-  const documentName = t("shell.documentName");
+  const documentName = useSetupDocument((s) => s.setup?.name) ?? t("shell.documentName");
   const header = useRef<HTMLElement>(null);
   const left = useRef<HTMLElement>(null);
   const main = useRef<HTMLElement>(null);
@@ -88,6 +89,7 @@ export function StudioShell({ children }: StudioShellProps) {
         <p className={cx(styles.documentName)} title={documentName}>
           {documentName}
         </p>
+        <FileControls files={files} />
         <HistoryButtons />
         <Verdict />
         <PanelToggle side="right" controls={INSPECTOR_ID} />

@@ -9,6 +9,8 @@ export type DocumentAction =
       objectId: string;
     }
   | { kind: "desk" }
+  | { kind: "new" }
+  | { kind: "import" }
   | { kind: "resize"; axis: "width" | "depth" | "height" }
   | { kind: "fix"; change: FixChange; source: string | undefined };
 
